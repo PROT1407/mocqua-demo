@@ -221,6 +221,46 @@ async function loadCopyPreview() {
   });
 }
 
+async function loadWholesale() {
+  const box = document.querySelector('#wholesale-tiers');
+  if (!box) return;
+  const data = await api('/api/admin/wholesale-tiers');
+  const draw = (tiers) => {
+    box.innerHTML = `<h2>Giá sỉ hộp quà</h2>
+      <p class="fine">Mỗi dòng là số hộp tối thiểu và % giảm. % từ 1 đến 50, số hộp không trùng, xếp từ ít đến nhiều. Mức này thay giảm theo đơn, không cộng thêm. Lưu là ghi lên catalog-live khi đã kết nối.</p>
+      <div id="tier-rows">${tiers.map((row) => `<div class="varrow"><label class="field">Từ hộp <input data-min inputmode="numeric" value="${row.minQty}"></label><label class="field">Giảm % <input data-pct inputmode="numeric" value="${row.pct}"></label><button type="button" class="textbtn" data-tier-del>Bỏ</button></div>`).join('')}</div>
+      <button class="btn btn--small btn--ghost" type="button" id="tier-add">Thêm mức</button>
+      <button class="btn btn--small" type="button" id="tier-save">Lưu giá sỉ</button>
+      <p class="fine" id="tier-msg" role="status"></p>`;
+    box.querySelector('#tier-add').onclick = () => {
+      const rows = readRows();
+      rows.push({ minQty: '', pct: '' });
+      draw(rows);
+    };
+    box.querySelectorAll('[data-tier-del]').forEach((button) => {
+      button.onclick = () => {
+        const rows = readRows().filter((_, index) => index !== [...box.querySelectorAll('.varrow')].indexOf(button.closest('.varrow')));
+        draw(rows.length ? rows : [{ minQty: 20, pct: 12 }]);
+      };
+    });
+    box.querySelector('#tier-save').onclick = async () => {
+      const msg = box.querySelector('#tier-msg');
+      try {
+        const result = await api('/api/admin/wholesale-tiers', { method: 'PUT', body: JSON.stringify({ tiers: readRows() }) });
+        draw(result.tiers);
+        msg.textContent = result.durable === false ? 'Đã lưu trên máy này. Chưa ghi được lên GitHub.' : 'Đã lưu.';
+      } catch (error) {
+        msg.textContent = error.message;
+      }
+    };
+  };
+  const readRows = () => [...box.querySelectorAll('.varrow')].map((row) => ({
+    minQty: Number(row.querySelector('[data-min]').value),
+    pct: Number(row.querySelector('[data-pct]').value),
+  }));
+  draw(data.tiers || []);
+}
+
 async function loadPromo() {
   const data = await api('/api/admin/settings');
   const s = data.settings;
@@ -471,7 +511,7 @@ async function enter() {
       button.disabled = false;
     }
   };
-  await Promise.all([loadOrders(), loadPrices(), loadPromo(), loadRefs(), loadCatalog(), loadContent(), loadCopyPreview()]);
+  await Promise.all([loadOrders(), loadPrices(), loadPromo(), loadRefs(), loadCatalog(), loadContent(), loadCopyPreview(), loadWholesale()]);
   focusEditTarget();
 }
 

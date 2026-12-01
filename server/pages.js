@@ -12,6 +12,7 @@ import { aiHealthUrl } from './warmup.js';
 import { PAGE_SEO, faqBlock, headTags, homeJsonLd, homeSeo, jsonLdTag, pageCopy, productDescription, productFaqs, productJsonLd, productTitle, shopSeo } from './seo.js';
 import { getSiteCopy } from './content.js';
 import { dressAlts, premiumTruth, previewTag, showCopy } from './copy-preview.js';
+import { readWholesaleTiers } from './wholesale.js';
 
 const PROC = ['deo', 'thanghoa', 'gion', 'kho'];
 // Câu mở đầu cho băng tiêu đề từng nhóm ở /cua-hang (chỉ trang Cửa hàng dùng).
@@ -661,6 +662,24 @@ function specTable(rows) {
   return `<table class="spec"><tbody>${rows.map((r) => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table>`;
 }
 
+function copyLabel(mode, next, fallback) {
+  if (!mode) return esc(fallback);
+  return `${esc(next)}${previewTag(mode)}`;
+}
+
+function wholesaleSentence(tiers) {
+  const rows = [...tiers].sort((a, b) => a.minQty - b.minQty);
+  if (!rows.length) return '';
+  const [first, ...rest] = rows;
+  const head = `Từ ${first.minQty} hộp tính giá sỉ −${first.pct}%`;
+  const tail = rest.map((row) => `từ ${row.minQty} hộp −${row.pct}%`).join(', ');
+  return `${tail ? `${head}, ${tail}` : head} — mỗi mức chỉ một lần, không cộng thêm giảm theo đơn.`;
+}
+
+function boxMeta(box) {
+  return /\d+\s*(ô|ngăn)/i.test(box.w || '') ? box.w : `${box.w} · ${box.slots.length} ngăn`;
+}
+
 function copyLine(mode, inner) {
   if (!mode) return '';
   return `<p class="fine${mode === 'preview' ? ' previewline' : ''}">${inner}${previewTag(mode)}</p>`;
@@ -1080,19 +1099,25 @@ export function comboPage(catalog) {
   });
 }
 
-export function cartPage({ owner = false } = {}) {
+function cartCopy(owner) {
   const settings = getSettings();
   const copy = {};
   const swap = showCopy(settings, 'cartswap', owner);
   const ship = showCopy(settings, 'freeship', owner);
   const empty = showCopy(settings, 'emptycart', owner);
+  const custom = showCopy(settings, 'giftcustom', owner);
   if (swap) copy.nudge = { text: 'Shop thấy ghép combo thì vừa túi, lại nhẹ hơn {save}.', preview: swap === 'preview' };
   if (ship) copy.ship = { text: 'Thêm túi này là đơn được miễn ship, bạn tham khảo nhé.', preview: ship === 'preview' };
   if (empty) copy.empty = { text: 'Giỏ còn trống. Bạn thử một túi yêu thích, hoặc xem combo tiết kiệm của Shop nhé.', preview: empty === 'preview' };
+  if (custom) copy.giftcustom = { text: 'Set tùy chọn', preview: custom === 'preview' };
+  return copy;
+}
+
+export function cartPage({ owner = false } = {}) {
   const body = `<main id="main" class="wrap narrow">
     <h1>Giỏ hàng</h1>
     <div id="cart-body"><p>Đang mở giỏ…</p></div>
-    ${jsonScript('cart-copy', copy)}
+    ${jsonScript('cart-copy', cartCopy(owner))}
   </main>`;
   return layout({
     title: 'Giỏ hàng | Mộc Quả',
@@ -1113,7 +1138,7 @@ function stkCard(bank) {
   </div>`;
 }
 
-export function checkoutPage(catalog) {
+export function checkoutPage(catalog, { owner = false } = {}) {
   const provinces = catalog.provinces.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
   const bank = bankConfig();
   const bankLine = bank.ready
@@ -1153,6 +1178,7 @@ export function checkoutPage(catalog) {
       <section>
         <h2>Đơn của bạn</h2>
         <div id="co-summary"><p>Đang tính tiền…</p></div>
+        ${jsonScript('cart-copy', cartCopy(owner))}
       </section>
       <p class="formerr" id="co-err" role="alert"></p>
       <div class="paybar">
@@ -1312,6 +1338,7 @@ export function adminPage() {
       <p class="fine" id="store-status" role="status"></p>
       <button class="btn btn--small btn--ghost" type="button" id="store-check">Kiểm tra kết nối</button>
       <section id="copy-preview" class="backup"></section>
+      <section id="wholesale-tiers" class="backup"></section>
       <section class="backup">
         <h2>Bản sao đơn</h2>
         <p class="fine" id="backup-note">Gói miễn phí không giữ file. Sau mỗi đợt đơn, và trước khi deploy, xuất JSON rồi cất trên máy. Danh sách bên dưới là 200 đơn mới. File xuất gồm mọi đơn.</p>
@@ -1487,7 +1514,7 @@ export function offlinePage() {
   });
 }
 
-function giftPayload(box, options) {
+function giftPayload(box, options, wholesaleTiers) {
   return {
     id: box.id,
     sku: box.sku,
@@ -1495,6 +1522,7 @@ function giftPayload(box, options) {
     listed: box.listed,
     baseFruit: box.baseFruit,
     tiers: ORDER_TIERS.map((tier) => ({ min: tier.min, pct: tier.pct })),
+    wholesaleTiers,
     slots: box.slots.map((slot) => ({
       i: slot.i,
       label: slot.label,
@@ -1514,22 +1542,29 @@ function giftPayload(box, options) {
 }
 
 export function giftIndexPage({ owner = false } = {}) {
+  const settings = getSettings();
+  const tiers = readWholesaleTiers(settings);
+  const addMode = showCopy(settings, 'giftadd', owner);
+  const optMode = showCopy(settings, 'giftopt', owner);
   const boxes = listGiftBoxes();
   const cards = boxes.map((box) => `<article class="card">
     <a class="card__img" href="/hop-qua/${esc(box.id)}"><img src="${esc(box.img)}" alt="${esc(box.name)}" width="480" height="600"></a>
     <div class="card__body">
       <h3><a href="/hop-qua/${esc(box.id)}">${esc(box.name)}</a></h3>
-      <p class="card__meta">${esc(box.w)} · ${box.slots.length} ngăn</p>
+      <p class="card__meta">${esc(boxMeta(box))}</p>
       <p class="card__price">${esc(vnd(box.listed))}</p>
-      <a class="btn btn--small" href="/hop-qua/${esc(box.id)}">Đổi vị</a>
+      <div class="card__actions">
+        <button type="button" class="btn btn--small${addMode === 'preview' ? ' previewline' : ''}" data-add-sku="${esc(box.sku)}">${copyLabel(addMode, 'Thêm set này vào giỏ', 'Cho vào giỏ')}</button>
+        <a class="btn btn--small btn--ghost${optMode === 'preview' ? ' previewline' : ''}" href="/hop-qua/${esc(box.id)}">${copyLabel(optMode, 'Đổi vị (tùy chọn)', 'Đổi vị')}</a>
+      </div>
     </div>
   </article>`).join('');
   const body = `<main id="main" class="wrap giftbox">
     <header class="pagehead">
       <p class="kicker">Set quà</p>
       <h1>Đổi vị trong hộp</h1>
-      ${copyLine(showCopy(getSettings(), 'giftbox', owner), 'Chưa chắc người nhận thích vị nào? Chạm từng ngăn, Shop đổi giúp trong hộp.')}
-      <p>Chạm một ngăn để đổi túi cùng loại. Ảnh hộp giữ nguyên. Giá lấy từ danh mục đang bán. Từ 20 hộp tính giá sỉ −12%, từ 50 hộp −15% — mỗi mức chỉ một lần, không cộng thêm giảm theo đơn.</p>
+      ${copyLine(showCopy(settings, 'giftbox', owner), 'Chưa chắc người nhận thích vị nào? Chạm từng ngăn, Shop đổi giúp trong hộp.')}
+      <p>Chạm một ngăn để đổi túi cùng loại. Ảnh hộp giữ nguyên. Giá lấy từ danh mục đang bán. ${esc(wholesaleSentence(tiers))}</p>
     </header>
     <div class="grid">${cards}</div>
     <p class="fine">Đơn công ty, in logo hoặc xuất VAT: xem <a href="/chinh-sach.html#khuyen-mai">giá sỉ trong chính sách</a>.</p>
@@ -1548,7 +1583,10 @@ export function giftBuilderPage(id, { owner = false } = {}) {
   const box = giftBox(id, pool);
   if (!box) return null;
   const options = chooserOptions(pool, [box]);
-  const view = quoteBox({ unit: box.listed, qty: 1, tiers: ORDER_TIERS });
+  const wholesaleTiers = readWholesaleTiers();
+  const view = quoteBox({ unit: box.listed, qty: 1, tiers: ORDER_TIERS, wholesaleTiers });
+  const each = Math.round(view.pay / view.qty);
+  const resetMode = showCopy(getSettings(), 'giftreset', owner);
   const slots = box.slots.map((slot) => `<li class="gslot" data-slot="${slot.i}">
     <span class="gslot__img">${slot.img ? `<img src="${esc(slot.img)}" alt="${esc(slot.name)}" width="64" height="64">` : ''}</span>
     <span>
@@ -1577,16 +1615,16 @@ export function giftBuilderPage(id, { owner = false } = {}) {
           </div>
           <div class="qchips">
             <button type="button" data-qty="1">1</button>
-            <button type="button" data-qty="20">20 · sỉ</button>
-            <button type="button" data-qty="50">50 · sỉ</button>
+            ${[...wholesaleTiers].sort((a, b) => a.minQty - b.minQty).map((row) => `<button type="button" data-qty="${row.minQty}">${row.minQty} · sỉ</button>`).join('')}
           </div>
         </div>
         <p class="giftbox__prices" aria-live="polite">
-          <span>Đơn giá <b id="gift-unit">${esc(vnd(view.pay))}</b> <s id="gift-was" hidden></s></span>
+          <span>Đơn giá <b id="gift-unit">${esc(vnd(each))}</b> <s id="gift-was"${view.pct > 0 ? '' : ' hidden'}>${view.pct > 0 ? esc(vnd(view.unit)) : ''}</s></span>
           <span>Thành tiền <b id="gift-line">${esc(vnd(view.pay))}</b></span>
         </p>
         <p class="giftnote" id="gift-note">${esc(view.note)}</p>
         <button class="btn" type="button" id="gift-add">Cho hộp này vào giỏ</button>
+        <button class="btn btn--ghost${resetMode === 'preview' ? ' previewline' : ''}" type="button" id="gift-reset">${copyLabel(resetMode, 'Về set gốc', 'Đặt lại')}</button>
         <p class="fine">Đơn công ty, in logo hoặc xuất VAT: xem <a href="/chinh-sach.html#khuyen-mai">giá sỉ trong chính sách</a>.</p>
         ${copyLine(showCopy(getSettings(), 'wholesale', owner), 'Mua một hộp biếu, hay cần Shop tính giá sỉ cho cả nhóm? Từ 20 hộp đã có giá sỉ, xem trong <a href="/chinh-sach.html#khuyen-mai">chính sách</a>.')}
       </div>
@@ -1596,7 +1634,7 @@ export function giftBuilderPage(id, { owner = false } = {}) {
       <input id="gift-q" placeholder="Tìm vị" aria-label="Tìm vị">
       <div id="gift-options" class="chooser__list"></div>
     </dialog>
-    ${jsonScript('gift-data', giftPayload(box, options))}
+    ${jsonScript('gift-data', giftPayload(box, options, wholesaleTiers))}
   </main>`;
   return layout({
     title: `${box.name} — đổi vị | Mộc Quả`,

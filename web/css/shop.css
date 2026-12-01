@@ -929,6 +929,13 @@ code { font-family: ui-monospace, monospace; font-size: .95em; }
 .gslot b, .opt b { display: block; }
 .gslot small, .opt small { color: var(--muted); }
 .gslot__lock { color: var(--muted); font-size: 13px; }
+.card__body > .card__actions { margin-top: auto; }
+.card__actions { display: grid; gap: 6px; }
+.card__actions .btn { width: 100%; white-space: normal; line-height: 1.25; }
+@media (max-width: 420px) {
+  .gslot { grid-template-columns: 64px minmax(0, 1fr); }
+  .gslot .btn { grid-column: 2; justify-self: start; }
+}
 .qtyrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .qchips { display: flex; gap: 8px; }
 .qchips button, .stepper input {
