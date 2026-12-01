@@ -3,6 +3,7 @@
 // nên mỗi lần lưu không kéo một lần deploy mới. Máy chủ kéo bản này khi khởi động, rồi phục vụ web và bot từ bộ nhớ.
 import { listGalleryGroups, listProductOverrideRows, listVariantFlagRows, listVariantPriceRows, replaceDurableRows, saveSettings } from './db.js';
 import { normalizeCopyPreview, readCopyPreview } from './copy-preview.js';
+import { readWholesaleTiers, saveWholesaleTiers } from './wholesale.js';
 import { listCatalogPrices } from './danhmuc.js';
 import { mediaExists, writeMedia } from './media.js';
 import { getContentBundle, replaceContentBundle } from './content.js';
@@ -36,6 +37,7 @@ export function collectSnapshot() {
     catalogPrices: listCatalogPrices(),
     content: getContentBundle(),
     copyPreview: readCopyPreview(),
+    wholesaleTiers: readWholesaleTiers(),
   };
 }
 
@@ -201,6 +203,9 @@ export async function hydrateEdits({ fetchImpl = globalThis.fetch } = {}) {
     replaceDurableRows(snapshot);
     if (snapshot.content) replaceContentBundle(snapshot.content);
     if (snapshot.copyPreview) saveSettings({ copyPreview: normalizeCopyPreview(snapshot.copyPreview) });
+    if (snapshot.wholesaleTiers) {
+      try { saveWholesaleTiers(snapshot.wholesaleTiers); } catch { /* bản cũ hoặc hỏng thì giữ mức đang có */ }
+    }
     for (const name of uploadNames(snapshot)) {
       if (!/^[a-z0-9-]{1,60}\.(jpg|png|webp)$/.test(name) || mediaExists(name)) continue;
       const file = await gh(cfg, fetchImpl, `/repos/${cfg.repo}/contents/${contentPath(`media/${name}`)}?ref=${encodeURIComponent(cfg.branch)}`);

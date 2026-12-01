@@ -46,6 +46,8 @@ test('đổi vị tính lại giá, sỉ 20 và 50 không giảm chồng, đơn 
   const defaults = box.slots.map((slot) => (slot.locked ? null : slot.sku));
   const same = resolveGiftLine({ sku: box.sku, slots: defaults, qty: 1 });
   assert.equal(same.unit, listed, 'giữ nguyên vị thì giữ giá set đang bán');
+  assert.equal(same.item.custom, false, 'set gốc không đánh dấu tùy chọn');
+  assert.equal(same.item.slots, undefined);
 
   const index = box.slots.reduce((best, slot, i) => {
     if (slot.locked || slot.kind !== 'qua') return best;
@@ -62,6 +64,8 @@ test('đổi vị tính lại giá, sỉ 20 và 50 không giảm chồng, đơn 
   const swapped = resolveGiftLine({ sku: box.sku, slots: swappedSlots, qty: 1 });
   const fruit = swapped.chosen.filter((slot) => !slot.locked).reduce((sum, slot) => sum + slot.retail, 0);
   assert.equal(swapped.unit, boxPrice({ listed, baseFruit: box.baseFruit, fruit }));
+  assert.equal(swapped.item.custom, true);
+  assert.equal(swapped.item.price, swapped.unit, 'đổi vị thì đơn giá là giá tính lại');
   assert.ok(swapped.unit > listed, 'đổi sang túi đắt hơn thì giá hộp tăng');
   assert.ok(swapped.contents.some((row) => row.sku === pricey.sku && row.name === pricey.name));
 
@@ -107,6 +111,21 @@ test('đổi vị tính lại giá, sỉ 20 và 50 không giảm chồng, đơn 
   assert.equal(mixed.discount, discountAmount(giftLine, 15) + discountAmount(bagLine, mixed.discountPct === 15 ? 15 : orderDiscount(mixed.items).pct));
   assert.ok(mixed.discount < discountAmount(mixed.subtotal, 12) + discountAmount(giftLine, 15));
 
+  const bare = priceItems([{ sku: box.sku, qty: 50 }]);
+  assert.equal(bare.items[0].custom, false);
+  assert.equal(bare.items[0].price, listed, 'hộp không kèm vị vẫn lấy giá set');
+  assert.equal(bare.items[0].wholesalePct, 15);
+  assert.equal(bare.discount, discountAmount(listed * 50, 15), '50 hộp set gốc vẫn được mức sỉ cao nhất');
+
+  const { saveWholesaleTiers } = await import('./wholesale.js');
+  saveWholesaleTiers([{ minQty: 30, pct: 25 }, { minQty: 10, pct: 10 }]);
+  const tiered = priceItems([{ sku: box.sku, qty: 30 }]);
+  assert.equal(tiered.items[0].wholesalePct, 25);
+  assert.equal(tiered.discount, discountAmount(listed * 30, 25));
+  assert.throws(() => saveWholesaleTiers([{ minQty: 10, pct: 10 }, { minQty: 10, pct: 12 }]), /khác nhau/);
+  assert.throws(() => saveWholesaleTiers([{ minQty: 5, pct: 60 }]), /1 đến 50/);
+  saveWholesaleTiers([{ minQty: 20, pct: 12 }, { minQty: 50, pct: 15 }]);
+
   const plain = priceItems([{ sku: bag.sku, qty: 1 }]);
   assert.equal(plain.discount, 0);
   assert.equal(plain.items[0].contents, undefined);
@@ -138,6 +157,23 @@ test('đổi vị tính lại giá, sỉ 20 và 50 không giảm chồng, đơn 
     assert.match(page, new RegExp(box.name));
     const home = await (await fetch(base + '/hop-qua')).text();
     assert.match(home, new RegExp('/hop-qua/' + box.id));
+    assert.match(home, new RegExp(`data-add-sku="${box.sku}"`));
+    assert.match(home, /Cho vào giỏ/);
+    assert.doesNotMatch(home, /Thêm set này vào giỏ|Đổi vị \(tùy chọn\)/);
+    assert.match(home, /Từ 20 hộp tính giá sỉ −12%, từ 50 hộp −15%/);
+    assert.doesNotMatch(home, /9 ô · 9 ngăn|8 ngăn · 8 ngăn/);
+    const dear = boxes.find((row) => row.listed >= 300000);
+    assert.ok(dear, 'có hộp từ 300.000đ để đối chiếu giá vẽ sẵn');
+    const dearPage = await (await fetch(base + '/hop-qua/' + dear.id)).text();
+    const dearView = quoteBox({ unit: dear.listed, qty: 1, tiers: ORDER_TIERS });
+    const each = Math.round(dearView.pay / dearView.qty);
+    const { vnd } = await import('./format.js');
+    assert.match(dearPage, new RegExp(`id="gift-unit">${vnd(each).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    assert.match(dearPage, new RegExp(`id="gift-was">${vnd(dear.listed).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    assert.match(dearPage, /id="gift-reset"/);
+    assert.match(dearPage, /20 · sỉ/);
+    assert.match(dearPage, /50 · sỉ/);
+    assert.doesNotMatch(dearPage, /Về set gốc/);
     const shop = await (await fetch(base + '/cua-hang?cat=set')).text();
     assert.match(shop, /Đổi vị trong hộp/);
     const mango = await (await fetch(base + '/san-pham/xoai-say-deo')).text();

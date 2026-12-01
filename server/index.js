@@ -16,6 +16,7 @@ import { BACKUP_VERSION, backupStamp, ordersToCsv, parseBackup } from './backup.
 import { bankConfig, vietqrFor } from './vietqr.js';
 import { adminPasswordIssue, checkPassword, clearLoginFailures, isAdmin, loginBlocked, loginCookie, logoutCookie, passwordConfigured, recordLoginFailure, requireAdmin } from './auth.js';
 import { COPY_KEYS, COPY_LABELS, normalizeCopyPreview, readCopyPreview } from './copy-preview.js';
+import { readWholesaleTiers, saveWholesaleTiers } from './wholesale.js';
 import { createPriceRef, deletePriceRef, importPriceRefs, listPriceRefs, parseCsv, priceRefsToCsv, updatePriceRef } from './pricerefs.js';
 import { catalogData, catalogWithPrices, importCatalogPrices, listCatalogPrices, setCatalogPrice } from './danhmuc.js';
 import { catalogBuyMap, catalogCodeForShopSku, withShopLinks } from './dm-buy.js';
@@ -568,6 +569,15 @@ export function createApp() {
     res.json({ copyPreview: readCopyPreview(), ...(await persistEdits()) });
   }));
 
+  app.get('/api/admin/wholesale-tiers', requireAdmin, (_req, res) => {
+    res.json({ tiers: readWholesaleTiers() });
+  });
+
+  app.put('/api/admin/wholesale-tiers', requireAdmin, wrap(async (req, res) => {
+    const tiers = saveWholesaleTiers(req.body?.tiers);
+    res.json({ tiers, ...(await persistEdits()) });
+  }));
+
   app.get('/', (req, res) => {
     html(res, 200, homePage(getShopCatalog()));
   });
@@ -619,7 +629,7 @@ export function createApp() {
     html(res, 200, cartPage({ owner: isAdmin(req) }));
   });
   app.get(['/thanh-toan', '/thanh-toan.html'], (req, res) => {
-    html(res, 200, checkoutPage(getShopCatalog()));
+    html(res, 200, checkoutPage(getShopCatalog(), { owner: isAdmin(req) }));
   });
   app.get('/don/:code', (req, res) => {
     const code = String(req.params.code || '').toUpperCase();

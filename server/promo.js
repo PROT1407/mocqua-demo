@@ -2,8 +2,9 @@ import { getSettings } from './db.js';
 import { lookupSku, getShopCatalog } from './catalog.js';
 import { comboDeals, cartNudges, shipBar, shipSingles } from './deals.js';
 import { vnd, problem } from './format.js';
-import { resolveGiftLine } from './giftbox.js';
-import { discountAmount } from '../web/js/giftbox-core.js';
+import { listGiftBoxes, resolveGiftLine } from './giftbox.js';
+import { discountAmount, wholesalePct } from '../web/js/giftbox-core.js';
+import { readWholesaleTiers } from './wholesale.js';
 
 // Chiết khấu theo giá trị đơn (chủ shop duyệt 01/11/2026: từ 300k −3% + miễn ship, từ 500k −7%, từ 1 triệu −12%). Không còn quà tặng 0đ.
 // - Mức tính trên tiền hàng trước giảm, chưa cộng phí giao.
@@ -143,8 +144,11 @@ export function hintText({ settings, subtotal, pct, hasCombo, base, ship = true 
   return bits.join(' ');
 }
 
+let giftLookup = null;
+
 export function priceItems(rawItems, { allowEmpty = false, extras = false, now = new Date() } = {}) {
   const settings = getSettings();
+  giftLookup = new Map(listGiftBoxes().map((box) => [box.sku, box]));
   let pairs;
   try {
     pairs = mergeItems(rawItems || []);
@@ -154,10 +158,30 @@ export function priceItems(rawItems, { allowEmpty = false, extras = false, now =
     }
     throw err;
   }
+  const gifts = giftLookup;
+  const tiers = readWholesaleTiers();
   const items = [];
   for (const line of pairs) {
     if (line.slots) {
       items.push(resolveGiftLine(line).item);
+      continue;
+    }
+    const box = gifts.get(line.sku);
+    if (box) {
+      const si = wholesalePct(line.qty, tiers);
+      items.push({
+        sku: box.sku,
+        id: box.id,
+        name: box.name,
+        w: box.w,
+        qty: line.qty,
+        price: box.listed,
+        img: box.img,
+        combo: false,
+        custom: false,
+        line: box.listed * line.qty,
+        wholesalePct: si,
+      });
       continue;
     }
     const hit = lookupSku(line.sku, { now });
@@ -178,12 +202,12 @@ export function priceItems(rawItems, { allowEmpty = false, extras = false, now =
     });
   }
   const d = cartDiscount(items);
-  const siQty = items.some((row) => row.wholesalePct >= 15) ? 50 : items.some((row) => row.wholesalePct >= 12) ? 20 : 0;
-  const siNote = siQty === 50
-    ? 'Giá sỉ từ 50 hộp: −15%. Mức này thay −12% của đơn, không cộng thêm.'
-    : siQty === 20
-      ? 'Giá sỉ từ 20 hộp: −12%. Trùng mức giảm đơn từ 1.000.000đ, chỉ tính một lần.'
-      : '';
+  const topPct = Math.max(0, ...items.map((row) => row.wholesalePct || 0));
+  const topTier = topPct ? [...tiers].reverse().find((row) => row.pct === topPct) || [...tiers].reverse().find((row) => row.pct <= topPct) : null;
+  const siQty = topTier?.minQty || 0;
+  const siNote = topPct
+    ? `Giá sỉ từ ${siQty} hộp: −${topPct}%. Mức này thay giảm theo đơn, chỉ tính một lần.`
+    : '';
   const ship = shipFor(d.subtotal, settings);
   const total = d.subtotal - d.discount + ship;
   const next = nextTier(d.subtotal);
@@ -196,7 +220,7 @@ export function priceItems(rawItems, { allowEmpty = false, extras = false, now =
     discountPct: d.pct,
     discountBase: d.base,
     comboSubtotal: d.comboSubtotal,
-    discountLabel: discountLabelFor(d, hasCombo, siQty),
+    discountLabel: discountLabelFor(d, hasCombo, topTier),
     ...(siNote ? { siNote } : {}),
     ship,
     total,
@@ -210,22 +234,22 @@ export function priceItems(rawItems, { allowEmpty = false, extras = false, now =
 }
 
 // Tổng phải trả của một giỏ giả định (không báo lỗi; món không bán được thì trả Infinity để bỏ gợi ý đó).
-function discountLabelFor(d, hasCombo, siQty) {
+function discountLabelFor(d, hasCombo, tier) {
   const base = d.pct ? `Giảm ${d.pct}% đơn từ ${vnd(tierFor(d.subtotal).min)}${hasCombo ? ' (gồm cả combo)' : ''}` : '';
-  if (siQty === 50 && d.pct === 15) return 'Giá sỉ −15% từ 50 hộp';
-  if (siQty === 50) return `Giá sỉ −15% trên hộp từ 50 cái · giảm ${d.pct}% phần còn lại`;
-  if (siQty === 20) {
-    const tier = tierFor(d.subtotal);
-    if (tier?.pct === 12 && base) return `${base} · giá sỉ từ 20 hộp, không giảm chồng`;
-    return 'Giá sỉ −12% từ 20 hộp';
-  }
-  return base;
+  if (!tier) return base;
+  if (d.pct === tier.pct) return `Giá sỉ −${tier.pct}% từ ${tier.minQty} hộp`;
+  if (tierFor(d.subtotal)?.pct === tier.pct && base) return `${base} · giá sỉ từ ${tier.minQty} hộp, không giảm chồng`;
+  return `Giá sỉ −${tier.pct}% trên hộp từ ${tier.minQty} cái · giảm ${d.pct}% phần còn lại`;
 }
 
 function pricedLine(it, now) {
   if (it.slots) {
     const built = resolveGiftLine(it);
     return { line: built.item.line, combo: false, wholesalePct: built.item.wholesalePct || 0 };
+  }
+  const box = (giftLookup || new Map()).get(it.sku);
+  if (box) {
+    return { line: box.listed * it.qty, combo: false, wholesalePct: wholesalePct(it.qty, readWholesaleTiers()) };
   }
   const hit = lookupSku(it.sku, { now });
   if (!hit || hit.product.oos || !(hit.price > 0)) return null;

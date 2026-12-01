@@ -3,6 +3,7 @@ import { getSettings } from './db.js';
 
 export const COPY_KEYS = [
   'cheers3', 'incombo', 'oos', 'alts', 'cartswap', 'freeship', 'emptycart', 'giftbox', 'wholesale', 'thanks', 'kitaxmi',
+  'giftadd', 'giftopt', 'giftreset', 'giftcustom',
 ];
 
 export const COPY_LABELS = {
@@ -17,6 +18,10 @@ export const COPY_LABELS = {
   wholesale: 'Hộp quà: dòng giá sỉ',
   thanks: 'Trang đặt xong: nhắn Zalo',
   kitaxmi: 'Combo 4 túi KITA: gợi ý combo xoài mít',
+  giftadd: 'Hộp quà: nút thêm set gốc vào giỏ',
+  giftopt: 'Hộp quà: Đổi vị là tùy chọn',
+  giftreset: 'Hộp quà: nút về set gốc',
+  giftcustom: 'Giỏ: nhãn set tùy chọn',
 };
 
 export function readCopyPreview(settings = getSettings()) {

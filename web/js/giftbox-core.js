@@ -27,8 +27,8 @@ export function orderPct(subtotal, tiers) {
   return hit ? hit.pct : 0;
 }
 
-export function wholesalePct(qty) {
-  const hit = WHOLESALE_TIERS.find((t) => qty >= t.minQty);
+export function wholesalePct(qty, tiers = WHOLESALE_TIERS) {
+  const hit = [...tiers].sort((a, b) => b.minQty - a.minQty).find((t) => qty >= t.minQty);
   return hit ? hit.pct : 0;
 }
 
@@ -54,18 +54,20 @@ export function boxPrice({ listed, baseFruit, fruit }) {
   return Math.max(1000, price);
 }
 
-export function quoteBox({ unit, qty, tiers }) {
+export function quoteBox({ unit, qty, tiers, wholesaleTiers = WHOLESALE_TIERS }) {
   const retail = unit * qty;
   const cartPct = orderPct(retail, tiers);
-  const siPct = wholesalePct(qty);
+  const siPct = wholesalePct(qty, wholesaleTiers);
   const pct = Math.max(cartPct, siPct);
   const discount = discountAmount(retail, pct);
   const pay = retail - discount;
-  return { unit, qty, retail, cartPct, siPct, pct, discount, pay, note: priceNote(qty) };
+  return { unit, qty, retail, cartPct, siPct, pct, discount, pay, note: priceNote(qty, wholesaleTiers) };
 }
 
-export function priceNote(qty) {
-  if (qty >= 50) return 'Giá sỉ từ 50 hộp: −15%. Mức này thay −12% của đơn, không cộng thêm.';
-  if (qty >= 20) return 'Giá sỉ từ 20 hộp: −12%. Trùng mức giảm đơn từ 1.000.000đ, chỉ tính một lần.';
-  return 'Từ 20 hộp: giá sỉ −12%. Từ 50 hộp: −15%. Chưa tới số lượng thì vẫn giảm theo đơn như giỏ hàng.';
+export function priceNote(qty, tiers = WHOLESALE_TIERS) {
+  const rows = [...tiers].sort((a, b) => a.minQty - b.minQty);
+  const hit = [...rows].reverse().find((row) => qty >= row.minQty);
+  if (hit) return `Giá sỉ từ ${hit.minQty} hộp: −${hit.pct}%. Mức này thay giảm theo đơn, chỉ tính một lần.`;
+  if (!rows.length) return 'Chưa tới số lượng sỉ thì vẫn giảm theo đơn như giỏ hàng.';
+  return `Từ ${rows.map((row) => `${row.minQty} hộp: −${row.pct}%`).join('. Từ ')}. Chưa tới số lượng thì vẫn giảm theo đơn như giỏ hàng.`;
 }

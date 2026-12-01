@@ -6,6 +6,7 @@ import { catalogWithPrices } from './danhmuc.js';
 import { CATALOG_TO_SHOP } from './dm-buy.js';
 import { problem, norm } from './format.js';
 import { boxPrice, slotRetail, wholesalePct } from '../web/js/giftbox-core.js';
+import { readWholesaleTiers } from './wholesale.js';
 
 function isCombo(product) {
   if (!product) return false;
@@ -226,9 +227,12 @@ export function resolveGiftLine({ sku, slots, qty }) {
     };
   });
   const fruit = chosen.filter((slot) => !slot.locked).reduce((sum, slot) => sum + slot.retail, 0);
-  const unit = boxPrice({ listed: box.listed, baseFruit: box.baseFruit, fruit });
+  const defaults = box.slots.map((slot) => (slot.locked ? null : slot.sku || null));
+  const custom = choice.some((code, index) => (code || null) !== (defaults[index] || null));
+  const unit = custom ? boxPrice({ listed: box.listed, baseFruit: box.baseFruit, fruit }) : box.listed;
   const contents = chosen.map((slot) => ({ name: slot.name, grams: slot.grams, ...(slot.sku ? { sku: slot.sku } : {}) }));
-  const si = wholesalePct(qty);
+  const si = wholesalePct(qty, readWholesaleTiers());
+  const picked = chosen.map((slot) => (slot.locked ? null : slot.sku));
   return {
     box,
     chosen,
@@ -245,9 +249,7 @@ export function resolveGiftLine({ sku, slots, qty }) {
       img: box.img,
       combo: false,
       line: unit * qty,
-      contents,
-      slots: chosen.map((slot) => (slot.locked ? null : slot.sku)),
-      custom: true,
+      ...(custom ? { contents, slots: picked, custom: true } : { custom: false }),
       wholesalePct: si,
     },
   };

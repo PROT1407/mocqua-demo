@@ -50,7 +50,7 @@ function render() {
   slots.forEach(paintSlot);
   const fruit = slots.reduce((sum, slot) => sum + (slot.locked ? 0 : slot.retail), 0);
   const unit = boxPrice({ listed: data.listed, baseFruit: data.baseFruit, fruit });
-  const quote = quoteBox({ unit, qty: state.qty, tiers: data.tiers });
+  const quote = quoteBox({ unit, qty: state.qty, tiers: data.tiers, wholesaleTiers: data.wholesaleTiers });
   const each = Math.round(quote.pay / quote.qty);
   unitEl.textContent = money(each);
   lineEl.textContent = money(quote.pay);
@@ -130,9 +130,19 @@ document.querySelector('.qtyrow').addEventListener('click', (event) => {
 qtyEl.addEventListener('change', () => setQty(qtyEl.value));
 searchEl.addEventListener('input', () => fillOptions(searchEl.value));
 
+function sameAsDefault() {
+  return data.slots.every((slot, index) => (slot.locked ? true : state.slots[index] === slot.sku));
+}
+
+document.querySelector('#gift-reset')?.addEventListener('click', () => {
+  state.slots = data.slots.map((slot) => (slot.locked ? null : slot.sku));
+  render();
+});
+
 document.querySelector('#gift-add').addEventListener('click', () => {
-  const { slots, quote } = render();
-  add(data.sku, quote.qty, slots.map((slot) => (slot.locked ? null : slot.sku)));
+  const { quote } = render();
+  if (sameAsDefault()) add(data.sku, quote.qty);
+  else add(data.sku, quote.qty, state.slots.map((sku, index) => (data.slots[index].locked ? null : sku)));
   toast('Đã cho hộp vào giỏ.', { href: '/gio-hang', label: 'Xem giỏ' });
 });
 

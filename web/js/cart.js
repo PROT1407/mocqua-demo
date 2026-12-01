@@ -54,9 +54,10 @@ function line(item, gift) {
   return `<li class="${gift ? 'giftline' : ''}">
     ${img}
     <div>
-      <b>${esc(item.name)}</b>
+      <b>${esc(item.name)}</b>${item.custom && copy.giftcustom ? ` <small class="${copy.giftcustom.preview ? 'previewline' : ''}">${esc(copy.giftcustom.text)}${mark(copy.giftcustom.preview)}</small>` : ''}
       <small>${esc(item.w || '')}${item.compareAt > item.price ? ` <span class="was"><s>${money(item.compareAt)}</s></span>${item.promo?.label ? ` <span class="kmbadge">${esc(item.promo.label)}</span>` : ''}` : ''}${gift && item.retail ? ` · giá bán ${money(item.retail)}` : ''}${item.combo ? ' · combo, cũng được giảm theo đơn' : ''}</small>
       ${contentsOf(item)}
+      ${item.custom ? `<small>${money(item.price)} / hộp</small>` : ''}
       ${si}
       ${gift ? '' : `<button type="button" class="textbtn" data-del="${key}">Bỏ</button>`}
     </div>

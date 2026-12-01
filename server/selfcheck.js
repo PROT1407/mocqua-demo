@@ -958,16 +958,24 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
     assert.equal((cbp.match(/class="cbhero"/g) || []).length, 1);
     for (const h of ['Ăn vặt mỗi ngày', 'Cặp đôi cùng vị', 'Quà biếu']) assert.match(cbp, new RegExp('<h2 id="cbg-[a-z-]+">' + h + '</h2>'));
     assert.doesNotMatch(cbp, /tặng 1|Mua \d+ tặng|giá gốc/i);
-    const shopAll = (await import('./catalog.js')).getShopCatalog().products;
+    const catalogMod = await import('./catalog.js');
+    const shopAll = catalogMod.getShopCatalog().products;
     const priceOf = new Map(shopAll.flatMap((p) => p.variants.map((v) => [v.sku, v.price])));
+    const authored = new Map();
+    for (const product of shopAll) {
+      const raw = catalogMod.getRawProduct(product.id);
+      for (const variant of raw?.variants || []) authored.set(variant.sku, variant.p);
+    }
     const mixed = shopAll.filter((p) => p.mixed);
     assert.ok(mixed.length >= 8, 'đủ combo trộn vị');
     for (const p of mixed) {
       const sum = p.comboOf.reduce((t, sku) => t + priceOf.get(sku), 0);
+      const authoredSum = p.comboOf.reduce((t, sku) => t + authored.get(sku), 0);
       assert.ok(p.comboOf.every((sku) => priceOf.get(sku) > 0), p.id + ': món lẻ phải đang bán');
       const pct = p.comboOf.length >= 3 ? 11 : 6;
       const price = p.variants[0].price;
-      assert.equal(price, Math.round((sum * (100 - pct)) / 100 / 1000) * 1000, p.id + ' giá combo');
+      // Giá combo chốt theo giá lưu trong danh mục. Từ 1/12 mít thái hết khuyến mãi nên giá đang bán cao hơn, combo không đổi theo.
+      assert.equal(price, Math.round((authoredSum * (100 - pct)) / 100 / 1000) * 1000, p.id + ' giá combo');
       assert.match(cbp, new RegExp('data-add-sku="' + p.variants[0].sku + '"'));
       assert.ok(cbp.includes('Tiết kiệm ' + (sum - price) / 1000 + 'k'), p.id + ' tiết kiệm');
       // Ảnh combo hiện trọn (khung 4:5, is-45), có ảnh từng túi; có thẻ danh mục cùng mã.
