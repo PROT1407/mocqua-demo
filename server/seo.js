@@ -324,7 +324,7 @@ export function productFaqs(product, settings) {
     {
       q: 'Phí giao hàng thế nào?',
       a: Number.isInteger(ship) && Number.isInteger(free)
-        ? `Phí giao ${vnd(ship)}. Đơn từ ${vnd(free)} được miễn phí giao.`
+        ? `Phí giao ${vnd(ship)} cho đơn từ 199k. Đơn từ ${vnd(free)} được miễn phí giao.`
         : 'Phí giao và mức miễn phí ghi ở thanh ưu đãi trên trang, tính trong giỏ.',
     },
     {

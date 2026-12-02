@@ -95,6 +95,11 @@ test('robots mở trang bán, sitemap và JSON-LD đúng giá danh mục', async
     assert.equal(productLd.brand.name, yummy.brandName);
     assert.ok(nodes.some((node) => node['@type'] === 'BreadcrumbList'));
     assert.ok(nodes.some((node) => node['@type'] === 'FAQPage'));
+    const shipFaq = 'Phí giao 30.000đ cho đơn từ 199k. Đơn từ 300.000đ được miễn phí giao.';
+    assert.match(page, new RegExp(shipFaq.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    const faqLd = nodes.find((node) => node['@type'] === 'FAQPage');
+    assert.equal(faqLd.mainEntity.find((item) => item.name === 'Phí giao hàng thế nào?').acceptedAnswer.text, shipFaq);
+    assert.doesNotMatch(page, /Phí giao 30\.000đ\. Đơn từ/);
     assert.doesNotMatch(page, /aggregateRating/);
     assert.doesNotMatch(productLd.name + productLd.description, /Ri6/i);
     const thumbs = await (await fetch(base + '/static/js/product.js')).text();
