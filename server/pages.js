@@ -5,7 +5,6 @@ import { bannerText, isComboProduct, ORDER_TIERS, promoTiers, tierTitle, shortMo
 import { chooserOptions, giftBox, listGiftBoxes, swapPool } from './giftbox.js';
 import { quoteBox } from '../web/js/giftbox-core.js';
 import { shopContact } from './contact.js';
-import { catalogHeroBySku } from './dm-buy.js';
 import { dealBySku } from './deals.js';
 import { bankConfig } from './vietqr.js';
 import { aiHealthUrl } from './warmup.js';
@@ -267,11 +266,17 @@ function kemBlock(product, kem) {
 }
 
 // Ảnh thẻ: 4:5 dựng sẵn (-45.jpg) giữ nguyên; ảnh khác tỉ lệ thì dùng ảnh chính ở /danh-muc (cùng ảnh, có bản nhỏ) nếu có.
+function imageFits(product) {
+  const pathOnly = String(product.cardImg || '').split('?')[0];
+  return (product.fit45 || []).includes(pathOnly) || pathOnly.startsWith('/assets/catalog/');
+}
+
 function cardImage(product) {
-  const own = product.cardImg || '/assets/img/xoai.jpg';
-  const hero = /-45\.jpg$/.test(own) ? null : (product.variants || []).map((v) => catalogHeroBySku().get(v.sku)).find(Boolean);
-  const img = hero?.src || own;
-  return { hero, img, src: hero?.thumb || img, native45: /-45\.jpg$/.test(img) };
+  const img = product.cardImg || '/assets/img/xoai.jpg';
+  const thumb = product.cardThumb || '';
+  const pathOnly = img.split('?')[0];
+  const hero = thumb ? { src: img, thumb } : null;
+  return { hero, img, src: thumb || img, native45: /-45\.jpg$/.test(pathOnly) };
 }
 
 function onPromo(product) {
@@ -759,7 +764,7 @@ export function productPage(product, catalog, { owner = false } = {}) {
       ...(v.oos ? { oos: true } : {}),
       ...(v.compareAt != null ? { compareAt: v.compareAt } : {}),
       ...(v.promo ? { promo: { label: v.promo.label, endsAt: v.promo.endsAt, price: v.promo.price, originalPrice: v.promo.originalPrice } } : {}),
-      pack: v.pack, label: v.label, group: v.group, img: v.img, back: v.back, ...(v.backKind ? { backKind: v.backKind } : {}),
+      pack: v.pack, label: v.label, group: v.group, img: v.img, back: v.back, ...(v.backKind ? { backKind: v.backKind } : {}), ...(v.packSrc ? { packSrc: v.packSrc } : {}),
     })),
     ...(tries ? { tries, ...(MIXED_TRY_LEAD[product.id] ? { tryLead: MIXED_TRY_LEAD[product.id] } : {}) } : {}),
   };
@@ -768,7 +773,7 @@ export function productPage(product, catalog, { owner = false } = {}) {
     <article class="pdp">
       <div class="pdp__gallery">
         <div class="pdp__stage">
-          <img id="pdp-main"${(product.fit45 || []).includes(product.cardImg) ? ' class="is-45"' : ''} src="${esc(product.cardImg || '')}" alt="${esc(imageAlt)}" width="900" height="1125">
+          <img id="pdp-main"${imageFits(product) ? ' class="is-45"' : ''} src="${esc(product.cardImg || '')}" alt="${esc(imageAlt)}" width="900" height="1125">
           <span class="pdp__kind" id="pdp-kind">Bao bì</span>
           <span class="savebadge savebadge--lg" id="pdp-save" hidden></span>
         </div>

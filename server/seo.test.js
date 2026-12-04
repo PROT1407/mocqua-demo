@@ -82,7 +82,8 @@ test('robots mở trang bán, sitemap và JSON-LD đúng giá danh mục', async
     const lead = yummy.variants.find((variant) => variant.sku === yummy.defaultSku);
     const page = await (await fetch(base + '/san-pham/' + yummy.id)).text();
     assert.match(page, /property="og:type" content="product"/);
-    assert.match(page, new RegExp(`property="og:image" content="https://mocqua\\.onrender\\.com${yummy.cardImg}"`));
+    const imgRe = String(yummy.cardImg).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(page, new RegExp(`property="og:image" content="https://mocqua\\.onrender\\.com${imgRe}"`));
     assert.match(page, /property="product:price:amount" content="\d+"/);
     assert.match(page, /property="product:price:currency" content="VND"/);
     assert.match(page, /<details><summary>/);

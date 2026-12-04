@@ -58,7 +58,7 @@
 .dm-label__h { font-size: 15px; color: var(--g); display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #E2DCCD; text-transform: uppercase; letter-spacing: .06em; }
 .dm-label__h span { background: #fff; border: 1px solid #E2D7C1; border-radius: 999px; padding: 0 8px; font-size: 12px; color: var(--ink2); letter-spacing: 0; }
 
-.dm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)); gap: 16px; }
+.dm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)); gap: 16px; align-items: start; }
 @media (max-width: 520px) { .dm-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } .dm-brand { padding: 14px; border-radius: 20px; } }
 .dm-card { background: #fff; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid #ECE5D6; transition: transform .2s, box-shadow .2s; }
 .dm-card:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(30,58,47,.10); }
@@ -75,7 +75,12 @@
 .dm-card__body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .dm-card__label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #9B7B3E; font-weight: 600; }
 .dm-card__label span { color: var(--ink2); }
-.dm-card h3 { font-size: 15.5px; line-height: 1.3; color: var(--g); min-height: 2.6em; }
+.dm-card h3 {
+  font-size: 15.5px; line-height: 1.3; color: var(--g);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  min-height: calc(2em * 1.3);
+}
+.dm-card__img img { object-fit: contain; }
 .dm-card__pack { font-size: 12px; color: var(--ink2); }
 .dm-card__note { font-size: 12px; color: var(--warn); background: #FFF8EE; border-radius: 10px; padding: 6px 8px; line-height: 1.4; }
 .dm-weights { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 6px; }
@@ -171,7 +176,7 @@
 }
 
 /* Mua ngay ở danh mục: chọn Lẻ / Combo rồi thêm vào giỏ chung */
-.dm-buy { margin-top: auto; padding-top: 6px; display: grid; gap: 8px; }
+.dm-buy { margin-top: 8px; padding-top: 0; display: grid; gap: 8px; }
 .dm-buy__opts { display: flex; flex-wrap: wrap; gap: 6px; }
 .dm-buy__opt { position: relative; flex: 1 1 auto; cursor: pointer; }
 .dm-buy__opt input { position: absolute; opacity: 0; pointer-events: none; }
@@ -201,4 +206,32 @@
   display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px;
   background: #f3e6c9; color: #7a4e12; font-size: 11px; font-weight: 600; line-height: 1.45;
   vertical-align: middle; white-space: nowrap;
+}
+
+/* Desktop: nhãn ít sản phẩm nằm cạnh nhau, nhãn nhiều sản phẩm chiếm hết hàng. Không còn khung lõm. */
+@media (min-width: 721px) {
+  .page-catalog .dm-hero { padding: 18px 0 14px; }
+  .page-catalog .dm-hero h1 { margin: 4px 0 6px; font-size: clamp(1.55rem, 2.8vw, 2.15rem); }
+  .page-catalog .dm-hero__in { gap: 14px; align-items: center; }
+  .page-catalog .dm-stats div { padding: 8px 6px; }
+  .page-catalog .dm-stats dd { font-size: 1.25rem; }
+  .page-catalog .dm-chip { padding: 5px 11px; }
+  .page-catalog .dm-search input { padding: 8px 14px; }
+  .page-catalog .dm-bar { margin: 0; padding: 8px 0 4px; }
+  .page-catalog .dm-chips { padding: 4px 0 0; }
+  .page-catalog .dm-body { margin-top: 0; margin-bottom: 0; padding-top: 10px; }
+  .page-catalog .dm-count { margin: 0 0 8px; }
+  .page-catalog .dm-brand {
+    margin: 0 0 20px; padding: 0; border: 0; border-radius: 0;
+    background: transparent; box-shadow: none;
+  }
+  .page-catalog .dm-brand__head { margin-bottom: 10px; }
+  .page-catalog .dm-labels { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 22px 16px; }
+  .page-catalog .dm-label { margin: 0; width: min(100%, calc(var(--n, 1) * 248px + (var(--n, 1) - 1) * 16px)); }
+  .page-catalog .dm-label:has(.dm-card:nth-child(4)),
+  .page-catalog .dm-label--cat:has(.dm-card:nth-child(4)) { width: 100%; }
+  .page-catalog .dm-label:not(:has(.dm-card:nth-child(4))) .dm-grid { grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); }
+  .page-catalog .dm-label,
+  .page-catalog .dm-grid,
+  .page-catalog .dm-brand { scroll-margin-top: calc(var(--header) + 210px); }
 }
