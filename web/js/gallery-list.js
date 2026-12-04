@@ -18,7 +18,7 @@ export function productGallery(data, variant) {
     }
   }
   if (data.open?.src) list.push({ src: data.open.src, alt: data.open.cap || 'Mở túi', kind: 'Mở túi' });
-  const bagOn = (shelf) => !shelf.bags || shelf.bags.some((key) => [variant?.img, variant?.back].some((src) => src && new RegExp('/' + key + '[-.]').test(src)));
+  const bagOn = (shelf) => !shelf.bags || shelf.bags.some((key) => [variant?.packSrc, variant?.img, variant?.back].some((src) => src && new RegExp('/' + key + '[-.]').test(String(src).split('?')[0])));
   for (const shelf of data.shelves || (data.shelf ? [data.shelf] : [])) {
     if (shelf?.src && bagOn(shelf) && !list.some((item) => item.src === shelf.src)) {
       list.push({ src: shelf.src, alt: shelf.cap || 'Trên kệ', kind: 'Trên kệ' });

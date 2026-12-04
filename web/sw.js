@@ -1,4 +1,4 @@
-const CACHE = 'mocqua-shell-v57';
+const CACHE = 'mocqua-shell-v58';
 
 const SHELL = [
   '/',

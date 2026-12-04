@@ -933,13 +933,13 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
     assert.match(filteredShop, /href="\/cua-hang\?cat=deo&amp;kieu=1">Kiểu 2 · Lưới đều/);
     assert.match(filteredShop, /href="\/cua-hang\?cat=thanghoa">/);
     assert.doesNotMatch(filteredShop, /cat=thanghoa&(?:amp;)?kieu=/);
-    assert.match(shop, /class="card__img"[^>]*>\s*<img [^>]*loading="lazy"[^>]*width="480" height="600"/);
+    assert.match(shop, /class="card__img[^"]*"[^>]*>\s*<img [^>]*loading="lazy"[^>]*width="480" height="600"/);
     const css = await (await fetch(base + '/static/css/shop.css')).text();
     assert.match(css, /\.card__img \{[^}]*aspect-ratio: 4 \/ 5/);
     // Ảnh trang sản phẩm: height auto để không bị thuộc tính height=1125 kéo khung cao rồi cover cắt mất cả túi trên điện thoại.
     assert.match(css, /\.pdp__stage img \{[^}]*height: auto[^}]*object-fit: contain/);
     const sw = await (await fetch(base + '/sw.js')).text();
-    assert.match(sw, /mocqua-shell-v57/);
+    assert.match(sw, /mocqua-shell-v58/);
     const pwa = await (await fetch(base + '/static/js/pwa.js')).text();
     assert.match(pwa, /mq_ai_warm_at/);
     assert.match(pwa, /ai-server-u9ob\.onrender\.com\/health/);
@@ -980,7 +980,7 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
       assert.ok(cbp.includes('Tiết kiệm ' + (sum - price) / 1000 + 'k'), p.id + ' tiết kiệm');
       // Ảnh combo hiện trọn (khung 4:5, is-45), có ảnh từng túi; có thẻ danh mục cùng mã.
       const pg = await (await fetch(base + '/san-pham/' + p.id)).text();
-      assert.match(pg, /<img id="pdp-main" class="is-45" src="\/assets\/products\/vz\/[a-z0-9-]+-(?:[23]tui|anh)\.webp"/);
+      assert.match(pg, /<img id="pdp-main" class="is-45" src="\/assets\/(?:catalog\/[a-z0-9-]+|products\/vz\/[a-z0-9-]+-(?:[23]tui|anh))\.webp(?:\?v=\d+)?"/);
       assert.ok(buy[p.variants[0].sku]?.sku === p.variants[0].sku, p.id + ' có trên danh mục');
       // Không tự gắn thành lựa chọn trên thẻ lẻ ở danh mục.
       for (const b of Object.values(buy)) if (b.sku !== p.variants[0].sku) assert.ok(!b.options.some((o) => o.sku === p.variants[0].sku), p.id);
@@ -1009,7 +1009,7 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
     assert.equal(th.ship, 0);
     // Combo Cheers 3 túi + combo 6 túi xoài: ảnh ghép đủ túi, hiện trọn; không còn ảnh/video "Mua 5 tặng 1" hay poster khuyến mãi.
     const ch3 = await (await fetch(base + '/san-pham/vz-ch-cb3x')).text();
-    assert.match(ch3, /<img id="pdp-main" class="is-45" src="\/assets\/products\/vz\/vz-ch-cb3x-3tui\.webp"/);
+    assert.match(ch3, /<img id="pdp-main" class="is-45" src="\/assets\/products\/vz\/vz-ch-cb3x-3tui\.webp(?:\?v=\d+)?"/);
     assert.doesNotMatch(ch3, /vz-ch-cb3x\.webp/);
     // Combo cùng một món trong danh sách: một dòng chữ dưới giá, giá túi lẻ lấy từ trang lẻ. Không thêm chip.
     {
@@ -1160,53 +1160,53 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
       }
     }
     const x6 = await (await fetch(base + '/san-pham/combo-xoai-say-deo-100g')).text();
-    assert.match(x6, /<img id="pdp-main" class="is-45" src="\/assets\/products\/vz\/combo-xoai-6tui\.webp"/);
+    assert.match(x6, /<img id="pdp-main" class="is-45" src="\/assets\/products\/vz\/combo-xoai-6tui\.webp(?:\?v=\d+)?"/);
     for (const f of ['combo-xoai-6tui-xanh-anh', 'combo-xoai-6tui-xanh', 'combo-xoai-6tui-tron']) assert.match(x6, new RegExp('"fit45":\\[[^\\]]*/assets/products/vz/' + f + '\\.webp'));
     // Ảnh chủ shop gửi: ảnh chính của nhãn xanh, ảnh ghép cũ lùi xuống ảnh phụ. Vàng và trộn giữ ảnh cũ, giá 259.000đ.
-    assert.match(x6, /"sku":"MQ-CBX-100-FH","w":"Combo 6 túi 100g","g":600,"price":259000[^}]*"img":"\/assets\/products\/vz\/combo-xoai-6tui-xanh-anh\.webp","back":"\/assets\/products\/vz\/combo-xoai-6tui-xanh\.webp","backKind":"Ảnh ghép"/);
-    assert.match(x6, /"sku":"MQ-CBX-100-GG","w":"Combo 6 túi 100g","g":600,"price":259000[^}]*"img":"\/assets\/products\/vz\/combo-xoai-6tui\.webp"/);
-    assert.match(x6, /"sku":"MQ-CBX-100-MIX","w":"Combo 6 túi 100g","g":600,"price":259000[^}]*"img":"\/assets\/products\/vz\/combo-xoai-6tui-tron\.webp"/);
+    assert.match(x6, /"sku":"MQ-CBX-100-FH","w":"Combo 6 túi 100g","g":600,"price":259000[^}]*"img":"\/assets\/products\/vz\/combo-xoai-6tui-xanh-anh\.webp(?:\?v=\d+)?","back":"\/assets\/products\/vz\/combo-xoai-6tui-xanh\.webp(?:\?v=\d+)?","backKind":"Ảnh ghép"/);
+    assert.match(x6, /"sku":"MQ-CBX-100-GG","w":"Combo 6 túi 100g","g":600,"price":259000[^}]*"img":"\/assets\/products\/vz\/combo-xoai-6tui\.webp(?:\?v=\d+)?"/);
+    assert.match(x6, /"sku":"MQ-CBX-100-MIX","w":"Combo 6 túi 100g","g":600,"price":259000[^}]*"img":"\/assets\/products\/vz\/combo-xoai-6tui-tron\.webp(?:\?v=\d+)?"/);
     assert.match(cbp, /\/assets\/products\/vz\/combo-xoai-6tui\.webp/);
     // Combo măng cụt + muối ớt: ảnh chủ shop là ảnh chính, ảnh ghép cũ xuống ảnh phụ. Một biến thể nên thẻ /combo dùng ảnh chủ shop. Giá 337.000đ.
     const mcmo = await (await fetch(base + '/san-pham/vz-mix-cb-mcmo')).text();
-    assert.match(mcmo, /<img id="pdp-main" class="is-45" src="\/assets\/products\/vz\/vz-mix-cb2mcmo-anh\.webp"/);
-    assert.match(mcmo, /"fit45":\["\/assets\/products\/vz\/vz-mix-cb2mcmo-anh\.webp","\/assets\/products\/vz\/vz-mix-cb2mcmo-2tui\.webp"/);
-    assert.match(mcmo, /"sku":"VZ-MIX-CB2MC-300","w":"100g \+ 200g","g":300,"price":337000[^}]*"img":"\/assets\/products\/vz\/vz-mix-cb2mcmo-anh\.webp","back":"\/assets\/products\/vz\/vz-mix-cb2mcmo-2tui\.webp","backKind":"Ảnh ghép"/);
+    assert.match(mcmo, /<img id="pdp-main" class="is-45" src="\/assets\/products\/vz\/vz-mix-cb2mcmo-anh\.webp(?:\?v=\d+)?"/);
+    assert.match(mcmo, /"fit45":\["\/assets\/products\/vz\/vz-mix-cb2mcmo-anh\.webp(?:\?v=\d+)?","\/assets\/products\/vz\/vz-mix-cb2mcmo-2tui\.webp(?:\?v=\d+)?"/);
+    assert.match(mcmo, /"sku":"VZ-MIX-CB2MC-300","w":"100g \+ 200g","g":300,"price":337000[^}]*"img":"\/assets\/products\/vz\/vz-mix-cb2mcmo-anh\.webp(?:\?v=\d+)?","back":"\/assets\/products\/vz\/vz-mix-cb2mcmo-2tui\.webp(?:\?v=\d+)?","backKind":"Ảnh ghép"/);
     const mc = shopAll.find((p) => p.id === 'vz-mix-cb-mcmo');
     assert.equal(mc.comboOf.join(','), ['MQ-THMC-100-GG', 'MQ-DXM-200-GG'].join(','));
     assert.equal(mc.variants[0].price, 337000);
     assert.equal(mc.variants[0].sku, 'VZ-MIX-CB2MC-300');
-    assert.match(cbp, /href="\/san-pham\/vz-mix-cb-mcmo"><img src="\/assets\/catalog\/vz-mix-cb2mcmo-anh-sm\.webp"/);
+    assert.match(cbp, /href="\/san-pham\/vz-mix-cb-mcmo"><img src="\/assets\/catalog\/vz-mix-cb2mcmo-anh-sm\.webp(?:\?v=\d+)?"/);
     // Combo 3 túi Yummy + muối ớt + măng cụt: ảnh chủ shop là ảnh chính, ảnh ghép cũ xuống ảnh phụ. Giá 496.000đ.
     const ymmcmo = await (await fetch(base + '/san-pham/vz-mix-cb-ymmcmo')).text();
-    assert.match(ymmcmo, /<img id="pdp-main" class="is-45" src="\/assets\/products\/vz\/vz-mix-cb3ymmcmo-anh\.webp"/);
-    assert.match(ymmcmo, /"fit45":\["\/assets\/products\/vz\/vz-mix-cb3ymmcmo-anh\.webp","\/assets\/products\/vz\/vz-mix-cb3ymmcmo-3tui\.webp"/);
-    assert.match(ymmcmo, /"sku":"VZ-MIX-CB3YMC-405","w":"105g \+ 200g \+ 100g","g":405,"price":496000[^}]*"img":"\/assets\/products\/vz\/vz-mix-cb3ymmcmo-anh\.webp","back":"\/assets\/products\/vz\/vz-mix-cb3ymmcmo-3tui\.webp","backKind":"Ảnh ghép"/);
+    assert.match(ymmcmo, /<img id="pdp-main" class="is-45" src="\/assets\/products\/vz\/vz-mix-cb3ymmcmo-anh\.webp(?:\?v=\d+)?"/);
+    assert.match(ymmcmo, /"fit45":\["\/assets\/products\/vz\/vz-mix-cb3ymmcmo-anh\.webp(?:\?v=\d+)?","\/assets\/products\/vz\/vz-mix-cb3ymmcmo-3tui\.webp(?:\?v=\d+)?"/);
+    assert.match(ymmcmo, /"sku":"VZ-MIX-CB3YMC-405","w":"105g \+ 200g \+ 100g","g":405,"price":496000[^}]*"img":"\/assets\/products\/vz\/vz-mix-cb3ymmcmo-anh\.webp(?:\?v=\d+)?","back":"\/assets\/products\/vz\/vz-mix-cb3ymmcmo-3tui\.webp(?:\?v=\d+)?","backKind":"Ảnh ghép"/);
     const y3 = shopAll.find((p) => p.id === 'vz-mix-cb-ymmcmo');
     assert.equal(y3.comboOf.join(','), ['MQ-THSR-105-YM', 'MQ-DXM-200-GG', 'MQ-THMC-100-GG'].join(','));
     assert.equal(y3.variants[0].price, 496000);
     assert.equal(y3.variants[0].sku, 'VZ-MIX-CB3YMC-405');
-    assert.match(cbp, /href="\/san-pham\/vz-mix-cb-ymmcmo"><img src="\/assets\/catalog\/vz-mix-cb3ymmcmo-anh-sm\.webp"/);
+    assert.match(cbp, /href="\/san-pham\/vz-mix-cb-ymmcmo"><img src="\/assets\/catalog\/vz-mix-cb3ymmcmo-anh-sm\.webp(?:\?v=\d+)?"/);
     // Combo Yummy + măng cụt: ảnh chủ shop là ảnh chính, ảnh ghép cũ xuống ảnh phụ. Giá 440.000đ.
     const ymmc = await (await fetch(base + '/san-pham/vz-mix-cb-ymmc')).text();
-    assert.match(ymmc, /<img id="pdp-main" class="is-45" src="\/assets\/products\/vz\/vz-mix-cb2ymmc-anh\.webp"/);
-    assert.match(ymmc, /"fit45":\["\/assets\/products\/vz\/vz-mix-cb2ymmc-anh\.webp","\/assets\/products\/vz\/vz-mix-cb2ymmc-2tui\.webp"/);
-    assert.match(ymmc, /"sku":"VZ-MIX-CB2YMC-205","w":"105g \+ 100g","g":205,"price":440000[^}]*"img":"\/assets\/products\/vz\/vz-mix-cb2ymmc-anh\.webp","back":"\/assets\/products\/vz\/vz-mix-cb2ymmc-2tui\.webp","backKind":"Ảnh ghép"/);
+    assert.match(ymmc, /<img id="pdp-main" class="is-45" src="\/assets\/products\/vz\/vz-mix-cb2ymmc-anh\.webp(?:\?v=\d+)?"/);
+    assert.match(ymmc, /"fit45":\["\/assets\/products\/vz\/vz-mix-cb2ymmc-anh\.webp(?:\?v=\d+)?","\/assets\/products\/vz\/vz-mix-cb2ymmc-2tui\.webp(?:\?v=\d+)?"/);
+    assert.match(ymmc, /"sku":"VZ-MIX-CB2YMC-205","w":"105g \+ 100g","g":205,"price":440000[^}]*"img":"\/assets\/products\/vz\/vz-mix-cb2ymmc-anh\.webp(?:\?v=\d+)?","back":"\/assets\/products\/vz\/vz-mix-cb2ymmc-2tui\.webp(?:\?v=\d+)?","backKind":"Ảnh ghép"/);
     const y2 = shopAll.find((p) => p.id === 'vz-mix-cb-ymmc');
     assert.equal(y2.comboOf.join(','), ['MQ-THSR-105-YM', 'MQ-THMC-100-GG'].join(','));
     assert.equal(y2.variants[0].price, 440000);
     assert.equal(y2.variants[0].sku, 'VZ-MIX-CB2YMC-205');
-    assert.match(cbp, /href="\/san-pham\/vz-mix-cb-ymmc"><img src="\/assets\/catalog\/vz-mix-cb2ymmc-anh-sm\.webp"/);
+    assert.match(cbp, /href="\/san-pham\/vz-mix-cb-ymmc"><img src="\/assets\/catalog\/vz-mix-cb2ymmc-anh-sm\.webp(?:\?v=\d+)?"/);
     // Combo mít 300g + xoài dẻo vàng 200g: ảnh chủ shop là ảnh chính, không ảnh ghép. Giá 153.000đ. Thẻ /combo dùng ảnh chủ shop.
     const xmi = await (await fetch(base + '/san-pham/vz-mix-cb-xmi')).text();
-    assert.match(xmi, /<img id="pdp-main" class="is-45" src="\/assets\/products\/vz\/vz-mix-cb2xmi-anh\.webp"/);
+    assert.match(xmi, /<img id="pdp-main" class="is-45" src="\/assets\/products\/vz\/vz-mix-cb2xmi-anh\.webp(?:\?v=\d+)?"/);
     assert.doesNotMatch(xmi, /vz-mix-cb2xmi-2tui|backKind/);
     const xmiP = shopAll.find((p) => p.id === 'vz-mix-cb-xmi');
     assert.equal(xmiP.comboOf.join(','), ['MQ-GMI-300-FH', 'MQ-DXO-200-FHV'].join(','));
     assert.equal(xmiP.variants[0].price, 153000);
     assert.equal(xmiP.variants[0].sku, 'VZ-MIX-CB2XMI-500');
     assert.equal(xmiP.variants[0].g, 500);
-    assert.match(cbp, /href="\/san-pham\/vz-mix-cb-xmi"><img src="\/assets\/catalog\/vz-mix-cb2xmi-anh-sm\.webp"/);
+    assert.match(cbp, /href="\/san-pham\/vz-mix-cb-xmi"><img src="\/assets\/catalog\/vz-mix-cb2xmi-anh-sm\.webp(?:\?v=\d+)?"/);
     assert.match(cbp.split('id="cbg-cap-doi"')[1].split('</section>')[0], /\/san-pham\/vz-mix-cb-xmi"/);
     assert.doesNotMatch(x6, /vzx-combo100|combo-xoai-100g/);
     assert.doesNotMatch(shop, /vzx-combo100|vz-ch-cb3x\.webp/);
@@ -1224,12 +1224,12 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
         'vz-mix-cb3-sr-xoai': 'vz-mix-cb3sx-anh', 'vz-mix-cb-ch-mit': 'vz-mix-cb2cm-anh', 'vz-mix-cb4-kita-fh': 'vz-mix-cb4kf-anh', 'vz-mix-cb-mcmo': 'vz-mix-cb2mcmo-anh', 'vz-mix-cb-ymmcmo': 'vz-mix-cb3ymmcmo-anh', 'vz-mix-cb-ymmc': 'vz-mix-cb2ymmc-anh', 'vz-mix-cb-xmi': 'vz-mix-cb2xmi-anh' };
       for (const [id, f] of Object.entries(want)) {
         const pg = await (await fetch(base + '/san-pham/' + id)).text();
-        assert.match(pg, new RegExp('<img id="pdp-main" class="is-45" src="/assets/products/vz/' + f + '\\.webp"'), id);
+        assert.match(pg, new RegExp('<img id="pdp-main" class="is-45" src="/assets/products/vz/' + f + '\\.webp(?:\\?v=\\d+)?"'), id);
         assert.equal(dmp.get(id).images[0].src, '/assets/catalog/' + f + '.webp', id);
         assert.match(cbp, new RegExp('/assets/(catalog|products/vz)/' + f + '(-sm)?\\.webp'), id + ' trên /combo');
       }
       const xmx = await (await fetch(base + '/san-pham/vz-gg-cb-xmx')).text();
-      assert.match(xmx, /"photos":\[\{"src":"\/assets\/products\/vz\/vz-gg-cb2xm-anh-2\.webp"/);
+      assert.match(xmx, /"photos":\[\{"src":"\/assets\/products\/vz\/vz-gg-cb2xm-anh-2\.webp(?:\?v=\d+)?"/);
       assert.match(xmx, /vz-gg-cb2xm-2tui\.webp/);
       const byId = new Map(shopAll.map((p) => [p.id, p]));
       assert.equal(byId.get('vz-mix-cb3-sr-xoai').comboOf.join(','), ['MQ-THSR-080-FH', 'MQ-DXM-200-GG', 'MQ-DXO-200-GG'].join(','));
@@ -1250,7 +1250,7 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
       assert.match(mit, /<h1>Mít thái sấy giòn Fresh &amp; Healthy<\/h1>/);
       assert.equal(byId.get('mit-say-gion').name, 'Mít thái sấy giòn Fresh & Healthy');
       assert.match(mit, /class="pdp__notice" role="note">Lưu ý: Mẫu bao bì vàng này đã hết, hiện giao túi Mít thái sấy giòn Fresh &amp; Healthy mới, đóng gói 300g\./);
-      assert.match(mit, /"photos":\[\{"src":"\/assets\/products\/fhx-mit200-moi\.webp"/);
+      assert.match(mit, /"photos":\[\{"src":"\/assets\/products\/fhx-mit200-moi\.webp(?:\?v=\d+)?"/);
       assert.equal(byId.get('mit-say-gion').variants.find((v) => v.sku === 'MQ-GMI-300-FH').w, '300g');
       assert.equal(byId.get('mit-say-gion').variants.find((v) => v.sku === 'MQ-GMI-300-FH').g, 300);
       // Giá lưu trong danh mục vẫn là giá khuyến mãi (300g 74k, 500g 139k). Giá đang bán đổi theo ngày: hết 30/11/2026 ICT thì về giá gốc 33.000đ/100g.
@@ -1309,13 +1309,13 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
       assert.equal(fm.variants[0].weightG, 300);
       // Xoài sấy thăng hoa Cheers+: ảnh cũ tx120 là nền đầu (thẻ cửa hàng + PDP). Ảnh áo dài chỉ là ảnh thêm.
       const xth = await (await fetch(base + '/san-pham/xoai-say-thang-hoa')).text();
-      assert.match(xth, /<img id="pdp-main" class="is-45" src="\/assets\/products\/tx120-45\.jpg"/);
-      assert.match(xth, /"sku":"MQ-THXO-120-CH","w":"100g","g":100,"price":145000[^}]*"img":"\/assets\/products\/tx120-45\.jpg"/);
-      assert.match(xth, /"photos":\[\{"src":"\/assets\/products\/chx-xoai-thanghoa-anh\.webp"/);
+      assert.match(xth, /<img id="pdp-main" class="is-45" src="\/assets\/products\/tx120-45\.jpg(?:\?v=\d+)?"/);
+      assert.match(xth, /"sku":"MQ-THXO-120-CH","w":"100g","g":100,"price":145000[^}]*"img":"\/assets\/products\/tx120-45\.jpg(?:\?v=\d+)?"/);
+      assert.match(xth, /"photos":\[\{"src":"\/assets\/products\/chx-xoai-thanghoa-anh\.webp(?:\?v=\d+)?"/);
       assert.doesNotMatch(xth, /id="pdp-main"[^>]*chx-xoai-thanghoa-anh/);
       assert.equal(dmp.get('vz-ch-xth').images[0].src, '/assets/products/tx120-45.jpg');
       assert.equal(dmp.get('vz-ch-xth').images[1].src, '/assets/catalog/chx-xoai-thanghoa-anh.webp');
-      assert.match(shop, /href="\/san-pham\/xoai-say-thang-hoa">\s*<img src="\/assets\/products\/tx120-45\.jpg"/);
+      assert.match(shop, /href="\/san-pham\/xoai-say-thang-hoa">\s*<img src="\/assets\/products\/tx120-45\.jpg(?:\?v=\d+)?"/);
       assert.equal(byId.get('xoai-say-thang-hoa').variants[0].price, 145000);
       assert.equal(byId.get('xoai-say-thang-hoa').variants[0].w, '100g');
       assert.equal(byId.get('xoai-say-thang-hoa').variants[0].g, 100);
@@ -1342,10 +1342,10 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
       }
       // Thanh long ruột đỏ túi zip: trả về ảnh túi cũ và 199.000đ. Hộp PET giữ 205.000đ. Không còn ảnh nhãn dán nhầm.
       const dtl = await (await fetch(base + '/san-pham/mqz-thanh-long-say-deo')).text();
-      assert.match(dtl, /"sku":"MQZ-DTL-500","w":"Túi zip · 500g","g":500,"price":199000[^}]*"img":"\/assets\/products\/mqz\/mqz-dtl-500-45\.jpg"/);
+      assert.match(dtl, /"sku":"MQZ-DTL-500","w":"Túi zip · 500g","g":500,"price":199000[^}]*"img":"\/assets\/products\/mqz\/mqz-dtl-500-45\.jpg(?:\?v=\d+)?"/);
       assert.doesNotMatch(dtl, /mqz-dtl-500-anh\.webp/);
       assert.doesNotMatch(dtl, /"sku":"MQZ-DTL-500","w":"Túi zip · 500g"[^}]*119000/);
-      assert.match(dtl, /"sku":"MQZ-DTL-500-HV"[^}]*"price":205000[^}]*"img":"\/assets\/products\/mqz\/mqz-dtl-500-hv-45\.jpg"/);
+      assert.match(dtl, /"sku":"MQZ-DTL-500-HV"[^}]*"price":205000[^}]*"img":"\/assets\/products\/mqz\/mqz-dtl-500-hv-45\.jpg(?:\?v=\d+)?"/);
       const dtlP = byId.get('mqz-thanh-long-say-deo');
       assert.equal(dtlP.own, true);
       assert.equal(dtlP.maker, 'mocqua');
@@ -1364,7 +1364,7 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
     }
     // Combo Premium 3 vị: ảnh đầu là 3 túi đứng cạnh nhau, rồi từng túi; không còn ảnh kệ Cheers+ (viza-ke-02).
     const cb3 = await (await fetch(base + '/san-pham/vz-ps-cb3')).text();
-    assert.match(cb3, /id="pdp-main" class="is-45" src="\/assets\/products\/vz\/vz-ps-cb3-3tui\.webp"/);
+    assert.match(cb3, /id="pdp-main" class="is-45" src="\/assets\/products\/vz\/vz-ps-cb3-3tui\.webp(?:\?v=\d+)?"/);
     assert.match(cb3, /"sku":"VZ-PS-CB3-300"[^}]*"price":999000/);
     assert.match(cb3, /"bags":3/);
     assert.match(cb3, /"limited":true/);
@@ -1391,9 +1391,9 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
     // Túi lẻ Premium (Golden/Royal/Yummy): ảnh túi của chính nó + ảnh 3 túi; không ảnh kệ Cheers+.
     for (const id of ['vz-ps-gd', 'vz-ps-ry', 'vz-ps-yd']) {
       const one = await (await fetch(base + '/san-pham/' + id)).text();
-      assert.match(one, new RegExp('id="pdp-main" src="\\/assets\\/products\\/vz\\/' + id + '\\.webp"'));
+      assert.match(one, new RegExp('id="pdp-main" src="\\/assets\\/products\\/vz\\/' + id + '\\.webp(?:\\?v=\\d+)?"'));
       assert.doesNotMatch(one, /viza-ke-|"shelf":\{/);
-      assert.match(one, /"photos":\[\{"src":"\/assets\/products\/vz\/vz-ps-cb3-3tui\.webp"/);
+      assert.match(one, /"photos":\[\{"src":"\/assets\/products\/vz\/vz-ps-cb3-3tui\.webp(?:\?v=\d+)?"/);
       if (id === 'vz-ps-gd') {
         assert.match(one, /phiên bản giới hạn và đã hết/);
         assert.doesNotMatch(one, /Combo 3 túi là phiên bản/);
@@ -1408,20 +1408,20 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
       const prods = cat().products;
       for (const p of prods) {
         for (const s of p.shelves) {
-          const id = s.src.match(/(viza-ke-\d+)\.webp$/)?.[1];
+          const id = s.src.match(/(viza-ke-\d+)\.webp/)?.[1];
           assert.ok(BAG_ON_SHELF[id]?.includes(p.id), `${p.id}: ảnh kệ ${id} không có túi của sản phẩm này`);
         }
       }
       // Ngược lại: túi có trên ảnh kệ thì trang đó phải có ảnh kệ ấy.
       const byId = new Map(prods.map((p) => [p.id, p]));
       for (const [id, ids] of Object.entries(BAG_ON_SHELF)) {
-        for (const pid of ids) assert.ok(byId.get(pid)?.shelves.some((s) => s.src.endsWith(id + '.webp')), `${pid} thiếu ảnh kệ ${id}`);
+        for (const pid of ids) assert.ok(byId.get(pid)?.shelves.some((s) => s.src.includes(id + '.webp')), `${pid} thiếu ảnh kệ ${id}`);
       }
       for (const id of ['vz-ps-gd', 'vz-ps-ry', 'vz-ps-yd', 'vz-ps-cb3', 'vz-hat-macca-say', 'vz-fh-cb350', 'xoai-say-deo-goodgood', 'xoai-say-thang-hoa', 'vz-ch-cb3x', 'vz-fh-xd']) {
         assert.equal(byId.get(id).shelves.length, 0, id + ' không có túi trên ảnh kệ nào');
       }
       // Nhiều mẫu túi: ảnh kệ chỉ hiện ở mẫu có túi đó (cùng luật với web/js/product.js gallery()).
-      const bagOn = (s, v) => !s.bags || s.bags.some((k) => [v.img, v.back].some((x) => x && new RegExp('/' + k + '[-.]').test(x)));
+      const bagOn = (s, v) => !s.bags || s.bags.some((k) => [v.packSrc, v.img, v.back].some((x) => x && new RegExp('/' + k + '[-.]').test(String(x).split('?')[0])));
       const shelvesFor = (pid, sku) => { const p = byId.get(pid); const v = p.variants.find((x) => x.sku === sku); assert.ok(v, sku); return p.shelves.filter((s) => bagOn(s, v)).map((s) => s.src.match(/viza-ke-\d+/)[0]).join(','); };
       for (const p of prods) for (const s of p.shelves) assert.ok(p.variants.some((v) => bagOn(s, v)), `${p.id}: ${s.src} không khớp mẫu túi nào`);
       assert.equal(shelvesFor('xoai-say-deo', 'MQ-DXO-200-FHX'), '', 'xoài F&H túi xanh lá – trắng chưa có ảnh kệ đúng túi');
@@ -1443,23 +1443,23 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
       assert.equal(first('sau-rieng-say-kita'), 'viza-ke-20');
       // Trang xoài muối ớt F&H: Bao bì → Mở túi → Trên kệ (cận cảnh ke-13 trước), ảnh kệ hiện trọn khung.
       const fhr = await (await fetch(base + '/san-pham/xoai-say-deo-muoi-ot?sku=MQ-DXM-200-FHR')).text();
-      assert.match(fhr, /"open":\{"src":"\/assets\/products\/real\/xoai-deo-muoi-ot\.webp"/);
-      assert.match(fhr, /"shelves":\[\{"src":"\/assets\/shelf\/viza-ke-13\.webp"[^\]]*\]/);
-      assert.match(fhr, /"fit45":\["\/assets\/shelf\/viza-ke-13\.webp"/);
+      assert.match(fhr, /"open":\{"src":"\/assets\/products\/real\/xoai-deo-muoi-ot\.webp(?:\?v=\d+)?"/);
+      assert.match(fhr, /"shelves":\[\{"src":"\/assets\/shelf\/viza-ke-13\.webp(?:\?v=\d+)?"[^\]]*\]/);
+      assert.match(fhr, /"fit45":\["\/assets\/shelf\/viza-ke-13\.webp(?:\?v=\d+)?"/);
       // Thanh long: túi "Dragon Fruit Dried" Viza Food trên ke-12 là cùng sản phẩm (chủ shop xác nhận), ảnh bao bì chính giữ nguyên.
       const tl = await (await fetch(base + '/san-pham/thanh-long-say-deo')).text();
-      assert.match(tl, /id="pdp-main" src="\/assets\/products\/tl080/);
+      assert.match(tl, /id="pdp-main" src="\/assets\/products\/(?:tl080|vz\/vz-gg-tl\.webp)/);
       assert.equal(shelvesFor('thanh-long-say-deo', 'MQ-DTL-080-GG'), 'viza-ke-12');
       // Sầu riêng sấy nhãn riêng Viza Food 100g (túi cam – vàng): ảnh túi cắt từ ke-10 trước, rồi ke-10, ke-11 "Trên kệ".
       const vzsr = await (await fetch(base + '/san-pham/sau-rieng-say-viza-food')).text();
-      assert.match(vzsr, /id="pdp-main"[^>]* src="\/assets\/products\/vz\/vz-vz-srs-100-45\.jpg"/);
+      assert.match(vzsr, /id="pdp-main"[^>]* src="\/assets\/catalog\/vz-vz-srs\.webp(?:\?v=\d+)?"/);
       assert.equal(shelvesFor('sau-rieng-say-viza-food', 'MQ-GSR-100-VZ'), 'viza-ke-10,viza-ke-11');
       // Túi Viza Food đã hết: ghi chú cho khách + ảnh túi GoodGood đỏ đang giao ngay sau ảnh túi Viza.
       assert.match(vzsr, /class="pdp__notice" role="note">Lưu ý: Mẫu bao bì Viza Food này đã hết, hiện giao túi GoodGood đỏ cùng loại, cùng 100g\./);
-      assert.match(vzsr, /"photos":\[\{"src":"\/assets\/shelf\/viza-ke-16\.webp","kind":"Túi GoodGood đỏ \(đang giao\)"/);
+      assert.match(vzsr, /"photos":\[\{"src":"\/assets\/shelf\/viza-ke-16\.webp(?:\?v=\d+)?","kind":"Túi GoodGood đỏ \(đang giao\)"/);
       assert.doesNotMatch(await (await fetch(base + '/san-pham/sau-rieng-say-goodgood')).text(), /pdp__notice/);
       const xd = await (await fetch(base + '/san-pham/xoai-say-deo')).text();
-      assert.match(xd, /"fit45":\["\/assets\/shelf\/viza-ke-20\.webp"/);
+      assert.match(xd, /"fit45":\["\/assets\/shelf\/viza-ke-20\.webp(?:\?v=\d+)?"/);
     }
     // Cửa hàng có thì danh mục cũng có: mọi mã đang bán ở /cua-hang đều có thẻ danh mục (trùng mã, nối tay hoặc lựa chọn combo).
     // Riêng túi vuông nhỏ 80g MQ-DXM-S-GG (45k) chưa có thẻ danh mục (danh mục chỉ có túi cam 100g/200g/300g).

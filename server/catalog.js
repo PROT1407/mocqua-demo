@@ -53,17 +53,103 @@ export function gallerySrc(file) {
   const key = String(file || '');
   if (key.startsWith('upload:')) {
     const name = key.slice('upload:'.length);
-    return mediaExists(name) ? `/media/${name}` : null;
+    return mediaExists(name) ? versionedSrc(`/media/${name}`) : null;
   }
-  if (key.startsWith('asset:')) return resolveImg(key.slice('asset:'.length), true);
+  if (key.startsWith('asset:')) return versionedSrc(resolveImg(key.slice('asset:'.length), true));
   return null;
 }
 
-function srcToFile(src) {
+// ?v= theo lần sửa file, để ảnh đổi nội dung nhưng giữ tên không kẹt cache cũ.
+export function versionedSrc(src) {
   const value = String(src || '');
+  if (!value || /[?&]v=/.test(value)) return value || null;
+  const pathOnly = value.split('?')[0];
+  let abs = '';
+  if (pathOnly.startsWith('/assets/')) abs = path.join(ROOT, pathOnly.slice(1));
+  else if (pathOnly.startsWith('/media/')) abs = path.join(mediaDirSafe(), pathOnly.slice('/media/'.length));
+  if (!abs || !fileExists(abs)) return value;
+  let stamp = 0;
+  try { stamp = Math.round(fs.statSync(abs).mtimeMs / 1000); } catch { return value; }
+  return stamp ? `${pathOnly}?v=${stamp}` : value;
+}
+
+function mediaDirSafe() {
+  return process.env.MEDIA_DIR || path.join(ROOT, 'data', 'media');
+}
+
+function srcToFile(src) {
+  const value = String(src || '').split('?')[0];
   if (value.startsWith('/assets/')) return `asset:${value.slice('/assets/'.length)}`;
   if (value.startsWith('/media/')) return `upload:${value.slice('/media/'.length)}`;
   return '';
+}
+
+let catalogHeroCache;
+function catalogHeroForSku(sku) {
+  if (!catalogHeroCache) {
+    catalogHeroCache = new Map();
+    const { mq, bySku } = loadBase();
+    const shopSku = (code) => {
+      const key = String(code || '');
+      if (bySku.has(key)) return key;
+      const alias = mq.SKU_ALIAS?.[key];
+      if (alias && bySku.has(alias)) return alias;
+      const mapped = CATALOG_TO_SHOP[key];
+      if (mapped && bySku.has(mapped)) return mapped;
+      return '';
+    };
+    for (const product of catalogData().products || []) {
+      const hero = product.images?.[0];
+      if (!hero?.src) continue;
+      const lead = (product.variants || [])[0];
+      const code = shopSku(lead?.code);
+      if (code && !catalogHeroCache.has(code)) catalogHeroCache.set(code, hero);
+    }
+  }
+  return catalogHeroCache.get(sku) || null;
+}
+
+function alignedSrc(out, src) {
+  const bare = String(src || '').split('?')[0];
+  const base = bare.split('/').pop();
+  const fit = (out.fit45 || []).find((item) => String(item).split('?')[0].split('/').pop() === base);
+  if (fit) return versionedSrc(fit);
+  for (const rel of [`products/vz/${base}`, `products/${base}`, `products/mqz/${base}`]) {
+    if (fileExists(path.join(ROOT, 'assets', rel))) return versionedSrc(`/assets/${rel}`);
+  }
+  return versionedSrc(bare);
+}
+
+function shotSrc(shots) {
+  if (!Array.isArray(shots) || !shots.length) return '';
+  const shot = shots.find((item) => item.hero) || shots[0];
+  return shot?.src || '';
+}
+
+// Ảnh đang dùng: ảnh admin (mẫu, rồi cả sản phẩm), rồi ảnh chính danh mục, rồi ảnh cũ trong kho.
+function primarySrc(out, sku) {
+  const custom = shotSrc(out.variantGalleries?.[sku]);
+  if (custom) return custom;
+  if (sku !== out.defaultSku) return '';
+  const shared = shotSrc(out.gallery);
+  if (shared) return shared;
+  const hero = catalogHeroForSku(sku);
+  if (hero?.src) return versionedSrc(hero.src);
+  return '';
+}
+
+function applyPrimaryImages(out) {
+  for (const variant of out.variants || []) {
+    if (!variant.packSrc) variant.packSrc = variant.img || '';
+    const src = primarySrc(out, variant.sku);
+    if (src) variant.img = alignedSrc(out, src);
+  }
+  const lead = out.variants.find((variant) => variant.sku === out.defaultSku) || out.variants[0];
+  const hero = lead ? catalogHeroForSku(lead.sku) : null;
+  if (lead?.img) out.cardImg = lead.img;
+  const shown = String(out.cardImg || '').split('?')[0].split('/').pop();
+  const heroBase = String(hero?.src || '').split('/').pop();
+  if (hero?.thumb && shown && shown === heroBase) out.cardThumb = versionedSrc(hero.thumb);
 }
 
 function leadVariant(view) {
@@ -82,8 +168,12 @@ function catalogKindMap(view) {
   const map = new Map();
   for (const variant of bare.variants || []) {
     for (const shot of productGallery(bare, variant)) {
-      if (shot?.src && !map.has(shot.src)) map.set(shot.src, shot.kind || 'Ảnh');
+      const key = String(shot?.src || '').split('?')[0];
+      if (key && !map.has(key)) map.set(key, shot.kind || 'Ảnh');
     }
+    const hero = catalogHeroForSku(variant.sku);
+    const heroKey = String(hero?.src || '').split('?')[0];
+    if (heroKey && !map.has(heroKey)) map.set(heroKey, 'Bao bì');
   }
   return map;
 }
@@ -92,9 +182,10 @@ function withCaption(item, defaults, name) {
   const src = gallerySrc(item.file);
   if (!src) return null;
   const custom = String(item.label || '').replace(/\s+/g, ' ').trim();
+  const known = defaults.get(String(src).split('?')[0]);
   return {
     src,
-    kind: custom || defaults.get(src) || 'Ảnh',
+    kind: custom || known || 'Ảnh',
     alt: item.alt || name,
     hero: !!item.hero,
   };
@@ -110,7 +201,7 @@ export function variantGallery(view, variant) {
     return {
       file,
       label: shot.kind || 'Ảnh',
-      defaultLabel: defaults.get(shot.src) || shot.kind || 'Ảnh',
+      defaultLabel: defaults.get(String(shot.src).split('?')[0]) || shot.kind || 'Ảnh',
       alt: shot.alt || view?.name || '',
       hero: index === 0,
       src: shot.src,
@@ -156,7 +247,7 @@ export function resolveImg(f, portrait = false) {
     const abs = path.join(ROOT, 'assets', rel);
     return fileExists(abs) ? '/assets/' + rel : null;
   }
-  if (!rel.startsWith('products/') && !rel.startsWith('img/') && !rel.startsWith('shelf/')) {
+  if (!rel.startsWith('products/') && !rel.startsWith('img/') && !rel.startsWith('shelf/') && !rel.startsWith('catalog/')) {
     rel = 'img/' + rel;
   }
   if (/\.\w+$/.test(rel)) {
@@ -327,13 +418,13 @@ function presentProduct(mq, product, { detail = false, now = new Date() } = {}) 
   const maker = mq.MAKERS[product.maker] || {};
   const lines = product.lines || [];
   const brandKey = brandKeyOf(product);
-  const real = product.real?.img ? { src: resolveImg(product.real.img), cap: product.real.cap || 'Ảnh mở túi' } : null;
+  const real = product.real?.img ? { src: versionedSrc(resolveImg(product.real.img)), cap: product.real.cap || 'Ảnh mở túi' } : null;
   const shelfIds = Array.isArray(mq.SHELF_FOR?.[product.id]) ? mq.SHELF_FOR[product.id] : [];
   const shelves = shelfIds
     .filter((id) => SHELF_CAPS.some(([k]) => k === id))
     .map((id) => ({
-      src: `/assets/shelf/${id}.webp`,
-      thumb: `/assets/shelf/${id}-t.webp`,
+      src: versionedSrc(`/assets/shelf/${id}.webp`),
+      thumb: versionedSrc(`/assets/shelf/${id}-t.webp`),
       cap: SHELF_CAPS.find(([k]) => k === id)[1],
       ...(mq.SHELF_BAGS?.[product.id] ? { bags: [...(mq.SHELF_BAGS[product.id][id] || mq.SHELF_BAGS[product.id]['*'] || [])] } : {}),
     }));
@@ -397,7 +488,7 @@ function presentProduct(mq, product, { detail = false, now = new Date() } = {}) 
     ],
     // Ảnh thêm sau ảnh bao bì (vd. combo: từng túi trong combo): [đường dẫn, nhãn ngắn, alt].
     photos: (Array.isArray(product.photos) ? product.photos : [])
-      .map(([img, kind, alt]) => ({ src: resolveImg(img, true), kind: kind || 'Ảnh', alt: alt || product.name }))
+      .map(([img, kind, alt]) => ({ src: versionedSrc(resolveImg(img, true)), kind: kind || 'Ảnh', alt: alt || product.name }))
       .filter((x) => x.src),
   };
   const kinds = catalogKindMap(out);
@@ -432,13 +523,19 @@ function presentProduct(mq, product, { detail = false, now = new Date() } = {}) 
       }));
   }
   applyCopy(out, product.name, product.badge || '', story.featured ?? null, story.pitch || '');
+  applyPrimaryImages(out);
+  if (out.cardImg) out.cardImg = versionedSrc(out.cardImg);
+  for (const variant of out.variants || []) {
+    if (variant.img) variant.img = versionedSrc(variant.img);
+    if (variant.back) variant.back = versionedSrc(variant.back);
+  }
   return out;
 }
 
 export function getShelf() {
   return SHELF_CAPS.map(([id, cap]) => ({
-    src: `/assets/shelf/${id}.webp`,
-    thumb: `/assets/shelf/${id}-t.webp`,
+    src: versionedSrc(`/assets/shelf/${id}.webp`),
+    thumb: versionedSrc(`/assets/shelf/${id}-t.webp`),
     cap,
   }));
 }
@@ -613,7 +710,10 @@ export function lookupSku(sku, { allowHidden = false, now = new Date() } = {}) {
     name: hit.product.name,
     w: hit.variant.w,
     g: hit.variant.g || 0,
-    img: resolveImg(hit.variant.img, false),
+    img: (() => {
+      const view = presentProduct(mq, hit.product, { now });
+      return view.variants.find((variant) => variant.sku === key)?.img || versionedSrc(resolveImg(hit.variant.img, false));
+    })(),
     fruit: hit.product.fruit || '',
     id: hit.product.id,
   };
