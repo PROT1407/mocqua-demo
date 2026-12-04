@@ -140,7 +140,7 @@ function ownGroups(items) {
   return order.map((id) => {
     const inCat = items.filter((p) => p.cat === id);
     if (!inCat.length) return '';
-    return `<div class="dm-label dm-label--cat"><h3 class="dm-label__h">${esc(cats.get(id)?.name || id)} <span>${inCat.length}</span></h3>
+    return `<div class="dm-label dm-label--cat" style="--n:${inCat.length}"><h3 class="dm-label__h">${esc(cats.get(id)?.name || id)} <span>${inCat.length}</span></h3>
       <div class="dm-grid">${inCat.map(card).join('')}</div></div>`;
   }).join('');
 }
@@ -156,11 +156,11 @@ function renderGrid(list) {
         <div class="dm-brand__mark">${b.kind === 'own' ? 'MQ' : 'VZ'}</div>
         <div><p class="dm-brand__kind">${esc(b.kindLabel)}</p><h2>${esc(b.name)}</h2><p class="dm-brand__owner">${esc(b.owner)} · ${inBrand.length} sản phẩm · ${labels.length} nhãn</p>${b.partnerNote ? `<p class="dm-brand__partner">${esc(b.partnerNote)}</p>` : ''}</div>
       </header>
-      ${b.kind === 'own' && labels.length === 1 ? ownGroups(inBrand) : labels.map((l) => {
+      <div class="dm-labels">${b.kind === 'own' && labels.length === 1 ? ownGroups(inBrand) : labels.map((l) => {
         const items = inBrand.filter((p) => p.label === l);
-        return `<div class="dm-label">${b.kind === 'own' && labels.length === 1 ? '' : `<h3 class="dm-label__h">${esc(l)} <span>${items.length}</span></h3>`}
+        return `<div class="dm-label" style="--n:${items.length}"><h3 class="dm-label__h">${esc(l)} <span>${items.length}</span></h3>
           <div class="dm-grid">${items.map(card).join('')}</div></div>`;
-      }).join('')}
+      }).join('')}</div>
     </section>`);
   }
   $('#dm-grid').innerHTML = out.join('') || '<p class="dm-empty">Không có sản phẩm khớp bộ lọc. Thử bỏ bớt chip hoặc đổi từ khoá.</p>';
