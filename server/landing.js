@@ -1,0 +1,627 @@
+// Kho Mộc Quả: trang bán một món. Giá và ảnh đọc từ danh mục đang bán, không ghi số trong code.
+import crypto from 'node:crypto';
+import { shopContact } from './contact.js';
+import { getProductPage, getShopCatalog } from './catalog.js';
+import { dealBySku } from './deals.js';
+import { readLandingRow, writeLandingRow } from './landing-store.js';
+import { persistEdits } from './durable.js';
+import { esc, problem, vnd } from './format.js';
+import { getSettings } from './db.js';
+import { headTags, productFaqs, absoluteUrl } from './seo.js';
+import { writeLandingCopy } from './landing-copy.js';
+
+export const LANDING_PREFIX = '/m';
+
+// Viza Food trước: Yummy rồi Cheers+. Tên mít lấy đúng danh mục, không gọi Ri6.
+export const FLAGSHIP_IDS = [
+  'sau-rieng-say-thang-hoa-yummy',
+  'sau-rieng-say-thang-hoa-cheers',
+  'xoai-say-deo',
+  'xoai-say-deo-muoi-ot',
+  'mit-say-gion',
+  'mang-cut-say-thang-hoa-goodgood',
+  'thom-say-deo',
+  'vz-mix-cb-ch-mit',
+  'vz-mix-cb-xmi',
+  'vz-mix-cb-ymmc',
+];
+
+const TONES = new Set(['tet', 'anvat', 'qua']);
+const RESERVED = new Set([
+  'admin', 'api', 'assets', 'combo', 'css', 'cua-hang', 'danh-muc', 'don', 'favicon',
+  'gio-hang', 'healthz', 'hop-qua', 'icons', 'index', 'js', 'm', 'media', 'offline',
+  'robots', 'san-pham', 'sitemap', 'so-sanh', 'static', 'sw', 'thanh-toan', 'tra-cuu',
+]);
+
+const FROM = 'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
+const TO = 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
+
+let viewPersistAt = 0;
+
+export function slugify(text) {
+  let out = '';
+  for (const ch of String(text || '').toLowerCase()) {
+    const i = FROM.indexOf(ch);
+    out += i >= 0 ? TO[i] : ch;
+  }
+  return out
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 70);
+}
+
+function emptyBundle() {
+  return {
+    enabled: false,
+    flagships: FLAGSHIP_IDS.map((productId) => ({ productId, on: true })),
+    pages: [],
+  };
+}
+
+function cleanReview(raw) {
+  const name = clip(raw?.name, 80);
+  const text = clip(raw?.text, 500);
+  const photo = safeImage(raw?.photo);
+  if (name.length < 2 || text.length < 8) return null;
+  if (/thần thánh|số 1|\bri\s*6\b/i.test(`${name} ${text}`)) return null;
+  return { name, text, ...(photo ? { photo } : {}) };
+}
+
+function normalizeBundle(raw) {
+  const base = emptyBundle();
+  if (!raw || typeof raw !== 'object') return base;
+  const pages = Array.isArray(raw.pages) ? raw.pages.slice(0, 80).map(normalizePage).filter(Boolean) : [];
+  const flagships = Array.isArray(raw.flagships) && raw.flagships.length
+    ? raw.flagships.slice(0, 40).map((row) => ({
+      productId: clip(row?.productId, 80),
+      on: row?.on !== false,
+    })).filter((row) => row.productId)
+    : base.flagships;
+  return { enabled: raw.enabled === true, flagships, pages };
+}
+
+function normalizePage(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = clip(raw.id, 40);
+  const slug = slugify(raw.slug);
+  if (!id || !slug) return null;
+  const reviews = Array.isArray(raw.reviews) ? raw.reviews.map(cleanReview).filter(Boolean).slice(0, 12) : [];
+  const priceOverride = Number.isInteger(raw.priceOverride) && raw.priceOverride >= 1000 ? raw.priceOverride : null;
+  return {
+    id,
+    productId: clip(raw.productId, 80),
+    sku: clip(raw.sku, 80),
+    tone: TONES.has(raw.tone) ? raw.tone : 'anvat',
+    form: ['tui', 'combo', 'hop'].includes(raw.form) ? raw.form : 'tui',
+    name: clip(raw.name, 140),
+    priceOverride,
+    image: safeImage(raw.image),
+    description: clip(raw.description, 2000, { lines: true }),
+    slug,
+    status: raw.status === 'published' ? 'published' : 'draft',
+    createdAt: clip(raw.createdAt, 40) || new Date().toISOString(),
+    views: Math.max(0, Math.floor(Number(raw.views) || 0)),
+    orders: Math.max(0, Math.floor(Number(raw.orders) || 0)),
+    revenue: Math.max(0, Math.floor(Number(raw.revenue) || 0)),
+    reviews,
+    sourcePath: clip(raw.sourcePath, 160),
+  };
+}
+
+export function readBundle() {
+  return normalizeBundle(readLandingRow() || emptyBundle());
+}
+
+function saveBundle(bundle, { persist = true } = {}) {
+  const saved = writeLandingRow(normalizeBundle(bundle));
+  if (persist) persistEdits().catch(() => {});
+  return normalizeBundle(saved);
+}
+
+export function replaceLandingBundle(raw) {
+  return writeLandingRow(normalizeBundle(raw));
+}
+
+function catalog() {
+  return getShopCatalog();
+}
+
+function productById(id) {
+  const found = getProductPage(id);
+  return found?.product || null;
+}
+
+function mentionsRi6(item) {
+  return /ri\s*6/i.test(`${item?.id || ''} ${item?.name || ''}`);
+}
+
+function formKind(product) {
+  if (!product) return 'tui';
+  if (product.cat === 'set') return 'hop';
+  if (product.mixed || (Array.isArray(product.comboOf) && product.comboOf.length)) return 'combo';
+  return 'tui';
+}
+
+function formLabel(kind) {
+  if (kind === 'combo') return 'combo';
+  if (kind === 'hop') return 'hộp quà';
+  return 'túi lẻ';
+}
+
+function variantOf(product, sku) {
+  return (product?.variants || []).find((variant) => variant.sku === sku) || product?.variants?.[0] || null;
+}
+
+function offerOf(product, sku, deals) {
+  const variant = variantOf(product, sku);
+  if (!product || !variant || !(variant.price > 0)) return null;
+  const deal = deals.get(variant.sku);
+  const retailSum = deal && deal.sum > variant.price ? deal.sum : null;
+  const compareAt = variant.compareAt > variant.price ? variant.compareAt : null;
+  return {
+    productId: product.id,
+    sku: variant.sku,
+    kind: formKind(product),
+    name: product.name,
+    weight: variant.w || product.weightLabel || '',
+    price: variant.price,
+    compareAt,
+    retailSum,
+    oos: !!(product.oos || variant.oos),
+    images: imagesOf(product, variant),
+    sourcePath: `/san-pham/${product.id}`,
+  };
+}
+
+function imagesOf(product, variant) {
+  const list = [];
+  const push = (src) => {
+    const value = String(src || '').trim();
+    if (!/^\/(assets|media)\//.test(value) || value.includes('..')) return;
+    if (!list.includes(value)) list.push(value);
+  };
+  push(variant?.img);
+  push(product.cardImg);
+  for (const shot of product.gallery || []) push(shot.src);
+  for (const shot of product.photos || []) push(shot.src);
+  return list.slice(0, 8);
+}
+
+export function formsFor(productId) {
+  const shop = catalog();
+  const deals = dealBySku(shop);
+  const product = productById(productId);
+  if (!product || mentionsRi6(product)) return [];
+  const rows = [];
+  const pushProduct = (item) => {
+    if (!item || item.hidden || mentionsRi6(item)) return;
+    for (const variant of item.variants || []) {
+      const offer = offerOf(item, variant.sku, deals);
+      if (!offer) continue;
+      rows.push({
+        ...offer,
+        label: `${formLabel(offer.kind)} · ${item.name} · ${offer.weight}`,
+      });
+    }
+  };
+  pushProduct(product);
+  for (const id of product.related || []) {
+    if (id === product.id) continue;
+    const related = productById(id);
+    if (!related || formKind(related) === 'tui') continue;
+    pushProduct(related);
+  }
+  if (formKind(product) !== 'hop' && product.fruitName) {
+    const fruit = product.fruitName.toLowerCase();
+    const sets = shop.products.filter((item) => item.cat === 'set' && !item.hidden && String(item.name || '').toLowerCase().includes(fruit)).slice(0, 1);
+    for (const set of sets) pushProduct(productById(set.id));
+  }
+  return rows;
+}
+
+function factsOf(product, variant) {
+  const sections = product.sections || [];
+  const textOf = (key) => sections.filter((section) => section.k === key).flatMap((section) => section.p || []).join(' ');
+  const spec = sections.flatMap((section) => section.spec || []);
+  const specLine = (label) => {
+    const hit = spec.find((row) => new RegExp(label, 'i').test(row[0] || ''));
+    return hit ? hit.slice(1).join(' ') : '';
+  };
+  const blob = [product.short, product.intro, product.makerNote, textOf('huong'), textOf('spec'), spec.map((row) => row.join(' ')).join(' ')].join('\n');
+  return {
+    name: product.name,
+    weight: variant?.w || product.weightLabel || '',
+    brand: product.brandName || product.makerName || '',
+    fruit: product.fruitName || '',
+    origin: specLine('xuất xứ|nguồn|nhà sản xuất') || textOf('nguon') || product.makerNote || '',
+    taste: textOf('huong') || product.short || '',
+    ingredients: specLine('thành phần|dấu trên nhãn') || '',
+    storage: textOf('dung') || '',
+    pack: specLine('quy cách|khối lượng|bao bì') || variant?.w || '',
+    short: product.short || '',
+    claims: blob,
+  };
+}
+
+function ticksFor(facts) {
+  const text = facts.claims || '';
+  const real = /chính hãng/i.test(text) ? 'Hàng chính hãng' : 'Nguyên túi từ shop';
+  const clean = /không chất bảo quản|không chất phụ gia|no preservatives|no additives|100%\s*natural|thành phần 100%/i.test(text)
+    ? 'Không chất bảo quản'
+    : 'Xem thành phần trên bao bì';
+  return [real, clean, 'Giao từ TP.HCM'];
+}
+
+function strikeOf(offer, shown) {
+  if (offer.compareAt > shown) return offer.compareAt;
+  if (offer.retailSum > shown) return offer.retailSum;
+  return null;
+}
+
+function upsellOf(product) {
+  for (const id of product.related || []) {
+    const other = productById(id);
+    if (!other || other.hidden || other.id === product.id) continue;
+    const kind = formKind(other);
+    const verb = kind === 'combo' ? 'Ghép với' : kind === 'hop' ? 'Xem' : 'Thử túi lẻ';
+    return { href: `/san-pham/${encodeURIComponent(other.id)}`, line: `${verb} ${other.name}` };
+  }
+  return null;
+}
+
+function uniqueSlug(name, tone, pages, ignoreId) {
+  const base = slugify(`${name}-${tone}`) || 'trang-ban';
+  let slug = base;
+  let n = 2;
+  const taken = (value) => pages.some((page) => page.slug === value && page.id !== ignoreId) || RESERVED.has(value);
+  while (taken(slug)) {
+    slug = `${base}-${n}`;
+    n += 1;
+  }
+  return slug;
+}
+
+export function landingAdminView() {
+  const bundle = readBundle();
+  const shop = catalog();
+  const known = new Set(shop.products.map((item) => item.id));
+  return {
+    enabled: bundle.enabled,
+    flagships: bundle.flagships.filter((row) => known.has(row.productId) && !/ri6/i.test(row.productId)).map((row) => {
+      const product = productById(row.productId);
+      return {
+        productId: row.productId,
+        on: row.on !== false,
+        name: product?.name || row.productId,
+        forms: formsFor(row.productId),
+      };
+    }),
+    catalog: shop.products.filter((item) => !item.hidden && !mentionsRi6(item)).map((item) => ({ id: item.id, name: item.name })),
+    pages: bundle.pages.map(pageAdmin),
+    zalo: `https://zalo.me/${shopContact.phones[0]?.tel || ''}`,
+  };
+}
+
+function pageAdmin(page) {
+  const product = productById(page.productId);
+  const offer = product ? offerOf(product, page.sku, dealBySku(catalog())) : null;
+  return {
+    ...page,
+    path: `${LANDING_PREFIX}/${page.slug}`,
+    catalogPrice: offer?.price ?? null,
+    compareAt: offer?.compareAt ?? null,
+    retailSum: offer?.retailSum ?? null,
+    images: offer?.images || [],
+    oos: !!offer?.oos,
+    links: ['facebook', 'zalo', 'tiktok'].map((source) => ({
+      source,
+      url: absoluteUrl(`${LANDING_PREFIX}/${page.slug}?utm_source=${source}`),
+    })),
+  };
+}
+
+export function ensureFlagships() {
+  if (readLandingRow()) return readBundle();
+  return saveBundle(emptyBundle(), { persist: false });
+}
+
+export function setLandingEnabled(enabled) {
+  const bundle = readBundle();
+  bundle.enabled = enabled === true;
+  return saveBundle(bundle);
+}
+
+export function saveFlagships(rows) {
+  const shop = catalog();
+  const known = new Set(shop.products.map((item) => item.id));
+  const next = [];
+  const seen = new Set();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const productId = clip(row?.productId, 80);
+    if (!productId || seen.has(productId) || !known.has(productId) || /ri6/i.test(productId)) continue;
+    seen.add(productId);
+    next.push({ productId, on: row?.on !== false });
+  }
+  if (!next.length) throw problem(400, 'Chọn ít nhất một sản phẩm.');
+  const bundle = readBundle();
+  bundle.flagships = next;
+  return saveBundle(bundle);
+}
+
+export async function createLanding({ productId, sku, tone }, options = {}) {
+  if (!TONES.has(tone)) throw problem(400, 'Chọn giọng Tết, ăn vặt hoặc quà biếu.');
+  const product = productById(productId);
+  const offer = product ? offerOf(product, sku, dealBySku(catalog())) : null;
+  if (!offer) throw problem(400, 'Chưa thấy món này trong danh mục đang bán.');
+  const variant = variantOf(product, offer.sku);
+  const facts = factsOf(product, variant);
+  const copy = await writeLandingCopy(facts, tone, options);
+  const bundle = readBundle();
+  const page = normalizePage({
+    id: `lp_${crypto.randomBytes(4).toString('hex')}`,
+    productId: offer.productId,
+    sku: offer.sku,
+    tone,
+    form: offer.kind,
+    name: offer.name,
+    priceOverride: null,
+    image: offer.images[0] || '',
+    description: copy.text,
+    slug: uniqueSlug(offer.name, tone, bundle.pages),
+    status: 'draft',
+    createdAt: new Date().toISOString(),
+    sourcePath: offer.sourcePath,
+  });
+  bundle.pages.unshift(page);
+  saveBundle(bundle);
+  return { page: pageAdmin(page), copySource: copy.source };
+}
+
+export function updateLanding(id, patch) {
+  const bundle = readBundle();
+  const page = bundle.pages.find((item) => item.id === id);
+  if (!page) throw problem(404, 'Không thấy trang này.');
+  if (patch.name != null) page.name = clip(patch.name, 140);
+  if (patch.description != null) {
+    const description = clip(patch.description, 2000, { lines: true });
+    if (/thần thánh|số 1|\bri\s*6\b/i.test(description)) throw problem(400, 'Mô tả còn từ không dùng.');
+    page.description = description;
+  }
+  if (patch.slug != null) {
+    const slug = slugify(patch.slug);
+    if (!slug || slug.length < 3 || RESERVED.has(slug)) throw problem(400, 'Đường dẫn này không dùng được.');
+    if (bundle.pages.some((item) => item.slug === slug && item.id !== id)) throw problem(400, 'Đường dẫn đã có trang khác.');
+    page.slug = slug;
+  }
+  if (patch.priceOverride === null || patch.priceOverride === '') page.priceOverride = null;
+  else if (patch.priceOverride != null) {
+    const price = Number(patch.priceOverride);
+    if (!Number.isInteger(price) || price < 1000 || price > 50000000) throw problem(400, 'Giá ghi chưa đúng.');
+    page.priceOverride = price;
+  }
+  if (patch.image != null) page.image = safeImage(patch.image);
+  if (patch.tone && TONES.has(patch.tone)) page.tone = patch.tone;
+  if (Array.isArray(patch.reviews)) page.reviews = patch.reviews.map(cleanReview).filter(Boolean).slice(0, 12);
+  saveBundle(bundle);
+  return pageAdmin(page);
+}
+
+export async function rewriteLanding(id, options = {}) {
+  const bundle = readBundle();
+  const page = bundle.pages.find((item) => item.id === id);
+  if (!page) throw problem(404, 'Không thấy trang này.');
+  const product = productById(page.productId);
+  const variant = variantOf(product, page.sku);
+  if (!product || !variant) throw problem(400, 'Món này không còn trong danh mục.');
+  const copy = await writeLandingCopy(factsOf(product, variant), page.tone, options);
+  page.description = copy.text;
+  saveBundle(bundle);
+  return { page: pageAdmin(page), copySource: copy.source };
+}
+
+export function publishLanding(id, published) {
+  const bundle = readBundle();
+  const page = bundle.pages.find((item) => item.id === id);
+  if (!page) throw problem(404, 'Không thấy trang này.');
+  if (published) {
+    const offer = productById(page.productId);
+    if (!offer || !variantOf(offer, page.sku)) throw problem(400, 'Món này không còn trong danh mục.');
+    if (!page.name || !page.slug) throw problem(400, 'Điền tên và đường dẫn trước khi đăng.');
+  }
+  page.status = published ? 'published' : 'draft';
+  saveBundle(bundle);
+  return pageAdmin(page);
+}
+
+export function removeLanding(id) {
+  const bundle = readBundle();
+  const next = bundle.pages.filter((item) => item.id !== id);
+  if (next.length === bundle.pages.length) throw problem(404, 'Không thấy trang này.');
+  bundle.pages = next;
+  saveBundle(bundle);
+  return { ok: true };
+}
+
+function visiblePage(slug, owner) {
+  const bundle = readBundle();
+  const page = bundle.pages.find((item) => item.slug === slug);
+  if (!page) return null;
+  const live = page.status === 'published' && bundle.enabled;
+  if (!live && !owner) return null;
+  return { page, live, enabled: bundle.enabled };
+}
+
+export function renderLanding(slug, { owner = false } = {}) {
+  const hit = visiblePage(slugify(slug), owner);
+  if (!hit) return null;
+  const product = productById(hit.page.productId);
+  const offer = product ? offerOf(product, hit.page.sku, dealBySku(catalog())) : null;
+  if (!offer) return null;
+  if (hit.live) {
+    hit.page.views += 1;
+    const bundle = readBundle();
+    const stored = bundle.pages.find((item) => item.id === hit.page.id);
+    if (stored) {
+      stored.views = hit.page.views;
+      const persist = Date.now() - viewPersistAt > 15 * 60 * 1000;
+      if (persist) viewPersistAt = Date.now();
+      saveBundle(bundle, { persist });
+    }
+  }
+  return { html: landingHtml(hit.page, product, offer, { owner, live: hit.live, enabled: hit.enabled }), live: hit.live };
+}
+
+function landingHtml(page, product, offer, { owner, live, enabled }) {
+  const shown = page.priceOverride || offer.price;
+  const strike = strikeOf(offer, shown);
+  const facts = factsOf(product, variantOf(product, offer.sku));
+  const ticks = ticksFor(facts);
+  const image = (page.image && offer.images.some((src) => src.split('?')[0] === page.image.split('?')[0]))
+    ? offer.images.find((src) => src.split('?')[0] === page.image.split('?')[0])
+    : (offer.images[0] || '');
+  const thumbs = offer.images.map((src) => `<button type="button" class="land__thumb" data-src="${esc(src)}"><img src="${esc(src)}" alt=""></button>`).join('');
+  const upsell = upsellOf(product);
+  const ship = productFaqs(product, getSettings()).find((item) => item.q.includes('Phí giao'));
+  const reviews = page.reviews.length ? `<section class="land__reviews"><h2>Khách đã mua</h2><ul>${page.reviews.map((review) => `<li>${review.photo ? `<img src="${esc(review.photo)}" alt="">` : ''}<b>${esc(review.name)}</b><p>${esc(review.text)}</p></li>`).join('')}</ul></section>` : '';
+  const banner = !live
+    ? `<p class="land__banner">${enabled ? 'Chưa đăng. Chỉ bạn thấy trang này.' : 'Công tắc trang bán đang tắt. Khách chưa mở được.'}</p>`
+    : '';
+  const priceNote = page.priceOverride && page.priceOverride !== offer.price
+    ? `<p class="land__note">Giỏ tính theo danh mục đang bán: ${esc(vnd(offer.price))}.</p>`
+    : '';
+  const zalo = `https://zalo.me/${shopContact.phones[0]?.tel || ''}`;
+  const description = clip(page.description, 180).replace(/\s+/g, ' ');
+  const path = `${LANDING_PREFIX}/${page.slug}`;
+  const meta = headTags({
+    title: `${page.name} | Mộc Quả`,
+    description: description || product.short || page.name,
+    path,
+    image: image || undefined,
+    type: 'product',
+    price: shown,
+    noindex: !live,
+  });
+  const body = `<main id="main" class="land land--${esc(page.tone)}" data-land="${esc(page.slug)}">
+    ${banner}
+    <div class="wrap land__grid">
+      <div class="land__media">
+        <img id="land-photo" src="${esc(image)}" alt="${esc(page.name)}">
+        ${thumbs ? `<div class="land__thumbs">${thumbs}</div>` : ''}
+      </div>
+      <div class="land__copy">
+        <p class="land__kicker">${esc(formLabel(page.form))}</p>
+        <h1>${esc(page.name)}</h1>
+        <p class="land__price"><b>${esc(vnd(shown))}</b>${strike ? `<s>${esc(vnd(strike))}</s>` : ''}<small>${esc(offer.weight)}</small></p>
+        ${priceNote}
+        <div class="land__actions">
+          <a class="btn land__zalo" href="${esc(zalo)}" target="_blank" rel="noopener">Mua ngay qua Zalo</a>
+          <button class="btn btn--ghost" type="button" id="land-add" data-sku="${esc(offer.sku)}"${offer.oos ? ' disabled' : ''}>${offer.oos ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
+        </div>
+        <ul class="land__ticks">${ticks.map((tick) => `<li>${esc(tick)}</li>`).join('')}</ul>
+        <div class="land__prose">${prose(page.description)}</div>
+        ${reviews}
+        ${upsell ? `<p class="land__upsell"><a href="${esc(upsell.href)}">${esc(upsell.line)}</a></p>` : ''}
+        ${ship ? `<details class="land__faq"><summary>${esc(ship.q)}</summary><p>${esc(ship.a)}</p></details>` : ''}
+      </div>
+    </div>
+  </main>`;
+  return `<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+${meta}
+<meta name="theme-color" content="#F7F1E8">
+<title>${esc(page.name)} | Mộc Quả</title>
+<meta name="description" content="${esc(description || product.short || page.name)}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/shop.css">
+<link rel="stylesheet" href="/static/css/landing.css">
+</head>
+<body class="page-landing">
+<a class="skip" href="#main">Tới nội dung</a>
+<header class="top"><div class="wrap top__in">
+  <a class="logo" href="/">Mộc Quả <small>trái cây sấy</small></a>
+  <nav class="top__nav" aria-label="Điều hướng">
+    <a href="/cua-hang">Cửa hàng</a>
+    <a href="/combo">Combo</a>
+    <a href="/danh-muc">Danh mục</a>
+  </nav>
+  <a class="cartbtn" href="/gio-hang">Giỏ <span data-cart-count>0</span></a>
+</div></header>
+${body}
+<footer class="foot"><div class="wrap foot__in"><div><b>Mộc Quả</b><p>${esc(shopContact.address)}</p><p><a href="${esc(zalo)}" target="_blank" rel="noopener">Zalo ${esc(shopContact.phones[0]?.display || '')}</a></p></div></div></footer>
+<script type="module" src="/static/js/store.js"></script>
+<script type="module" src="/static/js/landing.js"></script>
+</body>
+</html>`;
+}
+
+function prose(text) {
+  return String(text || '').split(/\n+/).map((line) => line.trim()).filter(Boolean).map((line) => `<p>${esc(line)}</p>`).join('');
+}
+
+export function publicLandingPaths() {
+  const bundle = readBundle();
+  if (!bundle.enabled) return [];
+  return bundle.pages.filter((page) => page.status === 'published').map((page) => `${LANDING_PREFIX}/${page.slug}`);
+}
+
+export function appendLandingSitemap(xml) {
+  const paths = publicLandingPaths();
+  if (!paths.length) return xml;
+  const extra = paths.map((pathname) => `  <url><loc>${esc(absoluteUrl(pathname))}</loc></url>`).join('\n');
+  return String(xml).replace('</urlset>', `${extra}\n</urlset>`);
+}
+
+export function noteWithLanding(req, customer) {
+  const hit = landingCookie(req);
+  if (!hit) return customer;
+  const tag = `[trang:${hit.slug}${hit.utm ? ` utm:${hit.utm}` : ''}]`;
+  const note = `${customer.note ? `${customer.note} ` : ''}${tag}`.slice(0, 400);
+  return { ...customer, note, landingSlug: hit.slug, landingUtm: hit.utm };
+}
+
+export function recordLandingSale(slug, total) {
+  if (!slug) return;
+  const bundle = readBundle();
+  if (!bundle.enabled) return;
+  const page = bundle.pages.find((item) => item.slug === slug && item.status === 'published');
+  if (!page) return;
+  page.orders += 1;
+  page.revenue += Math.max(0, Math.floor(Number(total) || 0));
+  saveBundle(bundle);
+}
+
+function landingCookie(req) {
+  const raw = String(req.headers?.cookie || '');
+  const match = raw.match(/(?:^|;\s*)mq_land=([^;]+)/);
+  if (!match) return null;
+  let value = match[1];
+  try { value = decodeURIComponent(value); } catch { /* giữ nguyên */ }
+  const [slugRaw, utmRaw] = value.split('|');
+  const slug = slugify(slugRaw);
+  const utm = ['facebook', 'zalo', 'tiktok'].includes(utmRaw) ? utmRaw : '';
+  if (!slug) return null;
+  return { slug, utm };
+}
+
+function safeImage(value) {
+  const src = String(value || '').trim();
+  if (!src) return '';
+  if (!/^\/(assets|media)\/[A-Za-z0-9._~/-]+$/.test(src.split('?')[0])) return '';
+  if (src.includes('..')) return '';
+  return src.slice(0, 240);
+}
+
+function clip(value, max, { lines = false } = {}) {
+  const text = lines
+    ? String(value ?? '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+    : String(value ?? '').replace(/\s+/g, ' ').trim();
+  return text.slice(0, max);
+}

@@ -4,6 +4,7 @@ import { createMessenger, facebookReady, facebookSettings, validSignature, verif
 import { generateReply, resolveModel } from './gemini.js';
 import { asksShopAddress, shopAddressReply } from './shop-info.js';
 import { buildAssistant, CATALOG_WARM, isFirstGreeting, readChat, shapeReply } from './prompt.js';
+import { LANDING_SYSTEM, landingContents, landingReply } from './landing-copy.js';
 import { notifyOwner } from './telegram.js';
 
 const ALLOWED_ORIGINS = new Set([
@@ -114,6 +115,34 @@ export function createApp({
   app.get('/health', (_req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ ok: true });
+  });
+
+  app.post('/api/landing-copy', limitPosts, async (req, res) => {
+    const contents = landingContents(req.body);
+    if (!contents) {
+      res.status(400).json({ error: 'Thiếu fact sản phẩm.' });
+      return;
+    }
+    if (!apiKey) {
+      res.status(503).json({ error: 'Chưa có khóa Gemini trên máy chủ.' });
+      return;
+    }
+    try {
+      const text = landingReply(await generate({
+        apiKey,
+        model,
+        system: LANDING_SYSTEM,
+        contents,
+      }));
+      if (!text) {
+        res.status(502).json({ error: 'Bài viết chưa dùng được.' });
+        return;
+      }
+      res.json({ text });
+    } catch (err) {
+      console.error('landing copy failed', err instanceof Error ? err.message : 'error');
+      res.status(502).json({ error: 'Chưa viết được lúc này.' });
+    }
   });
 
   app.post('/api/h79gold', limitPosts, (_req, res) => {

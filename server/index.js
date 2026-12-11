@@ -28,6 +28,8 @@ import { indexingEnabled, robotsTxt, shopSitemap } from './seo.js';
 import { applyContentToCatalog, getProductCopy, getSiteCopy, listContentVersions, previewing, publicContent, restoreContentVersion, saveProductCopy, saveSiteCopy } from './content.js';
 import { notifyNewOrder } from './telegram.js';
 import { notifySheets, sendTestNotifications } from './sheets.js';
+import { mountLanding } from './landing-routes.js';
+import { appendLandingSitemap, noteWithLanding, recordLandingSale } from './landing.js';
 
 dotenv.config({ path: path.join(ROOT, '.env') });
 
@@ -177,7 +179,7 @@ export function createApp() {
   app.get('/sitemap.xml', (req, res) => {
     const updated = catalogData()?.updated;
     res.set('Cache-Control', 'public, max-age=3600');
-    res.type('application/xml').send(shopSitemap(getShopCatalog(), updated));
+    res.type('application/xml').send(appendLandingSitemap(shopSitemap(getShopCatalog(), updated)));
   });
 
   app.get('/healthz', (req, res) => {
@@ -208,12 +210,13 @@ export function createApp() {
 
   app.post('/api/orders', limiter(30, 60 * 60 * 1000), wrap((req, res) => {
     const catalog = getShopCatalog();
-    const customer = readCustomer(req.body, catalog.provinces);
+    const customer = noteWithLanding(req, readCustomer(req.body, catalog.provinces));
     const order = placeOrder({
       items: req.body?.items,
       customer,
       pay: req.body?.pay,
     });
+    recordLandingSale(customer.landingSlug, order.summary.total);
     notifyNewOrder(order);
     notifySheets(order);
     const qr = vietqrFor(order.summary.total, order.code);
@@ -680,6 +683,8 @@ export function createApp() {
       res.sendFile(path.join(ROOT, file));
     });
   }
+
+  mountLanding(app, { html, isAdmin, requireAdmin, wrap });
 
   app.use((req, res) => {
     if (req.path.startsWith('/api/')) {
