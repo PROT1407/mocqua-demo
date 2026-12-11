@@ -48,10 +48,18 @@ function paint() {
     .filter((item) => !state.flagships.some((row) => row.productId === item.id))
     .map((item) => `<option value="${esc(item.id)}">${esc(item.name)}</option>`)
     .join('');
-  const linkBtns = (page) => `${page.links.map((link) => `<button type="button" class="btn btn--small btn--ghost" data-copy="${esc(link.url)}">${esc(link.source)}</button>`).join('')}<button type="button" class="btn btn--small" data-edit="${esc(page.id)}">Sửa</button>`;
+  const badge = (page) => page.status === 'published'
+    ? '<span class="lb__badge lb__badge--live">Đã đăng</span>'
+    : '<span class="lb__badge lb__badge--draft">Nháp · chưa đăng</span>';
+  const linkBtns = (page) => {
+    const live = page.status === 'published';
+    const copies = page.links.map((link) => `<button type="button" class="btn btn--small btn--ghost" data-copy="${esc(link.url)}" ${live ? '' : 'disabled'}>${esc(link.source)}</button>`).join('');
+    const hint = live ? '' : '<span class="lb__hint">Bấm Đăng trước khi chép link</span>';
+    return `${copies}${hint}<button type="button" class="btn btn--small" data-pub="${esc(page.id)}" data-on="${live ? '1' : '0'}">${live ? 'Gỡ đăng' : 'Đăng'}</button><button type="button" class="btn btn--small" data-edit="${esc(page.id)}">Sửa</button><button type="button" class="btn btn--small btn--ghost" data-del="${esc(page.id)}" data-name="${esc(page.name)}">Xóa</button>`;
+  };
   const pages = state.pages.map((page) => `<tr>
     <td>${esc(page.sourcePath)}<br><small>${esc(page.createdAt.slice(0, 10))}</small></td>
-    <td>${esc(page.name)}<br><small>${esc(page.status === 'published' ? 'Đã đăng' : 'Nháp')}</small></td>
+    <td>${esc(page.name)}<br>${badge(page)}</td>
     <td>${money(page.priceOverride || page.catalogPrice)}</td>
     <td>${esc(page.path)}</td>
     <td>${page.views}</td>
@@ -61,7 +69,7 @@ function paint() {
   </tr>`).join('');
   const cards = state.pages.map((page) => `<article class="lb__card">
     <div class="lb__line">
-      <span class="lb__name">${esc(page.name)}<br><small>${esc(page.status === 'published' ? 'Đã đăng' : 'Nháp')} · ${money(page.priceOverride || page.catalogPrice)}</small></span>
+      <span class="lb__name">${esc(page.name)}<br>${badge(page)} <small>${money(page.priceOverride || page.catalogPrice)}</small></span>
     </div>
     <p class="fine">${esc(page.sourcePath)}<br>${esc(page.path)}<br>${page.views} xem · ${page.orders} đơn · ${money(page.revenue)}</p>
     <div class="lb__links">${linkBtns(page)}</div>
@@ -117,22 +125,37 @@ function paint() {
   };
   item?.addEventListener('change', drawForms);
   drawForms();
-  root.querySelector('#lb-make')?.addEventListener('click', async () => {
+  const make = root.querySelector('#lb-make');
+  make?.addEventListener('click', async () => {
+    if (make.disabled) return;
     const hit = state.flagships.find((row) => row.productId === item.value);
     const index = Number(root.querySelector('input[name="lb-form"]:checked')?.value || 0);
     const form = hit?.forms?.[index];
     const tone = root.querySelector('input[name="lb-tone"]:checked')?.value || 'anvat';
     if (!form) return;
+    make.disabled = true;
+    make.textContent = 'Đang tạo…';
     try {
       const created = await api('/api/admin/landings', { method: 'POST', body: JSON.stringify({ productId: form.productId, sku: form.sku, tone }) });
       draft = created.page;
       state = await api('/api/admin/landings');
       paint();
       edit(draft.id);
-    } catch (error) { fail(error); }
+    } catch (error) {
+      make.disabled = false;
+      make.textContent = 'Tạo trang';
+      fail(error);
+    }
   });
   root.querySelectorAll('[data-edit]').forEach((button) => button.addEventListener('click', () => edit(button.getAttribute('data-edit'))));
+  root.querySelectorAll('[data-pub]').forEach((button) => button.addEventListener('click', () => {
+    setPublished(button.getAttribute('data-pub'), button.getAttribute('data-on') !== '1');
+  }));
+  root.querySelectorAll('[data-del]').forEach((button) => button.addEventListener('click', () => {
+    removePage(button.getAttribute('data-del'), button.getAttribute('data-name'));
+  }));
   root.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
+    if (button.disabled) return;
     const url = button.getAttribute('data-copy');
     try { await navigator.clipboard.writeText(url); button.textContent = 'Đã chép'; }
     catch { window.prompt('Chép link', url); }
@@ -158,6 +181,7 @@ function edit(id) {
       <button type="button" class="btn btn--small btn--ghost" id="lb-ai">Viết lại</button>
       <button type="button" class="btn btn--small btn--ghost" id="lb-save">Lưu</button>
       <button type="button" class="btn btn--small" id="lb-pub">${page.status === 'published' ? 'Gỡ đăng' : 'Đăng'}</button>
+      <button type="button" class="btn btn--small btn--ghost" id="lb-del">Xóa</button>
     </div>
     <h3>Ảnh khách</h3>
     <p class="fine">Chỉ hiện khi bạn thêm. Không có đánh giá mẫu.</p>
@@ -192,6 +216,7 @@ function edit(id) {
       edit(page.id);
     } catch (error) { fail(error); }
   });
+  box.querySelector('#lb-del').addEventListener('click', () => removePage(page.id, page.name));
   box.querySelector('#lb-pub').addEventListener('click', async () => {
     try {
       await api(`/api/admin/landings/${page.id}`, { method: 'POST', body: JSON.stringify(bodyOf()) });
@@ -219,6 +244,25 @@ function edit(id) {
       edit(page.id);
     } catch (error) { fail(error); }
   }));
+}
+
+async function setPublished(id, published) {
+  try {
+    await api(`/api/admin/landings/${id}/publish`, { method: 'POST', body: JSON.stringify({ published }) });
+    state = await api('/api/admin/landings');
+    if (draft?.id === id) draft = state.pages.find((item) => item.id === id) || null;
+    paint();
+  } catch (error) { fail(error); }
+}
+
+async function removePage(id, name) {
+  if (!window.confirm(`Xóa trang “${name}”?`)) return;
+  try {
+    await api(`/api/admin/landings/${id}`, { method: 'DELETE' });
+    if (draft?.id === id) draft = null;
+    state = await api('/api/admin/landings');
+    paint();
+  } catch (error) { fail(error); }
 }
 
 async function saveFlags(flagships) {

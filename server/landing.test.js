@@ -122,6 +122,14 @@ test('trang bán: tắt mặc định, tạo Yummy, đăng, giỏ và đơn', as
     assert.equal(row.orders, 1);
     assert.equal(row.revenue, order.total);
 
+    const removed = await fetch(base + '/api/admin/landings/' + created.page.id, { method: 'DELETE', headers });
+    const gone = await removed.json();
+    assert.equal(removed.status, 200, JSON.stringify(gone));
+    assert.equal(gone.durable, false);
+    const left = await (await fetch(base + '/api/admin/landings', { headers })).json();
+    assert.equal(left.pages.some((item) => item.id === created.page.id), false);
+    assert.equal((await fetch(base + created.page.path)).status, 404);
+
     const copy = fallbackCopy({ name: 'Sầu riêng sấy thăng hoa Yummy', fruit: 'sầu riêng', taste: 'béo ngọt', storage: 'kéo zip' });
     assert.match(copy, /1\. Ăn vô/);
     assert.equal(landingReply('ngắn'), '');

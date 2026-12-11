@@ -91,7 +91,12 @@
   font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid #e4d8c8; background: #fff;
 }
 .lb textarea { min-height: 140px; }
-.lb__links { display: flex; flex-wrap: wrap; gap: 6px; }
+.lb__links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lb__badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.5; }
+.lb__badge--live { background: #e7f2ea; color: #1e3a2f; }
+.lb__badge--draft { background: #fff4e5; color: #7a4e12; }
+.lb__hint { flex: 1 0 100%; font-size: 12px; color: #7a4e12; }
+.lb__links button:disabled { opacity: .4; cursor: not-allowed; }
 .lb__preview { display: grid; gap: 8px; border-top: 1px dashed #e4d8c8; padding-top: 10px; }
 @media (max-width: 719px) {
   .lb__line { align-items: flex-start; }

@@ -1,4 +1,5 @@
 // Gắn route /m/:slug và API quản trị. Không đụng các route cửa hàng đang có.
+import { persistEdits } from './durable.js';
 import { errorPage } from './pages.js';
 import {
   createLanding,
@@ -62,7 +63,8 @@ export function mountLanding(app, { html, isAdmin, requireAdmin, wrap }) {
     res.json({ page: publishLanding(req.params.id, req.body?.published !== false) });
   }));
 
-  app.delete('/api/admin/landings/:id', requireAdmin, wrap((req, res) => {
-    res.json(removeLanding(req.params.id));
+  app.delete('/api/admin/landings/:id', requireAdmin, wrap(async (req, res) => {
+    const removed = removeLanding(req.params.id);
+    res.json({ ...removed, ...(await persistEdits()) });
   }));
 }
