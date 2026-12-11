@@ -37,14 +37,18 @@ async function load() {
 }
 
 function paint() {
-  const rows = state.flagships.map((item) => `<tr>
-    <td><label class="check"><input type="checkbox" data-flag="${esc(item.productId)}" ${item.on ? 'checked' : ''}> ${esc(item.name)}</label></td>
-    <td><button type="button" class="btn btn--small btn--ghost" data-drop="${esc(item.productId)}">Bỏ</button></td>
-  </tr>`).join('');
+  const rows = state.flagships.map((item) => `<div class="lb__line">
+    <span class="lb__name">${esc(item.name)}</span>
+    <span class="lb__tools">
+      <label class="check"><input type="checkbox" data-flag="${esc(item.productId)}" ${item.on ? 'checked' : ''}> Bật</label>
+      <button type="button" class="btn btn--small btn--ghost" data-drop="${esc(item.productId)}">Bỏ</button>
+    </span>
+  </div>`).join('');
   const options = state.catalog
     .filter((item) => !state.flagships.some((row) => row.productId === item.id))
     .map((item) => `<option value="${esc(item.id)}">${esc(item.name)}</option>`)
     .join('');
+  const linkBtns = (page) => `${page.links.map((link) => `<button type="button" class="btn btn--small btn--ghost" data-copy="${esc(link.url)}">${esc(link.source)}</button>`).join('')}<button type="button" class="btn btn--small" data-edit="${esc(page.id)}">Sửa</button>`;
   const pages = state.pages.map((page) => `<tr>
     <td>${esc(page.sourcePath)}<br><small>${esc(page.createdAt.slice(0, 10))}</small></td>
     <td>${esc(page.name)}<br><small>${esc(page.status === 'published' ? 'Đã đăng' : 'Nháp')}</small></td>
@@ -53,37 +57,45 @@ function paint() {
     <td>${page.views}</td>
     <td>${page.orders}</td>
     <td>${money(page.revenue)}</td>
-    <td class="lb__links">${page.links.map((link) => `<button type="button" class="btn btn--small btn--ghost" data-copy="${esc(link.url)}">${esc(link.source)}</button>`).join('')}<button type="button" class="btn btn--small" data-edit="${esc(page.id)}">Sửa</button></td>
+    <td class="lb__links">${linkBtns(page)}</td>
   </tr>`).join('');
+  const cards = state.pages.map((page) => `<article class="lb__card">
+    <div class="lb__line">
+      <span class="lb__name">${esc(page.name)}<br><small>${esc(page.status === 'published' ? 'Đã đăng' : 'Nháp')} · ${money(page.priceOverride || page.catalogPrice)}</small></span>
+    </div>
+    <p class="fine">${esc(page.sourcePath)}<br>${esc(page.path)}<br>${page.views} xem · ${page.orders} đơn · ${money(page.revenue)}</p>
+    <div class="lb__links">${linkBtns(page)}</div>
+  </article>`).join('');
   root.hidden = false;
   root.className = 'backup lb';
   root.innerHTML = `<h2>Page Builder · Kho Mộc Quả</h2>
     <p class="fine">Trang bán một món cho quảng cáo. Giá và ảnh lấy từ danh mục đang bán. Khách chỉ thấy trang khi bật công tắc và bấm Đăng.</p>
     <p class="formerr" data-err></p>
-    <label class="check"><input type="checkbox" id="lb-on" ${state.enabled ? 'checked' : ''}> Bật trang bán cho khách</label>
+    <label class="check lb__master"><span>Bật trang bán cho khách</span><input type="checkbox" id="lb-on" ${state.enabled ? 'checked' : ''}></label>
     <h3>Sản phẩm chủ lực</h3>
-    <table><tbody>${rows}</tbody></table>
+    <div class="lb__list">${rows}</div>
     <div class="lb__row">
-      <label>Thêm từ danh mục <select id="lb-add">${options}</select></label>
+      <label class="lb__field">Thêm từ danh mục <select id="lb-add">${options}</select></label>
       <button type="button" class="btn btn--small" id="lb-add-btn">Thêm</button>
     </div>
     <section class="lb__steps" id="lb-create">
       <h3>Tạo trang</h3>
-      <label>Món <select id="lb-item">${state.flagships.filter((item) => item.on).map((item) => `<option value="${esc(item.productId)}">${esc(item.name)}</option>`).join('')}</select></label>
-      <div id="lb-forms"></div>
-      <div class="lb__row">
+      <label class="lb__field">Món <select id="lb-item">${state.flagships.filter((item) => item.on).map((item) => `<option value="${esc(item.productId)}">${esc(item.name)}</option>`).join('')}</select></label>
+      <div id="lb-forms" class="lb__forms"></div>
+      <div class="lb__tones">
         <label class="check"><input type="radio" name="lb-tone" value="tet" checked> Tết</label>
         <label class="check"><input type="radio" name="lb-tone" value="anvat"> Ăn vặt</label>
         <label class="check"><input type="radio" name="lb-tone" value="qua"> Quà biếu</label>
-        <button type="button" class="btn" id="lb-make">Tạo trang</button>
+        <button type="button" class="btn btn--small" id="lb-make">Tạo trang</button>
       </div>
     </section>
     <div id="lb-editor"></div>
     <h3>Trang đã tạo</h3>
-    <table>
+    <div class="lb__cards">${cards || '<p class="fine">Chưa có trang.</p>'}</div>
+    <div class="lb__scroll"><table>
       <thead><tr><th>Link gốc</th><th>Tên sản phẩm</th><th>Giá bán</th><th>Link trang mới</th><th>Xem</th><th>Đơn</th><th>Doanh thu</th><th>Chép link</th></tr></thead>
       <tbody>${pages || '<tr><td colspan="8">Chưa có trang.</td></tr>'}</tbody>
-    </table>`;
+    </table></div>`;
   root.querySelector('#lb-on').addEventListener('change', async (event) => {
     try {
       state = await api('/api/admin/landings/enabled', { method: 'POST', body: JSON.stringify({ enabled: event.target.checked }) });
@@ -137,11 +149,11 @@ function edit(id) {
   box.innerHTML = `<section class="lb__preview">
     <h3>Xem và sửa</h3>
     <p class="fine"><a href="${esc(page.path)}" target="_blank" rel="noopener">${esc(page.path)}</a> · giá danh mục ${money(page.catalogPrice)}</p>
-    <label>Tên <input id="lb-name" type="text" value="${esc(page.name)}"></label>
-    <label>Giá hiển thị (để trống = giá danh mục) <input id="lb-price" type="number" min="1000" step="1000" value="${page.priceOverride || ''}"></label>
-    <label>Ảnh <select id="lb-image">${images}</select></label>
-    <label>Mô tả <textarea id="lb-desc">${esc(page.description)}</textarea></label>
-    <label>Đường dẫn <input id="lb-slug" type="text" value="${esc(page.slug)}"></label>
+    <label class="lb__field">Tên <input id="lb-name" type="text" value="${esc(page.name)}"></label>
+    <label class="lb__field">Giá hiển thị (để trống = giá danh mục) <input id="lb-price" type="number" min="1000" step="1000" value="${page.priceOverride || ''}"></label>
+    <label class="lb__field">Ảnh <select id="lb-image">${images}</select></label>
+    <label class="lb__field">Mô tả <textarea id="lb-desc">${esc(page.description)}</textarea></label>
+    <label class="lb__field">Đường dẫn <input id="lb-slug" type="text" value="${esc(page.slug)}"></label>
     <div class="lb__row">
       <button type="button" class="btn btn--small btn--ghost" id="lb-ai">Viết lại</button>
       <button type="button" class="btn btn--small btn--ghost" id="lb-save">Lưu</button>
