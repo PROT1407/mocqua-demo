@@ -1342,6 +1342,7 @@ export function adminPage() {
       <p class="notice" id="bank-warn" hidden>Chưa cấu hình BANK_BIN, ACCOUNT_NO, ACCOUNT_NAME. Khách đặt chuyển khoản vẫn có mã đơn và số tiền, nhưng chưa thấy QR.</p>
       <p class="fine" id="store-status" role="status"></p>
       <button class="btn btn--small btn--ghost" type="button" id="store-check">Kiểm tra kết nối</button>
+      <section id="landing-builder" class="backup" hidden></section>
       <section id="copy-preview" class="backup"></section>
       <section id="wholesale-tiers" class="backup"></section>
       <section class="backup">
@@ -1389,7 +1390,8 @@ export function adminPage() {
     description: 'Trang quản trị Mộc Quả.',
     page: 'admin',
     body,
-    scripts: ['/static/js/admin.js'],
+    styles: ['/static/css/landing.css'],
+    scripts: ['/static/js/admin.js', '/static/js/landing-admin.js'],
   });
 }
 

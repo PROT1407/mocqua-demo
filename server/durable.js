@@ -7,6 +7,7 @@ import { readWholesaleTiers, saveWholesaleTiers } from './wholesale.js';
 import { listCatalogPrices } from './danhmuc.js';
 import { mediaExists, writeMedia } from './media.js';
 import { getContentBundle, replaceContentBundle } from './content.js';
+import { readLandingRow, writeLandingRow } from './landing-store.js';
 
 const API = 'https://api.github.com';
 
@@ -38,6 +39,7 @@ export function collectSnapshot() {
     content: getContentBundle(),
     copyPreview: readCopyPreview(),
     wholesaleTiers: readWholesaleTiers(),
+    landings: readLandingRow(),
   };
 }
 
@@ -205,6 +207,9 @@ export async function hydrateEdits({ fetchImpl = globalThis.fetch } = {}) {
     if (snapshot.copyPreview) saveSettings({ copyPreview: normalizeCopyPreview(snapshot.copyPreview) });
     if (snapshot.wholesaleTiers) {
       try { saveWholesaleTiers(snapshot.wholesaleTiers); } catch { /* bản cũ hoặc hỏng thì giữ mức đang có */ }
+    }
+    if (snapshot.landings) {
+      try { writeLandingRow(snapshot.landings); } catch { /* bản trang bán hỏng thì giữ bản đang có */ }
     }
     for (const name of uploadNames(snapshot)) {
       if (!/^[a-z0-9-]{1,60}\.(jpg|png|webp)$/.test(name) || mediaExists(name)) continue;
