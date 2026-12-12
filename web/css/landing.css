@@ -141,6 +141,9 @@
 .lb-copybox input { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #e4d8c8; }
 .lb-copybox p { margin: 0; font-size: 12px; color: #7a4e12; }
 .lb__preview { display: grid; gap: 8px; border-top: 1px dashed #e4d8c8; padding-top: 10px; }
+.lb-voice { display: grid; gap: 10px; padding: 12px; border: 1px solid #eadfce; border-radius: 16px; background: #fff; }
+.lb-voice textarea { min-height: 96px; }
+.lb-voice__item { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid #eadfce; }
 @media (max-width: 719px) {
   .lb__line { align-items: flex-start; }
   .lb__tools { padding-top: 2px; }

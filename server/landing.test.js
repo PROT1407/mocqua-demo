@@ -379,3 +379,107 @@ test('chữ mới: khách thấy chữ cũ khi Tắt và Thử nghiệm, chữ m
     server.close();
   }
 });
+
+test('mỗi món chủ lực một bài chữ, và chủ shop sửa được chữ mới', async () => {
+  const { voiceDocument, SHIP_ANSWER } = await import('./landing-copy.js');
+  const { essayIds } = await import('./landing-essays.js');
+  const { FLAGSHIP_IDS } = await import('./landing.js');
+  assert.deepEqual(essayIds(), FLAGSHIP_IDS);
+  const seen = new Set();
+  for (const id of FLAGSHIP_IDS) {
+    for (const tone of ['anvat', 'tet', 'qua']) {
+      const doc = voiceDocument({ id, weight: '100g', brand: 'GoodGood', form: 'tui' }, tone);
+      const text = [doc.intro, ...doc.sections.map((section) => `${section.h} ${section.body}`), ...doc.faqs.map((item) => `${item.q} ${item.a}`)].join(' ');
+      const words = text.split(/\s+/).filter(Boolean).length;
+      assert.ok(words >= 400 && words <= 700, `${id} ${tone} ${words}`);
+      assert.equal(doc.sections.map((section) => section.h).join('|'), 'Hương vị|Từ trái chín đến túi sấy|Thành phần|Hạn dùng & bảo quản|Thưởng thức ngon hơn|Dành cho ai');
+      assert.equal(doc.faqs.at(-1).a, SHIP_ANSWER);
+      assert.ok(doc.meta.length >= 40 && doc.meta.length <= 160, `${id} ${doc.meta.length}`);
+      assert.doesNotMatch(text, /Ri6|thần thánh|số 1/);
+    }
+    const body = voiceDocument({ id, weight: '100g', brand: 'GoodGood' }, 'anvat').sections.map((section) => section.body).join('\n');
+    assert.equal(seen.has(body), false, id);
+    seen.add(body);
+  }
+  const mit = JSON.stringify(voiceDocument({ id: 'mit-say-gion', weight: '300g' }, 'anvat'));
+  assert.match(mit, /mít sấy Thái/);
+  assert.doesNotMatch(mit, /95% xoài/);
+  const mango = JSON.stringify(voiceDocument({ id: 'xoai-say-deo', weight: '200g' }, 'anvat'));
+  assert.match(mango, /Đừng lẫn với túi Cheers\+/);
+
+  const { createApp } = await import('./index.js');
+  const app = createApp();
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const login = await fetch(base + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'landing-test-pass' }),
+    });
+    const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
+    const headers = { cookie, 'content-type': 'application/json' };
+    const made = await fetch(base + '/api/admin/landings', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ productId: 'thom-say-deo', sku: 'MQ-DTH-080-GG', tone: 'anvat' }),
+    });
+    const created = await made.json();
+    assert.equal(made.status, 201, JSON.stringify(created));
+    const stored = created.page.description;
+    const voice = await (await fetch(base + `/api/admin/landings/${created.page.id}/voice`, { headers })).json();
+    assert.equal(voice.saved, null);
+    assert.match(voice.base.intro, /Thơm/);
+    const locked = await fetch(base + `/api/admin/landings/${created.page.id}/voice`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(locked.status, 401);
+    const foreign = await fetch(base + `/api/admin/landings/${created.page.id}/voice`, {
+      method: 'POST',
+      headers: { ...headers, origin: 'https://evil.example' },
+      body: JSON.stringify(voice.base),
+    });
+    assert.equal(foreign.status, 403);
+    const dirty = await fetch(base + `/api/admin/landings/${created.page.id}/voice`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        ...voice.base,
+        intro: '<b>Mộc Quả viết tay</b> dòng thơm',
+        meta: voice.base.meta,
+      }),
+    });
+    const saved = await dirty.json();
+    assert.equal(dirty.status, 200, JSON.stringify(saved));
+    assert.equal(saved.saved.intro, 'Mộc Quả viết tay dòng thơm');
+    assert.equal(saved.saved.faqs.at(-1).a, SHIP_ANSWER);
+    await fetch(base + `/api/admin/landings/${created.page.id}/publish`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ published: true }),
+    });
+    await fetch(base + '/api/admin/landings/enabled', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ enabled: true }),
+    });
+    const pub = await (await fetch(base + created.page.path)).text();
+    assert.doesNotMatch(pub, /Mộc Quả viết tay/);
+    const peek = await (await fetch(base + created.page.path + '?xem=v2', { headers: { cookie } })).text();
+    assert.match(peek, /<p>Mộc Quả viết tay dòng thơm<\/p>/);
+    const row = (await (await fetch(base + '/api/admin/landings', { headers })).json()).pages.find((item) => item.id === created.page.id);
+    assert.equal(row.description, stored);
+    const banned = await fetch(base + `/api/admin/landings/${created.page.id}/voice`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ ...voice.base, intro: 'có Ri6 trong chữ' }),
+    });
+    assert.equal(banned.status, 400);
+    await fetch(base + `/api/admin/landings/${created.page.id}/voice`, { method: 'DELETE', headers });
+    const again = await (await fetch(base + created.page.path + '?xem=v2', { headers: { cookie } })).text();
+    assert.doesNotMatch(again, /Mộc Quả viết tay/);
+    assert.match(again, /Thơm chín cắt khoanh/);
+    await fetch(base + '/api/admin/landings/' + created.page.id, { method: 'DELETE', headers });
+    await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: false }) });
+  } finally {
+    server.close();
+  }
+});

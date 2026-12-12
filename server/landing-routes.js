@@ -19,6 +19,9 @@ import {
   setLandingEnabled,
   setShareMode,
   updateLanding,
+  clearVoice,
+  saveVoice,
+  voiceEditor,
 } from './landing.js';
 
 export function mountLanding(app, { html, isAdmin, requireAdmin, wrap }) {
@@ -83,6 +86,18 @@ export function mountLanding(app, { html, isAdmin, requireAdmin, wrap }) {
       tone: req.body?.tone,
     });
     res.status(201).json(created);
+  }));
+
+  app.get('/api/admin/landings/:id/voice', requireAdmin, wrap((req, res) => {
+    res.json(voiceEditor(req.params.id));
+  }));
+
+  app.post('/api/admin/landings/:id/voice', requireAdmin, wrap((req, res) => {
+    res.json({ saved: saveVoice(req.params.id, req.body || {}) });
+  }));
+
+  app.delete('/api/admin/landings/:id/voice', requireAdmin, wrap((req, res) => {
+    res.json(clearVoice(req.params.id));
   }));
 
   app.post('/api/admin/landings/:id', requireAdmin, wrap((req, res) => {

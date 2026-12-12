@@ -1,6 +1,7 @@
 // Mô tả trang bán. Fact lấy từ danh mục. Thiếu thì nói thật, không bịa hạn dùng hay xuất xứ.
 import { aiHealthUrl } from './warmup.js';
 import { LANDING_SYSTEM } from '../ai-server/src/landing-copy.js';
+import { essayFor } from './landing-essays.js';
 
 export { LANDING_SYSTEM };
 
@@ -17,6 +18,17 @@ export function usesTemplate(page) {
 }
 
 export function landingSections(facts, tone = 'anvat') {
+  const essay = essayFor(facts, tone);
+  if (essay) {
+    return essay.sections.map((section) => ({
+      h: section.h,
+      p: String(section.body || '').split(/\n+/).map((line) => line.trim()).filter(Boolean),
+    }));
+  }
+  return genericSections(facts, tone);
+}
+
+function genericSections(facts, tone = 'anvat') {
   const name = speakName(facts);
   const method = dryMethod(facts);
   const weight = clean(facts.weight);
@@ -51,6 +63,19 @@ export function landingFaqs() {
   ];
 }
 
+export function voiceDocument(facts, tone = 'anvat') {
+  const essay = essayFor(facts, tone);
+  const doc = essay || {
+    meta: genericMeta(facts, tone),
+    intro: '',
+    sections: genericSections(facts, tone).map((section) => ({ h: section.h, body: section.p.join('\n\n') })),
+    faqs: [{ q: 'Hạn dùng xem ở đâu?', a: 'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới.' }],
+  };
+  const faqs = (doc.faqs || []).filter((item) => item?.q && !/phí giao/i.test(item.q));
+  faqs.push({ q: 'Phí giao hàng thế nào?', a: SHIP_ANSWER });
+  return { meta: doc.meta, intro: doc.intro || '', sections: doc.sections, faqs };
+}
+
 export function fallbackCopy(facts) {
   const taste = facts.taste || facts.short || 'Vị trái cây sấy, ăn liền.';
   const origin = [
@@ -68,12 +93,13 @@ export function fallbackCopy(facts) {
 }
 
 export function fallbackCopyV2(facts, tone = 'anvat') {
-  const body = landingSections(facts, tone).map((section) => `${section.h}\n${section.p.join('\n\n')}`).join('\n\n');
-  const faq = landingFaqs().map((item) => `${item.q}\n${item.a}`).join('\n\n');
+  const doc = voiceDocument(facts, tone);
+  const body = [doc.intro, ...doc.sections.map((section) => `${section.h}\n${section.body}`)].filter(Boolean).join('\n\n');
+  const faq = doc.faqs.map((item) => `${item.q}\n${item.a}`).join('\n\n');
   return `${body}\n\nCâu hỏi thường gặp\n${faq}`;
 }
 
-export function landingMeta(facts, tone = 'anvat') {
+function genericMeta(facts, tone = 'anvat') {
   const name = speakName(facts);
   const weight = clean(facts.weight);
   const method = dryMethod(facts);
@@ -87,6 +113,12 @@ export function landingMeta(facts, tone = 'anvat') {
         : 'ăn liền, vị trái cây sấy';
   const toneBit = tone === 'tet' ? 'Hợp mâm trà ngày Tết.' : tone === 'qua' ? 'Gọn để bỏ vào hộp quà.' : 'Vừa nhâm nhi trà chiều.';
   return clipWords(`${bit}, ${feel}. ${toneBit} Mộc Quả gói cẩn thận, giao từ TP.HCM.`, 155);
+}
+
+export function landingMeta(facts, tone = 'anvat') {
+  const essay = essayFor(facts, tone);
+  if (essay?.meta) return clipWords(essay.meta, 160);
+  return genericMeta(facts, tone);
 }
 
 export function aiServerOrigin(env = process.env) {

@@ -10,7 +10,7 @@ import { readLandingRow, writeLandingRow } from './landing-store.js';
 import { persistEdits } from './durable.js';
 import { esc, problem, vnd } from './format.js';
 import { headTags, absoluteUrl, jsonLdTag } from './seo.js';
-import { fallbackCopy, landingFaqs, landingMeta, landingSections, writeLandingCopy } from './landing-copy.js';
+import { SHIP_ANSWER, fallbackCopy, landingFaqs, voiceDocument, writeLandingCopy } from './landing-copy.js';
 
 export const LANDING_PREFIX = '/m';
 
@@ -82,6 +82,7 @@ function emptyBundle() {
     enabled: false,
     copyVoice: 'off',
     shareMode: 'copy',
+    copies: {},
     flagships: FLAGSHIP_IDS.map((productId) => ({ productId, on: true })),
     pages: [],
   };
@@ -108,7 +109,7 @@ function normalizeBundle(raw) {
     : base.flagships;
   const copyVoice = ['off', 'trial', 'public'].includes(raw.copyVoice) ? raw.copyVoice : 'off';
   const shareMode = raw.shareMode === 'open' ? 'open' : 'copy';
-  return { enabled: raw.enabled === true, copyVoice, shareMode, flagships, pages };
+  return { enabled: raw.enabled === true, copyVoice, shareMode, copies: normalizeCopies(raw.copies), flagships, pages };
 }
 
 function normalizePage(raw) {
@@ -263,6 +264,7 @@ function factsOf(product, variant) {
   };
   const blob = [product.short, product.intro, product.makerNote, textOf('huong'), textOf('spec'), spec.map((row) => row.join(' ')).join(' ')].join('\n');
   return {
+    id: product.id,
     name: product.name,
     weight: variant?.w || product.weightLabel || '',
     brand: product.brandName || product.makerName || '',
@@ -485,6 +487,10 @@ export function updateLanding(id, patch) {
     const slug = slugify(patch.slug);
     if (!slug || slug.length < 3 || RESERVED.has(slug)) throw problem(400, 'Đường dẫn này không dùng được.');
     if (bundle.pages.some((item) => item.slug === slug && item.id !== id)) throw problem(400, 'Đường dẫn đã có trang khác.');
+    if (page.slug !== slug && bundle.copies?.[page.slug]) {
+      bundle.copies[slug] = bundle.copies[page.slug];
+      delete bundle.copies[page.slug];
+    }
     page.slug = slug;
   }
   if (patch.priceOverride === null || patch.priceOverride === '') page.priceOverride = null;
@@ -612,10 +618,11 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
   const image = chosenImage(page, offer);
   const thumbs = offer.images.map((src) => `<button type="button" class="land__thumb" data-src="${esc(src)}"><img src="${esc(src)}" alt=""></button>`).join('');
   const upsell = upsellOf(product);
-  const faqs = landingFaqs();
   const v2 = seesV2(page, { owner, preview, voice });
-  const story = v2
-    ? sectionsHtml(landingSections(facts, page.tone), faqs)
+  const doc = v2 ? shownVoice(page, facts) : null;
+  const faqs = doc ? doc.faqs : landingFaqs();
+  const story = doc
+    ? sectionsHtml(doc.sections, faqs, doc.intro)
     : `${prose(page.description)}${String(page.description || '').includes(faqs[0].a) ? '' : sectionsHtml([], faqs)}`;
   const reviews = page.reviews.length ? `<section class="land__reviews"><h2>Khách đã mua</h2><ul>${page.reviews.map((review) => `<li>${review.photo ? `<img src="${esc(review.photo)}" alt="">` : ''}<b>${esc(review.name)}</b><p>${esc(review.text)}</p></li>`).join('')}</ul></section>` : '';
   const banner = page.status === 'published' && !enabled
@@ -633,7 +640,7 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
   const zalo = `https://zalo.me/${shopContact.phones[0]?.tel || ''}`;
   const publicV2 = publicSeesV2(page, voice);
   const description = publicV2
-    ? landingMeta(facts, page.tone)
+    ? clip((doc || shownVoice(page, facts)).meta, 160)
     : clip(page.description, 155).replace(/\s+/g, ' ');
   const path = `${LANDING_PREFIX}/${page.slug}`;
   const sharePath = `${path}/share.jpg?v=${shareStamp(page)}`;
@@ -718,12 +725,108 @@ ${body}
 </html>`;
 }
 
-function sectionsHtml(sections, faqs) {
-  const blocks = sections.map((section) => `<section><h2>${esc(section.h)}</h2>${section.p.map((line) => `<p>${esc(line)}</p>`).join('')}</section>`).join('');
+function sectionsHtml(sections, faqs, intro) {
+  const lead = String(intro || '').split(/\n+/).map((line) => line.trim()).filter(Boolean).map((line) => `<p>${esc(line)}</p>`).join('');
+  const blocks = sections.map((section) => `<section><h2>${esc(section.h)}</h2>${sectionParas(section).map((line) => `<p>${esc(line)}</p>`).join('')}</section>`).join('');
   const questions = faqs?.length
     ? `<section><h2>Câu hỏi thường gặp</h2>${faqs.map((item) => `<details class="land__faq"><summary>${esc(item.q)}</summary><p>${esc(item.a)}</p></details>`).join('')}</section>`
     : '';
-  return blocks + questions;
+  return lead + blocks + questions;
+}
+
+function sectionParas(section) {
+  if (Array.isArray(section?.p)) return section.p.map((line) => String(line || '').trim()).filter(Boolean);
+  return String(section?.body || '').split(/\n+/).map((line) => line.trim()).filter(Boolean);
+}
+
+function shownVoice(page, facts) {
+  const saved = readBundle().copies?.[page.slug];
+  if (saved) return saved;
+  return voiceDocument(facts, page.tone);
+}
+
+function plainVoice(value, max) {
+  return String(value ?? '')
+    .replace(/\r\n/g, '\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, max);
+}
+
+export function sanitizeVoice(raw) {
+  const meta = plainVoice(raw?.meta, 160).replace(/\s+/g, ' ').trim();
+  const intro = plainVoice(raw?.intro, 1200);
+  const sections = (Array.isArray(raw?.sections) ? raw.sections : []).slice(0, 8).map((section) => ({
+    h: plainVoice(section?.h, 80).replace(/\s+/g, ' ').trim(),
+    body: plainVoice(section?.body, 4000),
+  })).filter((section) => section.h && section.body);
+  if (!meta) throw problem(400, 'Điền mô tả ngắn cho trang.');
+  if (!sections.length) throw problem(400, 'Cần ít nhất một mục.');
+  const faqs = (Array.isArray(raw?.faqs) ? raw.faqs : []).slice(0, 8).map((item) => ({
+    q: plainVoice(item?.q, 180).replace(/\s+/g, ' ').trim(),
+    a: plainVoice(item?.a, 800),
+  })).filter((item) => item.q && item.a && !/phí giao/i.test(item.q));
+  faqs.push({ q: 'Phí giao hàng thế nào?', a: SHIP_ANSWER });
+  const blob = [meta, intro, ...sections.flatMap((section) => [section.h, section.body]), ...faqs.flatMap((item) => [item.q, item.a])].join('\n');
+  if (/thần thánh|số 1|\bri\s*6\b/i.test(blob)) throw problem(400, 'Chữ còn từ không dùng.');
+  return { meta, intro, sections, faqs };
+}
+
+function normalizeCopies(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [key, value] of Object.entries(raw).slice(0, 80)) {
+    const slug = slugify(key);
+    if (!slug || !value || typeof value !== 'object') continue;
+    try { out[slug] = sanitizeVoice(value); } catch { /* bản hỏng thì bỏ */ }
+  }
+  return out;
+}
+
+function pageFacts(page) {
+  const product = productById(page.productId);
+  const variant = variantOf(product, page.sku);
+  if (!product || !variant) throw problem(400, 'Món này không còn trong danh mục.');
+  return { ...factsOf(product, variant), form: page.form };
+}
+
+export function voiceEditor(id) {
+  const page = readBundle().pages.find((item) => item.id === id);
+  if (!page) throw problem(404, 'Không thấy trang này.');
+  const facts = pageFacts(page);
+  return {
+    slug: page.slug,
+    path: `${LANDING_PREFIX}/${page.slug}`,
+    saved: readBundle().copies[page.slug] || null,
+    base: voiceDocument(facts, page.tone),
+  };
+}
+
+export function saveVoice(id, raw) {
+  const bundle = readBundle();
+  const page = bundle.pages.find((item) => item.id === id);
+  if (!page) throw problem(404, 'Không thấy trang này.');
+  bundle.copies[page.slug] = sanitizeVoice(raw);
+  saveBundle(bundle);
+  return bundle.copies[page.slug];
+}
+
+export function clearVoice(id) {
+  const bundle = readBundle();
+  const page = bundle.pages.find((item) => item.id === id);
+  if (!page) throw problem(404, 'Không thấy trang này.');
+  delete bundle.copies[page.slug];
+  saveBundle(bundle);
+  return voiceEditor(id);
 }
 
 function productLd(page, offer, image, path) {
