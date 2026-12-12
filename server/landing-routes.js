@@ -17,6 +17,7 @@ import {
   saveFlagships,
   setCopyVoice,
   setLandingEnabled,
+  setShareMode,
   updateLanding,
 } from './landing.js';
 
@@ -60,6 +61,11 @@ export function mountLanding(app, { html, isAdmin, requireAdmin, wrap }) {
 
   app.post('/api/admin/landings/voice', requireAdmin, wrap((req, res) => {
     setCopyVoice(String(req.body?.voice || ''));
+    res.json(landingAdminView());
+  }));
+
+  app.post('/api/admin/landings/share-mode', requireAdmin, wrap((req, res) => {
+    setShareMode(String(req.body?.mode || ''));
     res.json(landingAdminView());
   }));
 

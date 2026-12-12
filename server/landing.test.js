@@ -38,6 +38,7 @@ test('trang bán: tắt mặc định, tạo Yummy, đăng, giỏ và đơn', as
     const admin = await (await fetch(base + '/api/admin/landings', { headers })).json();
     assert.equal(admin.enabled, false);
     assert.equal(admin.copyVoice, 'off');
+    assert.equal(admin.shareMode, 'copy');
     assert.equal(admin.flagships[0].productId, 'sau-rieng-say-thang-hoa-yummy');
     assert.equal(admin.flagships[1].productId, 'sau-rieng-say-thang-hoa-cheers');
     assert.match(admin.flagships.find((row) => row.productId === 'mit-say-gion').name, /mít thái sấy giòn/i);
@@ -104,6 +105,7 @@ test('trang bán: tắt mặc định, tạo Yummy, đăng, giỏ và đơn', as
     const stillOld = await (await fetch(base + created.page.path)).text();
     assert.match(stillOld, /Thích thì nhắn Zalo/);
     assert.doesNotMatch(stillOld, /<h2>Hương vị<\/h2>/);
+    assert.doesNotMatch(stillOld, /Ưu đãi &amp; phí giao/);
     await fetch(base + '/api/admin/landings/voice', {
       method: 'POST',
       headers,
@@ -208,10 +210,14 @@ test('trang bán: tắt mặc định, tạo Yummy, đăng, giỏ và đơn', as
     assert.ok(landingReply(longEnough).includes('Hương vị'));
     assert.equal(landingReply(`${longEnough} Ri6`), '');
     const adminJs = fs.readFileSync(new URL('../web/js/landing-admin.js', import.meta.url), 'utf8');
-    assert.match(adminJs, /Riêng tư · chỉ anh xem/);
-    assert.match(adminJs, /Chuyển riêng tư/);
-    assert.match(adminJs, /Bấm Công khai trước khi chép link/);
-    assert.match(adminJs, /Riêng tư: khách mở link sẽ không thấy; anh vẫn xem được khi đăng nhập admin\./);
+    assert.match(adminJs, /Nháp · chưa đăng/);
+    assert.match(adminJs, /Đã đăng/);
+    assert.match(adminJs, /Gỡ đăng/);
+    assert.match(adminJs, /Bấm Đăng trước khi chép link/);
+    assert.match(adminJs, /Kiểu nút chia sẻ/);
+    assert.match(adminJs, /Chép link \(mặc định\)/);
+    assert.match(adminJs, /Đã chép link \$\{label\}/);
+    assert.doesNotMatch(adminJs, /Chuyển riêng tư|Riêng tư · chỉ anh xem/);
     assert.match(adminJs, /facebook\.com\/sharer\/sharer\.php/);
     assert.match(adminJs, /fb-messenger:\/\/share\?link=/);
     assert.match(adminJs, /Đã chép link, mở Zalo và dán vào tin nhắn hoặc Nhật ký/);
@@ -332,6 +338,28 @@ test('chữ mới: khách thấy chữ cũ khi Tắt và Thử nghiệm, chữ m
     const pinnedNew = await (await fetch(base + path)).text();
     assert.match(pinnedNew, /<h2>Hương vị<\/h2>/);
     assert.doesNotMatch(pinnedNew, /Bản xem thử/);
+    assert.match(pinnedNew, /<h2>Ưu đãi &amp; phí giao<\/h2>/);
+    assert.match(pinnedNew, /Phí giao 30\.000đ cho đơn từ 199k\. Đơn từ 300\.000đ được miễn phí giao\./);
+    const gap = (300000 - form.price).toLocaleString('vi-VN');
+    assert.match(pinnedNew, new RegExp(`Thêm ${gap.replace(/\./g, '\\.')}đ nữa là được miễn phí giao`));
+    assert.match(pinnedNew, /tiết kiệm [\d.]+đ so với mua từng túi/);
+    assert.match(pinnedNew, /Đơn từ 300\.000đ giảm 3%/);
+    assert.doesNotMatch(pinnedNew, /<s>/);
+    const other = await fetch(base + '/api/admin/landings', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ productId: 'sau-rieng-say-thang-hoa-yummy', sku: 'MQ-THSR-105-YM', tone: 'anvat' }),
+    });
+    const otherPage = await other.json();
+    await fetch(base + `/api/admin/landings/${otherPage.page.id}/publish`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ published: true }),
+    });
+    const otherHtml = await (await fetch(base + otherPage.page.path)).text();
+    assert.match(otherHtml, /Thích thì nhắn Zalo/);
+    assert.doesNotMatch(otherHtml, /<h2>Hương vị<\/h2>|Ưu đãi &amp; phí giao/);
+    await fetch(base + '/api/admin/landings/' + otherPage.page.id, { method: 'DELETE', headers });
 
     const after = await (await fetch(base + '/api/admin/landings', { headers })).json();
     const row = after.pages.find((item) => item.id === created.page.id);

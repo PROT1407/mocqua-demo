@@ -2,7 +2,10 @@
 import crypto from 'node:crypto';
 import { shopContact } from './contact.js';
 import { getProductPage, getShopCatalog } from './catalog.js';
-import { dealBySku } from './deals.js';
+import { comboDeals, dealBySku } from './deals.js';
+import { getSettings } from './db.js';
+import { ORDER_TIERS } from './promo.js';
+import { readWholesaleTiers } from './wholesale.js';
 import { readLandingRow, writeLandingRow } from './landing-store.js';
 import { persistEdits } from './durable.js';
 import { esc, problem, vnd } from './format.js';
@@ -78,6 +81,7 @@ function emptyBundle() {
   return {
     enabled: false,
     copyVoice: 'off',
+    shareMode: 'copy',
     flagships: FLAGSHIP_IDS.map((productId) => ({ productId, on: true })),
     pages: [],
   };
@@ -103,7 +107,8 @@ function normalizeBundle(raw) {
     })).filter((row) => row.productId)
     : base.flagships;
   const copyVoice = ['off', 'trial', 'public'].includes(raw.copyVoice) ? raw.copyVoice : 'off';
-  return { enabled: raw.enabled === true, copyVoice, flagships, pages };
+  const shareMode = raw.shareMode === 'open' ? 'open' : 'copy';
+  return { enabled: raw.enabled === true, copyVoice, shareMode, flagships, pages };
 }
 
 function normalizePage(raw) {
@@ -284,6 +289,44 @@ function ticksFor(facts) {
   return [real, clean, 'Giao từ TP.HCM'];
 }
 
+function shipLine(settings) {
+  const ship = Number(settings?.shipFee);
+  const free = Number(settings?.freeShip);
+  if (!Number.isInteger(ship) || !Number.isInteger(free)) return 'Phí giao 30.000đ cho đơn từ 199k. Đơn từ 300.000đ được miễn phí giao.';
+  return `Phí giao ${vnd(ship)} cho đơn từ 199k. Đơn từ ${vnd(free)} được miễn phí giao.`;
+}
+
+function shipNudge(price, settings) {
+  const free = Number(settings?.freeShip);
+  if (!Number.isInteger(free) || !(price > 0) || price >= free) return '';
+  return `Thêm ${vnd(free - price)} nữa là được miễn phí giao`;
+}
+
+function combosContaining(sku) {
+  const hits = comboDeals(catalog()).filter((deal) => deal.save > 0 && deal.slots.some((slot) => slot.accept.has(sku)));
+  const byId = new Map();
+  for (const deal of hits) {
+    const prev = byId.get(deal.id);
+    if (!prev || deal.save > prev.save) byId.set(deal.id, deal);
+  }
+  return [...byId.values()].sort((a, b) => b.save - a.save).slice(0, 3);
+}
+
+function discountLines(settings, form) {
+  const lines = [...ORDER_TIERS].sort((a, b) => a.min - b.min).map((tier) => `Đơn từ ${vnd(tier.min)} giảm ${tier.pct}%.`);
+  if (form !== 'hop') return lines;
+  return lines.concat(readWholesaleTiers(settings).map((row) => `Từ ${row.minQty} hộp giảm ${row.pct}%.`));
+}
+
+function offerHtml(offer, form) {
+  const settings = getSettings();
+  const nudge = shipNudge(offer.price, settings);
+  const combos = combosContaining(offer.sku).map((deal) => `<li><a href="${esc(deal.href)}">${esc(deal.name)}</a> tiết kiệm ${esc(vnd(deal.save))} so với mua từng túi.</li>`).join('');
+  const discounts = discountLines(settings, form).map((line) => `<p>${esc(line)}</p>`).join('');
+  const listed = offer.compareAt > offer.price ? `<p>Giá niêm yết ${esc(vnd(offer.compareAt))}.</p>` : '';
+  return `<section class="land__offer"><h2>Ưu đãi &amp; phí giao</h2><p>${esc(shipLine(settings))}</p>${nudge ? `<p>${esc(nudge)}</p>` : ''}${combos ? `<ul>${combos}</ul>` : ''}${discounts}${listed}</section>`;
+}
+
 function strikeOf(offer, shown) {
   if (offer.compareAt > shown) return offer.compareAt;
   if (offer.retailSum > shown) return offer.retailSum;
@@ -320,6 +363,7 @@ export function landingAdminView() {
   return {
     enabled: bundle.enabled,
     copyVoice: bundle.copyVoice || 'off',
+    shareMode: bundle.shareMode === 'open' ? 'open' : 'copy',
     flagships: bundle.flagships.filter((row) => known.has(row.productId) && !/ri6/i.test(row.productId)).map((row) => {
       const product = productById(row.productId);
       return {
@@ -358,6 +402,13 @@ function pageAdmin(page) {
 export function ensureFlagships() {
   if (readLandingRow()) return readBundle();
   return saveBundle(emptyBundle(), { persist: false });
+}
+
+export function setShareMode(mode) {
+  if (mode !== 'copy' && mode !== 'open') throw problem(400, 'Chọn Chép link hoặc Mở app.');
+  const bundle = readBundle();
+  bundle.shareMode = mode;
+  return saveBundle(bundle);
 }
 
 export function setCopyVoice(voice) {
@@ -622,6 +673,7 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
           <a class="btn land__zalo" href="${esc(zalo)}" target="_blank" rel="noopener">Mua ngay qua Zalo</a>
           <button class="btn btn--ghost" type="button" id="land-add" data-sku="${esc(offer.sku)}"${offer.oos ? ' disabled' : ''}>${offer.oos ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
         </div>
+        ${v2 ? offerHtml(offer, page.form) : ''}
         <ul class="land__ticks">${ticks.map((tick) => `<li>${esc(tick)}</li>`).join('')}</ul>
         <div class="land__prose">${story}</div>
         ${reviews}
