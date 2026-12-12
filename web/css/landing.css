@@ -117,7 +117,21 @@
 .lb-qr::backdrop { background: rgba(28, 22, 18, .45); }
 .lb-qr img { width: 240px; height: 240px; display: block; margin: 8px auto; }
 .lb-qr h3 { margin: 0; font-size: 18px; }
-.lb__links button:disabled { opacity: .4; cursor: not-allowed; }
+.lb__links button:disabled,
+.lb__links a[aria-disabled="true"] { opacity: .4; cursor: not-allowed; pointer-events: none; }
+.lb-toast {
+  position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 50; margin: 0 auto; max-width: 440px; padding: 12px 14px; border-radius: 14px;
+  background: #1e3a2f; color: #f6efe4; font-size: 14px; line-height: 1.4;
+  box-shadow: 0 8px 24px rgba(28, 22, 18, .28);
+}
+.lb-toast[hidden] { display: none; }
+.lb-copybox {
+  flex: 1 0 100%; display: grid; gap: 4px; padding: 8px; border-radius: 12px;
+  background: #fff; border: 1px solid #e4d8c8;
+}
+.lb-copybox input { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #e4d8c8; }
+.lb-copybox p { margin: 0; font-size: 12px; color: #7a4e12; }
 .lb__preview { display: grid; gap: 8px; border-top: 1px dashed #e4d8c8; padding-top: 10px; }
 @media (max-width: 719px) {
   .lb__line { align-items: flex-start; }

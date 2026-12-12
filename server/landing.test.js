@@ -63,6 +63,7 @@ test('trang bán: tắt mặc định, tạo Yummy, đăng, giỏ và đơn', as
     assert.equal(hidden.status, 404);
     const preview = await (await fetch(base + created.page.path, { headers: { cookie } })).text();
     assert.match(preview, /noindex/);
+    assert.match(preview, /Bản riêng tư — khách chưa thấy/);
     assert.match(preview, /data-sku="MQ-THSR-105-YM"/);
     assert.match(preview, /land--tet/);
     assert.match(preview, /Mua ngay qua Zalo/);
@@ -206,6 +207,19 @@ test('trang bán: tắt mặc định, tạo Yummy, đăng, giỏ và đơn', as
     const longEnough = `${['Hương vị', 'Từ trái chín đến túi sấy', 'Thành phần', 'Hạn dùng & bảo quản', 'Thưởng thức ngon hơn', 'Dành cho ai'].join('\n')}\n${'ấm '.repeat(220)}Phí giao 30.000đ cho đơn từ 199k. Đơn từ 300.000đ được miễn phí giao.`;
     assert.ok(landingReply(longEnough).includes('Hương vị'));
     assert.equal(landingReply(`${longEnough} Ri6`), '');
+    const adminJs = fs.readFileSync(new URL('../web/js/landing-admin.js', import.meta.url), 'utf8');
+    assert.match(adminJs, /Riêng tư · chỉ anh xem/);
+    assert.match(adminJs, /Chuyển riêng tư/);
+    assert.match(adminJs, /Bấm Công khai trước khi chép link/);
+    assert.match(adminJs, /Riêng tư: khách mở link sẽ không thấy; anh vẫn xem được khi đăng nhập admin\./);
+    assert.match(adminJs, /facebook\.com\/sharer\/sharer\.php/);
+    assert.match(adminJs, /fb-messenger:\/\/share\?link=/);
+    assert.match(adminJs, /Đã chép link, mở Zalo và dán vào tin nhắn hoặc Nhật ký/);
+    assert.match(adminJs, /Đã chép link Instagram\. Mở Instagram, dán vào tiểu sử hoặc sticker link trong Story\./);
+    assert.match(adminJs, /execCommand\('copy'\)/);
+    assert.match(adminJs, /setSelectionRange/);
+    assert.match(adminJs, /aria-live/);
+    assert.doesNotMatch(adminJs, /window\.prompt/);
   } finally {
     delete process.env.SEO_INDEXING;
     server.close();

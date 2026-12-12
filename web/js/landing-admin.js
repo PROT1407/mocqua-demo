@@ -49,25 +49,31 @@ function paint() {
     .map((item) => `<option value="${esc(item.id)}">${esc(item.name)}</option>`)
     .join('');
   const badge = (page) => page.status === 'published'
-    ? '<span class="lb__badge lb__badge--live">Đã đăng</span>'
-    : '<span class="lb__badge lb__badge--draft">Nháp · chưa đăng</span>';
+    ? '<span class="lb__badge lb__badge--live">Công khai</span>'
+    : '<span class="lb__badge lb__badge--draft">Riêng tư · chỉ anh xem</span>';
   const linkBtns = (page) => {
     const live = page.status === 'published';
     const dis = live ? '' : ' disabled';
     const copies = page.links.map((link) => {
-      if (link.source === 'qr') return `<button type="button" class="btn btn--small btn--ghost" data-qr="${esc(page.id)}" data-name="${esc(page.name)}"${dis}>Mã QR</button>`;
-      if (link.source === 'share') return `<button type="button" class="btn btn--small" data-share="${esc(link.url)}" data-title="${esc(page.name)}"${dis}>Chia sẻ</button>`;
-      const title = link.hint ? ` title="${esc(link.hint)}"` : '';
-      return `<button type="button" class="btn btn--small btn--ghost" data-copy="${esc(link.url)}"${dis}${title}>${esc(link.label || link.source)}</button>`;
+      const url = esc(link.url);
+      const title = esc(page.name);
+      if (link.source === 'qr') return `<button type="button" class="btn btn--small btn--ghost" data-qr="${esc(page.id)}" data-name="${title}"${dis}>Mã QR</button>`;
+      if (link.source === 'facebook') {
+        const href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link.url)}`;
+        return live
+          ? `<a class="btn btn--small btn--ghost" data-net="facebook" data-url="${url}" data-title="${title}" href="${esc(href)}" target="_blank" rel="noopener">Facebook</a>`
+          : `<a class="btn btn--small btn--ghost" data-net="facebook" aria-disabled="true">Facebook</a>`;
+      }
+      return `<button type="button" class="btn btn--small btn--ghost" data-net="${esc(link.source)}" data-url="${url}" data-title="${title}"${dis}>${esc(link.label || link.source)}</button>`;
     }).join('');
-    const hint = live ? '' : '<span class="lb__hint">Bấm Đăng trước khi chép link</span>';
+    const hint = live ? '' : '<span class="lb__hint">Bấm Công khai trước khi chép link</span>';
     const voice = page.voice || '';
     const pick = `<label class="lb__field lb__voice">Chữ trang này <select data-voice="${esc(page.id)}">
       <option value="" ${voice === '' ? 'selected' : ''}>Theo cài đặt chung</option>
       <option value="v1" ${voice === 'v1' ? 'selected' : ''}>Luôn chữ cũ</option>
       <option value="v2" ${voice === 'v2' ? 'selected' : ''}>Luôn chữ mới</option>
     </select></label>`;
-    return `${pick}<a class="btn btn--small" href="${esc(page.path)}?xem=v2" target="_blank" rel="noopener">Xem thử chữ mới</a>${copies}${hint}<button type="button" class="btn btn--small" data-pub="${esc(page.id)}" data-on="${live ? '1' : '0'}">${live ? 'Gỡ đăng' : 'Đăng'}</button><button type="button" class="btn btn--small btn--ghost" data-rewrite="${esc(page.id)}">Viết lại nội dung</button><button type="button" class="btn btn--small" data-edit="${esc(page.id)}">Sửa</button><button type="button" class="btn btn--small btn--ghost" data-del="${esc(page.id)}" data-name="${esc(page.name)}">Xóa</button>`;
+    return `${pick}<a class="btn btn--small" href="${esc(page.path)}?xem=v2" target="_blank" rel="noopener">Xem thử chữ mới</a>${copies}${hint}<button type="button" class="btn btn--small" data-pub="${esc(page.id)}" data-on="${live ? '1' : '0'}">${live ? 'Chuyển riêng tư' : 'Công khai'}</button><button type="button" class="btn btn--small btn--ghost" data-rewrite="${esc(page.id)}">Viết lại nội dung</button><button type="button" class="btn btn--small" data-edit="${esc(page.id)}">Sửa</button><button type="button" class="btn btn--small btn--ghost" data-del="${esc(page.id)}" data-name="${esc(page.name)}">Xóa</button>`;
   };
   const voiceNow = state.copyVoice || 'off';
   const pages = state.pages.map((page) => `<tr>
@@ -90,7 +96,7 @@ function paint() {
   root.hidden = false;
   root.className = 'backup lb';
   root.innerHTML = `<h2>Page Builder · Kho Mộc Quả</h2>
-    <p class="fine">Trang bán một món cho quảng cáo. Giá và ảnh lấy từ danh mục đang bán. Khách chỉ thấy trang khi bật công tắc và bấm Đăng.</p>
+    <p class="fine">Trang bán một món cho quảng cáo. Giá và ảnh lấy từ danh mục đang bán. Khách chỉ thấy trang khi bật công tắc và bấm Công khai.</p>
     <p class="formerr" data-err></p>
     <label class="check lb__master"><span>Bật trang bán cho khách</span><input type="checkbox" id="lb-on" ${state.enabled ? 'checked' : ''}></label>
     <fieldset class="lb__voices">
@@ -121,7 +127,8 @@ function paint() {
     </section>
     <div id="lb-editor"></div>
     <h3>Trang đã tạo</h3>
-    <p class="fine">Link đã đăng trước khi trang được Đăng có thể hiện thiếu ảnh — chép link mới (có v=) để FB/Zalo lấy ảnh mới. Instagram: dán vào bio hoặc sticker link trong Story.</p>
+    <p class="fine">Riêng tư: khách mở link sẽ không thấy; anh vẫn xem được khi đăng nhập admin.</p>
+    <p class="fine">Link đã chép trước khi bấm Công khai có thể hiện thiếu ảnh — chép link mới (có v=) để Facebook và Zalo lấy ảnh mới.</p>
     <div class="lb__cards">${cards || '<p class="fine">Chưa có trang.</p>'}</div>
     <div class="lb__scroll"><table>
       <thead><tr><th>Link gốc</th><th>Tên sản phẩm</th><th>Giá bán</th><th>Link trang mới</th><th>Xem</th><th>Đơn</th><th>Doanh thu</th><th>Chép link</th></tr></thead>
@@ -192,27 +199,16 @@ function paint() {
   root.querySelectorAll('[data-del]').forEach((button) => button.addEventListener('click', () => {
     removePage(button.getAttribute('data-del'), button.getAttribute('data-name'));
   }));
-  root.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
-    if (button.disabled) return;
-    await copyLink(button.getAttribute('data-copy'), button);
+  root.querySelectorAll('[data-net]').forEach((button) => button.addEventListener('click', (event) => {
+    if (button.disabled || button.getAttribute('aria-disabled') === 'true') {
+      event.preventDefault();
+      return;
+    }
+    actShare(button);
   }));
   root.querySelectorAll('[data-qr]').forEach((button) => button.addEventListener('click', () => {
     if (button.disabled) return;
     showQr(button.getAttribute('data-qr'), button.getAttribute('data-name'));
-  }));
-  root.querySelectorAll('[data-share]').forEach((button) => button.addEventListener('click', async () => {
-    if (button.disabled) return;
-    const url = button.getAttribute('data-share');
-    const title = button.getAttribute('data-title') || 'Mộc Quả';
-    if (navigator.share) {
-      try {
-        await navigator.share({ title, text: title, url });
-        return;
-      } catch (error) {
-        if (error?.name === 'AbortError') return;
-      }
-    }
-    await copyLink(url, button);
   }));
   if (draft) edit(draft.id);
 }
@@ -225,7 +221,7 @@ function edit(id) {
   const images = page.images.map((src) => `<option value="${esc(src)}" ${src.split('?')[0] === String(page.image).split('?')[0] ? 'selected' : ''}>${esc(src.split('/').pop())}</option>`).join('');
   box.innerHTML = `<section class="lb__preview">
     <h3>Xem và sửa</h3>
-    <p class="fine"><a href="${esc(page.path)}" target="_blank" rel="noopener">${esc(page.path)}</a> · giá danh mục ${money(page.catalogPrice)}</p>
+    <p class="fine"><a href="${esc(page.path)}" target="_blank" rel="noopener">${esc(page.path)}</a> · giá danh mục ${money(page.catalogPrice)} · ${page.status === 'published' ? 'Công khai' : 'Riêng tư · chỉ anh xem'}</p>
     <label class="lb__field">Tên <input id="lb-name" type="text" value="${esc(page.name)}"></label>
     <label class="lb__field">Giá hiển thị (để trống = giá danh mục) <input id="lb-price" type="number" min="1000" step="1000" value="${page.priceOverride || ''}"></label>
     <label class="lb__field">Ảnh <select id="lb-image">${images}</select></label>
@@ -234,9 +230,10 @@ function edit(id) {
     <div class="lb__row">
       <button type="button" class="btn btn--small btn--ghost" id="lb-ai">Viết lại</button>
       <button type="button" class="btn btn--small btn--ghost" id="lb-save">Lưu</button>
-      <button type="button" class="btn btn--small" id="lb-pub">${page.status === 'published' ? 'Gỡ đăng' : 'Đăng'}</button>
+      <button type="button" class="btn btn--small" id="lb-pub">${page.status === 'published' ? 'Chuyển riêng tư' : 'Công khai'}</button>
       <button type="button" class="btn btn--small btn--ghost" id="lb-del">Xóa</button>
     </div>
+    ${page.status === 'published' ? '' : '<p class="fine">Riêng tư: khách mở link sẽ không thấy; anh vẫn xem được khi đăng nhập admin.</p>'}
     <h3>Ảnh khách</h3>
     <p class="fine">Chỉ hiện khi bạn thêm. Không có đánh giá mẫu.</p>
     <div id="lb-reviews">${page.reviews.map((review, index) => `<p>${esc(review.name)} — ${esc(review.text)} <button type="button" data-review-drop="${index}">Xoá</button></p>`).join('')}</div>
@@ -300,13 +297,142 @@ function edit(id) {
   }));
 }
 
-async function copyLink(url, button) {
-  try {
-    await navigator.clipboard.writeText(url);
-    if (button) button.textContent = 'Đã chép';
-  } catch {
-    window.prompt('Chép link', url);
+const SHARE_NOTE = {
+  tiktok: 'Đã chép link TikTok. Mở TikTok, dán vào tiểu sử hoặc bình luận.',
+  instagram: 'Đã chép link Instagram. Mở Instagram, dán vào tiểu sử hoặc sticker link trong Story.',
+  youtube: 'Đã chép link YouTube. Mở YouTube, dán vào mô tả hoặc bình luận.',
+  messenger: 'Đã chép link Messenger. Mở Messenger và dán vào tin nhắn.',
+  zalo: 'Đã chép link, mở Zalo và dán vào tin nhắn hoặc Nhật ký',
+};
+
+function isMobile() {
+  return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+}
+
+function toast(message) {
+  let node = document.querySelector('#lb-toast');
+  if (!node) {
+    node = document.createElement('p');
+    node.id = 'lb-toast';
+    node.className = 'lb-toast';
+    node.setAttribute('role', 'status');
+    node.setAttribute('aria-live', 'polite');
+    node.hidden = true;
+    document.body.appendChild(node);
   }
+  node.textContent = message;
+  node.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { node.hidden = true; }, 3000);
+}
+
+function flash(button, text) {
+  if (!button) return;
+  if (!button.dataset.label) button.dataset.label = button.textContent;
+  button.textContent = text;
+  clearTimeout(button._labelTimer);
+  button._labelTimer = setTimeout(() => { button.textContent = button.dataset.label; }, 2000);
+}
+
+async function copyText(url) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      return 'copied';
+    }
+  } catch { /* thử cách chọn chữ */ }
+  try {
+    const area = document.createElement('textarea');
+    area.value = url;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '0';
+    area.style.left = '0';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.focus();
+    area.setSelectionRange(0, area.value.length);
+    const ok = document.execCommand('copy');
+    area.remove();
+    if (ok) return 'copied';
+  } catch { /* hiện ô giữ để chép */ }
+  return 'manual';
+}
+
+function showCopyBox(url, button) {
+  const host = button?.closest('.lb__links') || root;
+  let box = host.querySelector('.lb-copybox');
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'lb-copybox';
+    box.innerHTML = '<input type="text" readonly><p>Giữ để chép</p>';
+    host.appendChild(box);
+  }
+  const input = box.querySelector('input');
+  input.value = url;
+  input.focus();
+  input.setSelectionRange(0, input.value.length);
+}
+
+async function copyWithToast(url, button, message) {
+  const mode = await copyText(url);
+  if (mode === 'manual') {
+    showCopyBox(url, button);
+    toast('Giữ để chép');
+    return;
+  }
+  flash(button, 'Đã chép');
+  toast(message);
+}
+
+async function shareNative(url, title) {
+  if (!navigator.share) return 'no';
+  try {
+    await navigator.share({ title, text: title, url });
+    return 'shared';
+  } catch (error) {
+    if (error?.name === 'AbortError') return 'abort';
+    return 'no';
+  }
+}
+
+function tryMessenger(url) {
+  const link = document.createElement('a');
+  link.href = `fb-messenger://share?link=${encodeURIComponent(url)}`;
+  link.rel = 'noopener';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+async function actShare(button) {
+  const source = button.getAttribute('data-net');
+  const url = button.getAttribute('data-url') || '';
+  const title = button.getAttribute('data-title') || 'Mộc Quả';
+  if (source === 'facebook') {
+    flash(button, 'Đã mở');
+    toast('Đã mở Facebook để chia sẻ.');
+    return;
+  }
+  if (source === 'messenger' && isMobile()) {
+    tryMessenger(url);
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    if (document.hidden) {
+      flash(button, 'Đã mở');
+      toast('Đã mở Messenger.');
+      return;
+    }
+  }
+  if (source === 'zalo' || source === 'share' || source === 'messenger') {
+    const shared = await shareNative(url, title);
+    if (shared === 'abort') return;
+    if (shared === 'shared') {
+      flash(button, 'Đã mở');
+      toast(source === 'zalo' ? 'Chọn Zalo trong bảng chia sẻ.' : 'Đã mở bảng chia sẻ.');
+      return;
+    }
+  }
+  await copyWithToast(url, button, SHARE_NOTE[source] || 'Đã chép link.');
 }
 
 function showQr(id, name) {

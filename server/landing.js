@@ -567,8 +567,11 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
     ? sectionsHtml(landingSections(facts, page.tone), faqs)
     : `${prose(page.description)}${String(page.description || '').includes(faqs[0].a) ? '' : sectionsHtml([], faqs)}`;
   const reviews = page.reviews.length ? `<section class="land__reviews"><h2>Khách đã mua</h2><ul>${page.reviews.map((review) => `<li>${review.photo ? `<img src="${esc(review.photo)}" alt="">` : ''}<b>${esc(review.name)}</b><p>${esc(review.text)}</p></li>`).join('')}</ul></section>` : '';
-  const banner = !live
-    ? `<p class="land__banner">${enabled ? 'Chưa đăng. Chỉ bạn thấy trang này.' : 'Công tắc trang bán đang tắt. Khách chưa mở được.'}</p>`
+  const banner = page.status === 'published' && !enabled
+    ? `<p class="land__banner">Công tắc trang bán đang tắt. Khách chưa mở được.</p>`
+    : '';
+  const privateBadge = page.status !== 'published'
+    ? `<p class="land__trial">Bản riêng tư — khách chưa thấy</p>`
     : '';
   const trialBadge = v2 && !publicSeesV2(page, voice)
     ? `<p class="land__trial">Bản xem thử — khách chưa thấy</p>`
@@ -602,6 +605,7 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
   ].join('\n');
   const body = `<main id="main" class="land land--${esc(page.tone)}" data-land="${esc(page.slug)}">
     ${banner}
+    ${privateBadge}
     ${trialBadge}
     <div class="wrap land__grid">
       <div class="land__media">
