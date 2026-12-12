@@ -144,8 +144,39 @@ export function indexingEnabled(env = process.env) {
   return value === 'on' || value === 'true' || value === '1';
 }
 
+const PREVIEW_BOTS = [
+  'facebookexternalhit',
+  'Facebot',
+  'meta-externalagent',
+  'Twitterbot',
+  'LinkedInBot',
+  'WhatsApp',
+  'TelegramBot',
+  'Slackbot',
+  'Discordbot',
+  'Zalo',
+  'ZaloPC',
+  'TikTokBot',
+];
+
+function blockedRobots() {
+  return [
+    ...PREVIEW_BOTS.map((name) => `User-agent: ${name}`),
+    'Allow: /m/',
+    'Allow: /assets/',
+    'Allow: /static/',
+    'Allow: /uploads/',
+    'Allow: /san-pham',
+    'Disallow: /',
+    '',
+    'User-agent: *',
+    'Disallow: /',
+    '',
+  ].join('\n');
+}
+
 export function robotsTxt() {
-  if (!indexingEnabled()) return 'User-agent: *\nDisallow: /\n';
+  if (!indexingEnabled()) return blockedRobots();
   return [
     'User-agent: *',
     'Allow: /',

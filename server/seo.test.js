@@ -130,8 +130,13 @@ test('SEO_INDEXING tắt thì chặn Google, thẻ chia sẻ vẫn còn', async 
     else process.env.SEO_INDEXING = value;
     const { indexingEnabled, robotsTxt, headTags } = await import('./seo.js');
     assert.equal(indexingEnabled(), false, String(value));
-    assert.equal(robotsTxt(), 'User-agent: *\nDisallow: /\n');
-    assert.doesNotMatch(robotsTxt(), /Sitemap|Allow:/);
+    const robotsOff = robotsTxt();
+    assert.match(robotsOff, /^User-agent: facebookexternalhit\nUser-agent: Facebot/m);
+    assert.match(robotsOff, /^Allow: \/m\/$/m);
+    assert.match(robotsOff, /^Allow: \/assets\/$/m);
+    assert.match(robotsOff, /^Allow: \/san-pham$/m);
+    assert.match(robotsOff, /User-agent: \*\nDisallow: \/\n$/);
+    assert.doesNotMatch(robotsOff, /Sitemap|Bytespider/);
     const tags = headTags({ title: 'Mộc Quả', description: 'Trái cây sấy', path: '/', type: 'product', price: 199000 });
     assert.match(tags, /name="robots" content="noindex, nofollow"/);
     assert.match(tags, /rel="canonical"/);
@@ -151,7 +156,10 @@ test('SEO_INDEXING tắt thì chặn Google, thẻ chia sẻ vẫn còn', async 
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
     const robots = await fetch(base + '/robots.txt');
-    assert.equal(await robots.text(), 'User-agent: *\nDisallow: /\n');
+    const robotsBody = await robots.text();
+    assert.match(robotsBody, /User-agent: facebookexternalhit/);
+    assert.match(robotsBody, /User-agent: \*\nDisallow: \/\n$/);
+    assert.doesNotMatch(robotsBody, /Bytespider/);
     assert.equal(robots.headers.get('x-robots-tag'), 'noindex, nofollow');
     const home = await fetch(base + '/');
     const html = await home.text();
