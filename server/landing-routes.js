@@ -1,11 +1,16 @@
 // Gắn route /m/:slug và API quản trị. Không đụng các route cửa hàng đang có.
+import QRCode from 'qrcode';
 import { persistEdits } from './durable.js';
 import { errorPage } from './pages.js';
+import { renderShareCard } from './landing-share.js';
 import {
   createLanding,
   ensureFlagships,
   landingAdminView,
+  landingLink,
+  landingShareModel,
   publishLanding,
+  readBundle,
   removeLanding,
   renderLanding,
   rewriteLanding,
@@ -15,6 +20,21 @@ import {
 } from './landing.js';
 
 export function mountLanding(app, { html, isAdmin, requireAdmin, wrap }) {
+  app.get('/m/:slug/share.jpg', wrap(async (req, res) => {
+    const model = landingShareModel(req.params.slug, { owner: isAdmin(req) });
+    if (!model) {
+      res.status(404).end();
+      return;
+    }
+    const jpeg = await renderShareCard(model);
+    if (!jpeg) {
+      res.status(404).end();
+      return;
+    }
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.type('image/jpeg').send(jpeg);
+  }));
+
   app.get('/m/:slug', (req, res) => {
     const rendered = renderLanding(req.params.slug, { owner: isAdmin(req) });
     if (!rendered) {
@@ -61,6 +81,17 @@ export function mountLanding(app, { html, isAdmin, requireAdmin, wrap }) {
 
   app.post('/api/admin/landings/:id/publish', requireAdmin, wrap((req, res) => {
     res.json({ page: publishLanding(req.params.id, req.body?.published !== false) });
+  }));
+
+  app.get('/api/admin/landings/:id/qr.png', requireAdmin, wrap(async (req, res) => {
+    const page = readBundle().pages.find((item) => item.id === req.params.id && item.status === 'published');
+    if (!page) {
+      res.status(404).end();
+      return;
+    }
+    const png = await QRCode.toBuffer(landingLink(page, 'qr'), { width: 480, margin: 1, errorCorrectionLevel: 'M' });
+    res.set('Cache-Control', 'private, max-age=300');
+    res.type('image/png').send(png);
   }));
 
   app.delete('/api/admin/landings/:id', requireAdmin, wrap(async (req, res) => {

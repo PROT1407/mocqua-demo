@@ -38,6 +38,29 @@ const TO = 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd'
 
 let viewPersistAt = 0;
 
+const SHARE_SOURCES = [
+  ['facebook', 'Facebook', ''],
+  ['zalo', 'Zalo', ''],
+  ['tiktok', 'TikTok', ''],
+  ['instagram', 'Instagram', 'dán vào bio hoặc sticker link trong Story'],
+  ['messenger', 'Messenger', ''],
+  ['youtube', 'YouTube', ''],
+  ['qr', 'Mã QR', ''],
+  ['share', 'Chia sẻ', ''],
+];
+const UTM_OK = new Set(SHARE_SOURCES.map(([id]) => id));
+
+export function shareStamp(page) {
+  const t = Date.parse(page?.updatedAt || page?.createdAt || '');
+  const n = Number.isFinite(t) ? Math.floor(t / 1000) : 0;
+  return n.toString(36);
+}
+
+export function landingLink(page, source) {
+  const stamp = shareStamp(page);
+  return absoluteUrl(`${LANDING_PREFIX}/${page.slug}?utm_source=${source}&v=${stamp}`);
+}
+
 export function slugify(text) {
   let out = '';
   for (const ch of String(text || '').toLowerCase()) {
@@ -102,6 +125,7 @@ function normalizePage(raw) {
     slug,
     status: raw.status === 'published' ? 'published' : 'draft',
     createdAt: clip(raw.createdAt, 40) || new Date().toISOString(),
+    updatedAt: clip(raw.updatedAt, 40) || clip(raw.createdAt, 40) || new Date().toISOString(),
     views: Math.max(0, Math.floor(Number(raw.views) || 0)),
     orders: Math.max(0, Math.floor(Number(raw.orders) || 0)),
     revenue: Math.max(0, Math.floor(Number(raw.revenue) || 0)),
@@ -315,9 +339,11 @@ function pageAdmin(page) {
     retailSum: offer?.retailSum ?? null,
     images: offer?.images || [],
     oos: !!offer?.oos,
-    links: ['facebook', 'zalo', 'tiktok'].map((source) => ({
+    links: SHARE_SOURCES.map(([source, label, hint]) => ({
       source,
-      url: absoluteUrl(`${LANDING_PREFIX}/${page.slug}?utm_source=${source}`),
+      label,
+      hint,
+      url: landingLink(page, source),
     })),
   };
 }
@@ -372,6 +398,7 @@ export async function createLanding({ productId, sku, tone }, options = {}) {
     slug: uniqueSlug(offer.name, tone, bundle.pages),
     status: 'draft',
     createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
     sourcePath: offer.sourcePath,
   });
   bundle.pages.unshift(page);
@@ -404,6 +431,7 @@ export function updateLanding(id, patch) {
   if (patch.image != null) page.image = safeImage(patch.image);
   if (patch.tone && TONES.has(patch.tone)) page.tone = patch.tone;
   if (Array.isArray(patch.reviews)) page.reviews = patch.reviews.map(cleanReview).filter(Boolean).slice(0, 12);
+  page.updatedAt = new Date().toISOString();
   saveBundle(bundle);
   return pageAdmin(page);
 }
@@ -417,6 +445,7 @@ export async function rewriteLanding(id, options = {}) {
   if (!product || !variant) throw problem(400, 'Món này không còn trong danh mục.');
   const copy = await writeLandingCopy(factsOf(product, variant), page.tone, options);
   page.description = copy.text;
+  page.updatedAt = new Date().toISOString();
   saveBundle(bundle);
   return { page: pageAdmin(page), copySource: copy.source };
 }
@@ -431,6 +460,7 @@ export function publishLanding(id, published) {
     if (!page.name || !page.slug) throw problem(400, 'Điền tên và đường dẫn trước khi đăng.');
   }
   page.status = published ? 'published' : 'draft';
+  page.updatedAt = new Date().toISOString();
   saveBundle(bundle);
   return pageAdmin(page);
 }
@@ -442,6 +472,24 @@ export function removeLanding(id) {
   bundle.pages = next;
   saveBundle(bundle);
   return { ok: true };
+}
+
+function chosenImage(page, offer) {
+  const want = String(page.image || '').split('?')[0];
+  return (want && offer.images.find((src) => src.split('?')[0] === want)) || offer.images[0] || '';
+}
+
+export function landingShareModel(slug, { owner = false } = {}) {
+  const hit = visiblePage(slugify(slug), owner);
+  if (!hit) return null;
+  const product = productById(hit.page.productId);
+  const offer = product ? offerOf(product, hit.page.sku, dealBySku(catalog())) : null;
+  if (!offer || !(offer.price > 0)) return null;
+  return {
+    name: hit.page.name,
+    priceLabel: vnd(offer.price),
+    image: chosenImage(hit.page, offer),
+  };
 }
 
 function visiblePage(slug, owner) {
@@ -478,9 +526,7 @@ function landingHtml(page, product, offer, { owner, live, enabled }) {
   const strike = strikeOf(offer, shown);
   const facts = factsOf(product, variantOf(product, offer.sku));
   const ticks = ticksFor(facts);
-  const image = (page.image && offer.images.some((src) => src.split('?')[0] === page.image.split('?')[0]))
-    ? offer.images.find((src) => src.split('?')[0] === page.image.split('?')[0])
-    : (offer.images[0] || '');
+  const image = chosenImage(page, offer);
   const thumbs = offer.images.map((src) => `<button type="button" class="land__thumb" data-src="${esc(src)}"><img src="${esc(src)}" alt=""></button>`).join('');
   const upsell = upsellOf(product);
   const ship = productFaqs(product, getSettings()).find((item) => item.q.includes('Phí giao'));
@@ -494,15 +540,24 @@ function landingHtml(page, product, offer, { owner, live, enabled }) {
   const zalo = `https://zalo.me/${shopContact.phones[0]?.tel || ''}`;
   const description = clip(page.description, 180).replace(/\s+/g, ' ');
   const path = `${LANDING_PREFIX}/${page.slug}`;
+  const sharePath = `${path}/share.jpg?v=${shareStamp(page)}`;
+  const shareAbs = absoluteUrl(sharePath);
   const meta = headTags({
     title: `${page.name} | Mộc Quả`,
     description: description || product.short || page.name,
     path,
-    image: image || undefined,
+    image: sharePath,
     type: 'product',
-    price: shown,
+    price: offer.price,
     noindex: !live,
   });
+  const shareMeta = [
+    `<meta property="og:image:secure_url" content="${esc(shareAbs)}">`,
+    `<meta property="og:image:type" content="image/jpeg">`,
+    `<meta property="og:image:width" content="1200">`,
+    `<meta property="og:image:height" content="630">`,
+    `<meta property="og:image:alt" content="${esc(page.name)}">`,
+  ].join('\n');
   const body = `<main id="main" class="land land--${esc(page.tone)}" data-land="${esc(page.slug)}">
     ${banner}
     <div class="wrap land__grid">
@@ -533,6 +588,7 @@ function landingHtml(page, product, offer, { owner, live, enabled }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 ${meta}
+${shareMeta}
 <meta name="theme-color" content="#F7F1E8">
 <title>${esc(page.name)} | Mộc Quả</title>
 <meta name="description" content="${esc(description || product.short || page.name)}">
@@ -606,7 +662,7 @@ function landingCookie(req) {
   try { value = decodeURIComponent(value); } catch { /* giữ nguyên */ }
   const [slugRaw, utmRaw] = value.split('|');
   const slug = slugify(slugRaw);
-  const utm = ['facebook', 'zalo', 'tiktok'].includes(utmRaw) ? utmRaw : '';
+  const utm = UTM_OK.has(utmRaw) ? utmRaw : '';
   if (!slug) return null;
   return { slug, utm };
 }

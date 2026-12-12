@@ -53,7 +53,13 @@ function paint() {
     : '<span class="lb__badge lb__badge--draft">Nháp · chưa đăng</span>';
   const linkBtns = (page) => {
     const live = page.status === 'published';
-    const copies = page.links.map((link) => `<button type="button" class="btn btn--small btn--ghost" data-copy="${esc(link.url)}" ${live ? '' : 'disabled'}>${esc(link.source)}</button>`).join('');
+    const dis = live ? '' : ' disabled';
+    const copies = page.links.map((link) => {
+      if (link.source === 'qr') return `<button type="button" class="btn btn--small btn--ghost" data-qr="${esc(page.id)}" data-name="${esc(page.name)}"${dis}>Mã QR</button>`;
+      if (link.source === 'share') return `<button type="button" class="btn btn--small" data-share="${esc(link.url)}" data-title="${esc(page.name)}"${dis}>Chia sẻ</button>`;
+      const title = link.hint ? ` title="${esc(link.hint)}"` : '';
+      return `<button type="button" class="btn btn--small btn--ghost" data-copy="${esc(link.url)}"${dis}${title}>${esc(link.label || link.source)}</button>`;
+    }).join('');
     const hint = live ? '' : '<span class="lb__hint">Bấm Đăng trước khi chép link</span>';
     return `${copies}${hint}<button type="button" class="btn btn--small" data-pub="${esc(page.id)}" data-on="${live ? '1' : '0'}">${live ? 'Gỡ đăng' : 'Đăng'}</button><button type="button" class="btn btn--small" data-edit="${esc(page.id)}">Sửa</button><button type="button" class="btn btn--small btn--ghost" data-del="${esc(page.id)}" data-name="${esc(page.name)}">Xóa</button>`;
   };
@@ -99,6 +105,7 @@ function paint() {
     </section>
     <div id="lb-editor"></div>
     <h3>Trang đã tạo</h3>
+    <p class="fine">Link đã đăng trước khi trang được Đăng có thể hiện thiếu ảnh — chép link mới (có v=) để FB/Zalo lấy ảnh mới. Instagram: dán vào bio hoặc sticker link trong Story.</p>
     <div class="lb__cards">${cards || '<p class="fine">Chưa có trang.</p>'}</div>
     <div class="lb__scroll"><table>
       <thead><tr><th>Link gốc</th><th>Tên sản phẩm</th><th>Giá bán</th><th>Link trang mới</th><th>Xem</th><th>Đơn</th><th>Doanh thu</th><th>Chép link</th></tr></thead>
@@ -156,9 +163,25 @@ function paint() {
   }));
   root.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
     if (button.disabled) return;
-    const url = button.getAttribute('data-copy');
-    try { await navigator.clipboard.writeText(url); button.textContent = 'Đã chép'; }
-    catch { window.prompt('Chép link', url); }
+    await copyLink(button.getAttribute('data-copy'), button);
+  }));
+  root.querySelectorAll('[data-qr]').forEach((button) => button.addEventListener('click', () => {
+    if (button.disabled) return;
+    showQr(button.getAttribute('data-qr'), button.getAttribute('data-name'));
+  }));
+  root.querySelectorAll('[data-share]').forEach((button) => button.addEventListener('click', async () => {
+    if (button.disabled) return;
+    const url = button.getAttribute('data-share');
+    const title = button.getAttribute('data-title') || 'Mộc Quả';
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text: title, url });
+        return;
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+      }
+    }
+    await copyLink(url, button);
   }));
   if (draft) edit(draft.id);
 }
@@ -244,6 +267,28 @@ function edit(id) {
       edit(page.id);
     } catch (error) { fail(error); }
   }));
+}
+
+async function copyLink(url, button) {
+  try {
+    await navigator.clipboard.writeText(url);
+    if (button) button.textContent = 'Đã chép';
+  } catch {
+    window.prompt('Chép link', url);
+  }
+}
+
+function showQr(id, name) {
+  let dlg = document.querySelector('#lb-qr');
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'lb-qr';
+    dlg.className = 'lb-qr';
+    document.body.appendChild(dlg);
+  }
+  const src = `/api/admin/landings/${encodeURIComponent(id)}/qr.png`;
+  dlg.innerHTML = `<form method="dialog"><h3>${esc(name)}</h3><img alt="Mã QR ${esc(name)}" src="${src}"><div class="lb__row"><a class="btn btn--small" href="${src}" download>Tải PNG</a><button class="btn btn--small btn--ghost" value="ok">Đóng</button></div></form>`;
+  dlg.showModal();
 }
 
 async function setPublished(id, published) {
