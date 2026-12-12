@@ -81,6 +81,7 @@ test('trang bán: tắt mặc định, tạo Yummy, đăng, giỏ và đơn', as
       body: JSON.stringify({ published: true }),
     });
     assert.equal((await fetch(base + created.page.path)).status, 404);
+    assert.equal((await fetch(base + created.page.path + '/share.jpg')).status, 404);
 
     await fetch(base + '/api/admin/landings/enabled', {
       method: 'POST',
@@ -90,7 +91,31 @@ test('trang bán: tắt mặc định, tạo Yummy, đăng, giỏ và đơn', as
     process.env.SEO_INDEXING = 'on';
     const live = await (await fetch(base + created.page.path)).text();
     assert.match(live, /index, follow/);
-    assert.match(live, /og:image/);
+    assert.match(live, /property="og:image"[^>]*\/share\.jpg\?v=/);
+    assert.match(live, /property="og:image:secure_url"/);
+    assert.match(live, /property="og:image:type" content="image\/jpeg"/);
+    assert.match(live, /property="og:image:width" content="1200"/);
+    assert.match(live, /property="og:image:height" content="630"/);
+    assert.match(live, /property="og:image:alt"/);
+    assert.match(live, /name="twitter:image"[^>]*\/share\.jpg\?v=/);
+    const jpg = await fetch(base + created.page.path + '/share.jpg?v=test');
+    assert.equal(jpg.headers.get('content-type'), 'image/jpeg');
+    const bytes = Buffer.from(await jpg.arrayBuffer());
+    assert.equal(bytes[0], 0xff);
+    assert.equal(bytes[1], 0xd8);
+    const meta = await (await import('sharp')).default(bytes).metadata();
+    assert.equal(meta.width, 1200);
+    assert.equal(meta.height, 630);
+    const listed = await (await fetch(base + '/api/admin/landings', { headers })).json();
+    const shareRow = listed.pages.find((item) => item.id === created.page.id);
+    const ig = shareRow.links.find((item) => item.source === 'instagram');
+    assert.match(ig.url, /utm_source=instagram&v=/);
+    assert.equal(ig.hint.includes('bio'), true);
+    assert.ok(shareRow.links.some((item) => item.source === 'qr' && item.url.includes('utm_source=qr&v=')));
+    const qr = await fetch(base + '/api/admin/landings/' + created.page.id + '/qr.png', { headers });
+    assert.equal(qr.headers.get('content-type'), 'image/png');
+    const png = Buffer.from(await qr.arrayBuffer());
+    assert.equal(png.readUInt32BE(0), 0x89504e47);
     assert.match(live, /product:price:amount/);
     assert.match(live, new RegExp(String(yummy.price)));
     assert.match(live, /Thêm vào giỏ/);
@@ -121,6 +146,14 @@ test('trang bán: tắt mặc định, tạo Yummy, đăng, giỏ và đơn', as
     const row = after.pages.find((item) => item.id === created.page.id);
     assert.equal(row.orders, 1);
     assert.equal(row.revenue, order.total);
+
+    const removed = await fetch(base + '/api/admin/landings/' + created.page.id, { method: 'DELETE', headers });
+    const gone = await removed.json();
+    assert.equal(removed.status, 200, JSON.stringify(gone));
+    assert.equal(gone.durable, false);
+    const left = await (await fetch(base + '/api/admin/landings', { headers })).json();
+    assert.equal(left.pages.some((item) => item.id === created.page.id), false);
+    assert.equal((await fetch(base + created.page.path)).status, 404);
 
     const copy = fallbackCopy({ name: 'Sầu riêng sấy thăng hoa Yummy', fruit: 'sầu riêng', taste: 'béo ngọt', storage: 'kéo zip' });
     assert.match(copy, /1\. Ăn vô/);
