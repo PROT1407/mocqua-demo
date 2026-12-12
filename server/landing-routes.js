@@ -15,8 +15,13 @@ import {
   renderLanding,
   rewriteLanding,
   saveFlagships,
+  setCopyVoice,
   setLandingEnabled,
+  setShareMode,
   updateLanding,
+  clearVoice,
+  saveVoice,
+  voiceEditor,
 } from './landing.js';
 
 export function mountLanding(app, { html, isAdmin, requireAdmin, wrap }) {
@@ -36,7 +41,9 @@ export function mountLanding(app, { html, isAdmin, requireAdmin, wrap }) {
   }));
 
   app.get('/m/:slug', (req, res) => {
-    const rendered = renderLanding(req.params.slug, { owner: isAdmin(req) });
+    const owner = isAdmin(req);
+    const preview = owner && String(req.query.xem || '') === 'v2';
+    const rendered = renderLanding(req.params.slug, { owner, preview });
     if (!rendered) {
       html(res, 404, errorPage('Không thấy trang này.'));
       return;
@@ -55,6 +62,16 @@ export function mountLanding(app, { html, isAdmin, requireAdmin, wrap }) {
     res.json(landingAdminView());
   }));
 
+  app.post('/api/admin/landings/voice', requireAdmin, wrap((req, res) => {
+    setCopyVoice(String(req.body?.voice || ''));
+    res.json(landingAdminView());
+  }));
+
+  app.post('/api/admin/landings/share-mode', requireAdmin, wrap((req, res) => {
+    setShareMode(String(req.body?.mode || ''));
+    res.json(landingAdminView());
+  }));
+
   app.post('/api/admin/landings/flagships', requireAdmin, wrap((req, res) => {
     ensureFlagships();
     saveFlagships(req.body?.flagships);
@@ -69,6 +86,18 @@ export function mountLanding(app, { html, isAdmin, requireAdmin, wrap }) {
       tone: req.body?.tone,
     });
     res.status(201).json(created);
+  }));
+
+  app.get('/api/admin/landings/:id/voice', requireAdmin, wrap((req, res) => {
+    res.json(voiceEditor(req.params.id));
+  }));
+
+  app.post('/api/admin/landings/:id/voice', requireAdmin, wrap((req, res) => {
+    res.json({ saved: saveVoice(req.params.id, req.body || {}) });
+  }));
+
+  app.delete('/api/admin/landings/:id/voice', requireAdmin, wrap((req, res) => {
+    res.json(clearVoice(req.params.id));
   }));
 
   app.post('/api/admin/landings/:id', requireAdmin, wrap((req, res) => {

@@ -1,22 +1,30 @@
 // Viết mô tả trang bán. Chỉ dùng fact cửa hàng gửi lên. Không gọi danh mục ở đây.
 export const LANDING_SYSTEM = [
-  'Bạn là nhân viên content Mộc Quả.',
-  'Viết lại mô tả sản phẩm này theo giọng miền Nam, ngắn gọn, thèm ăn.',
-  'Không dùng từ "thần thánh, số 1". Không nhắc Ri6.',
-  'Phải có 3 phần:',
-  '1. Ăn vô vị gì',
-  '2. Làm từ trái gì, ở đâu',
-  '3. Cách bảo quản',
-  'Thêm câu kêu gọi mua hàng cuối bài.',
-  'Chỉ dùng fact được đưa. Không bịa xuất xứ, thành phần, khối lượng hay giá.',
-  'Viết cho người bán và người mua cùng đọc: nhẹ, mời, không ép.',
+  'Bạn là người bán hàng của Mộc Quả. Giọng miền Nam, chậm, chăm, có linh hồn người bán chứ không phải bài quảng cáo.',
+  'Viết dài khoảng 400 đến 700 chữ, kỹ từng món, không cộc, không khiêu khích.',
+  'Mỗi món một bài riêng. Không chép câu của món khác.',
+  'Không dùng từ "thần thánh", "số 1". Không nhắc Ri6. Trái mít thì gọi "mít sấy Thái".',
+  'Các mục, đúng thứ tự, tiêu đề không đánh số:',
+  'Hương vị',
+  'Từ trái chín đến túi sấy',
+  'Thành phần',
+  'Hạn dùng & bảo quản',
+  'Thưởng thức ngon hơn',
+  'Dành cho ai',
+  'Câu hỏi thường gặp — câu phí giao phải đúng nguyên văn: Phí giao 30.000đ cho đơn từ 199k. Đơn từ 300.000đ được miễn phí giao.',
+  'Chỉ dùng fact được đưa. Không bịa xuất xứ, thành phần, khối lượng, chứng nhận hay số tháng hạn dùng.',
+  'Thiếu hạn dùng thì viết: Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới.',
+  'Cuối bài mời nhẹ: Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+  'Nếu là túi lẻ, gợi ý nếm một túi trước khi ghép combo.',
 ].join('\n');
 
 const TONE = {
-  tet: 'Giọng Tết: ấm, sum họp, gọn. Không sến.',
-  anvat: 'Giọng ăn vặt: vui, thèm, câu ngắn.',
-  qua: 'Giọng quà biếu: lịch sự, nhẹ, hợp để tặng.',
+  tet: 'Góc Tết: ấm, mâm trà, biếu gọn. Không sến.',
+  anvat: 'Góc ăn vặt: trà chiều, dân văn phòng, trẻ nhỏ. Vui mà không ồn.',
+  qua: 'Góc quà biếu: lịch sự, chăm, hộp quà và lời chúc ngắn.',
 };
+
+const HEADS = ['Hương vị', 'Từ trái chín đến túi sấy', 'Thành phần', 'Hạn dùng', 'Thưởng thức ngon hơn', 'Dành cho ai'];
 
 export function landingContents(body) {
   const facts = body?.facts && typeof body.facts === 'object' ? body.facts : null;
@@ -25,23 +33,27 @@ export function landingContents(body) {
   const lines = [
     tone,
     `Tên: ${clip(facts.name, 140)}`,
-    facts.weight ? `Khối lượng: ${clip(facts.weight, 40)}` : '',
+    facts.weight ? `Khối lượng: ${clip(facts.weight, 40)}` : 'Khối lượng: không có trong fact, đừng bịa số.',
     facts.brand ? `Nhãn: ${clip(facts.brand, 80)}` : '',
     facts.fruit ? `Trái: ${clip(facts.fruit, 80)}` : '',
-    facts.origin ? `Nguồn: ${clip(facts.origin, 240)}` : '',
-    facts.taste ? `Vị: ${clip(facts.taste, 400)}` : '',
-    facts.ingredients ? `Thành phần / ghi trên nhãn: ${clip(facts.ingredients, 400)}` : '',
-    facts.storage ? `Bảo quản: ${clip(facts.storage, 300)}` : '',
+    facts.cat ? `Cách sấy: ${clip(facts.cat, 40)}` : '',
+    facts.origin ? `Nguồn ghi trong danh mục: ${clip(facts.origin, 240)}` : 'Nguồn: không có, đừng bịa vùng trồng.',
+    facts.taste ? `Vị ghi trong danh mục: ${clip(facts.taste, 500)}` : '',
+    facts.ingredients ? `Thành phần / dấu trên nhãn: ${clip(facts.ingredients, 400)}` : 'Thành phần: không có, bảo khách xem bao bì.',
+    facts.storage ? `Bảo quản ghi trong danh mục: ${clip(facts.storage, 300)}` : '',
+    facts.expiry ? `Hạn dùng ghi trong danh mục: ${clip(facts.expiry, 160)}` : 'Hạn dùng: không có số tháng.',
     facts.pack ? `Quy cách: ${clip(facts.pack, 160)}` : '',
+    facts.form ? `Dạng bán: ${clip(facts.form, 20)}` : '',
   ].filter(Boolean);
   return [{ role: 'user', parts: [{ text: lines.join('\n') }] }];
 }
 
 export function landingReply(text) {
   const clean = String(text || '').replace(/\s+\n/g, '\n').trim();
-  if (clean.length < 40 || clean.length > 1800) return '';
+  if (clean.length < 400 || clean.length > 7000) return '';
   if (/thần thánh|số 1|\bri\s*6\b/i.test(clean)) return '';
-  if (!/1\./.test(clean) || !/2\./.test(clean) || !/3\./.test(clean)) return '';
+  if (!HEADS.every((head) => clean.includes(head))) return '';
+  if (!clean.includes('Phí giao 30.000đ cho đơn từ 199k. Đơn từ 300.000đ được miễn phí giao.')) return '';
   return clean;
 }
 

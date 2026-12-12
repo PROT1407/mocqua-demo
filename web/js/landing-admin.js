@@ -9,6 +9,7 @@ if (root && dash) {
 
 let state = null;
 let draft = null;
+let voiceEditId = null;
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -55,14 +56,25 @@ function paint() {
     const live = page.status === 'published';
     const dis = live ? '' : ' disabled';
     const copies = page.links.map((link) => {
-      if (link.source === 'qr') return `<button type="button" class="btn btn--small btn--ghost" data-qr="${esc(page.id)}" data-name="${esc(page.name)}"${dis}>Mã QR</button>`;
-      if (link.source === 'share') return `<button type="button" class="btn btn--small" data-share="${esc(link.url)}" data-title="${esc(page.name)}"${dis}>Chia sẻ</button>`;
-      const title = link.hint ? ` title="${esc(link.hint)}"` : '';
-      return `<button type="button" class="btn btn--small btn--ghost" data-copy="${esc(link.url)}"${dis}${title}>${esc(link.label || link.source)}</button>`;
+      const url = esc(link.url);
+      const title = esc(page.name);
+      const label = esc(link.label || link.source);
+      if (link.source === 'qr') return `<button type="button" class="btn btn--small btn--ghost" data-qr="${esc(page.id)}" data-name="${title}"${dis}>Mã QR</button>`;
+      if (link.source === 'share') return `<button type="button" class="btn btn--small" data-share="${url}" data-source="share" data-label="Chia sẻ" data-title="${title}"${dis}>Chia sẻ</button>`;
+      const hintAttr = link.hint ? ` title="${esc(link.hint)}"` : '';
+      return `<button type="button" class="btn btn--small btn--ghost" data-copy="${url}" data-source="${esc(link.source)}" data-label="${label}" data-title="${title}"${dis}${hintAttr}>${label}</button>`;
     }).join('');
     const hint = live ? '' : '<span class="lb__hint">Bấm Đăng trước khi chép link</span>';
-    return `${copies}${hint}<button type="button" class="btn btn--small" data-pub="${esc(page.id)}" data-on="${live ? '1' : '0'}">${live ? 'Gỡ đăng' : 'Đăng'}</button><button type="button" class="btn btn--small" data-edit="${esc(page.id)}">Sửa</button><button type="button" class="btn btn--small btn--ghost" data-del="${esc(page.id)}" data-name="${esc(page.name)}">Xóa</button>`;
+    const voice = page.voice || '';
+    const pick = `<label class="lb__field lb__voice">Chữ trang này <select data-voice="${esc(page.id)}">
+      <option value="" ${voice === '' ? 'selected' : ''}>Theo cài đặt chung</option>
+      <option value="v1" ${voice === 'v1' ? 'selected' : ''}>Luôn chữ cũ</option>
+      <option value="v2" ${voice === 'v2' ? 'selected' : ''}>Luôn chữ mới</option>
+    </select></label>`;
+    return `${pick}<a class="btn btn--small" href="${esc(page.path)}?xem=v2" target="_blank" rel="noopener">Xem thử chữ mới</a>${copies}${hint}<button type="button" class="btn btn--small" data-pub="${esc(page.id)}" data-on="${live ? '1' : '0'}">${live ? 'Gỡ đăng' : 'Đăng'}</button><button type="button" class="btn btn--small" data-voice-edit="${esc(page.id)}">Sửa chữ</button><button type="button" class="btn btn--small" data-edit="${esc(page.id)}">Sửa</button><button type="button" class="btn btn--small btn--ghost" data-del="${esc(page.id)}" data-name="${esc(page.name)}">Xóa</button>`;
   };
+  const voiceNow = state.copyVoice || 'off';
+  const shareNow = state.shareMode === 'open' ? 'open' : 'copy';
   const pages = state.pages.map((page) => `<tr>
     <td>${esc(page.sourcePath)}<br><small>${esc(page.createdAt.slice(0, 10))}</small></td>
     <td>${esc(page.name)}<br>${badge(page)}</td>
@@ -86,6 +98,20 @@ function paint() {
     <p class="fine">Trang bán một món cho quảng cáo. Giá và ảnh lấy từ danh mục đang bán. Khách chỉ thấy trang khi bật công tắc và bấm Đăng.</p>
     <p class="formerr" data-err></p>
     <label class="check lb__master"><span>Bật trang bán cho khách</span><input type="checkbox" id="lb-on" ${state.enabled ? 'checked' : ''}></label>
+    <fieldset class="lb__voices">
+      <legend>Chữ mới trang bán</legend>
+      <label class="check"><input type="radio" name="lb-voice" value="off" ${voiceNow === 'off' ? 'checked' : ''}> Tắt</label>
+      <p class="fine">Mọi người thấy chữ cũ.</p>
+      <label class="check"><input type="radio" name="lb-voice" value="trial" ${voiceNow === 'trial' ? 'checked' : ''}> Thử nghiệm</label>
+      <p class="fine">Chỉ bạn thấy chữ mới. Khách vẫn thấy chữ cũ.</p>
+      <label class="check"><input type="radio" name="lb-voice" value="public" ${voiceNow === 'public' ? 'checked' : ''}> Công khai</label>
+      <p class="fine">Mọi người thấy chữ mới.</p>
+    </fieldset>
+    <fieldset class="lb__voices">
+      <legend>Kiểu nút chia sẻ</legend>
+      <label class="check"><input type="radio" name="lb-share" value="copy" ${shareNow === 'copy' ? 'checked' : ''}> Chép link (mặc định)</label>
+      <label class="check"><input type="radio" name="lb-share" value="open" ${shareNow === 'open' ? 'checked' : ''}> Mở app</label>
+    </fieldset>
     <h3>Sản phẩm chủ lực</h3>
     <div class="lb__list">${rows}</div>
     <div class="lb__row">
@@ -104,6 +130,7 @@ function paint() {
       </div>
     </section>
     <div id="lb-editor"></div>
+    <div id="lb-voice"></div>
     <h3>Trang đã tạo</h3>
     <p class="fine">Link đã đăng trước khi trang được Đăng có thể hiện thiếu ảnh — chép link mới (có v=) để FB/Zalo lấy ảnh mới. Instagram: dán vào bio hoặc sticker link trong Story.</p>
     <div class="lb__cards">${cards || '<p class="fine">Chưa có trang.</p>'}</div>
@@ -117,6 +144,27 @@ function paint() {
       paint();
     } catch (error) { fail(error); }
   });
+  root.querySelectorAll('input[name="lb-voice"]').forEach((input) => input.addEventListener('change', async () => {
+    if (!input.checked) return;
+    try {
+      state = await api('/api/admin/landings/voice', { method: 'POST', body: JSON.stringify({ voice: input.value }) });
+      paint();
+    } catch (error) { fail(error); }
+  }));
+  root.querySelectorAll('input[name="lb-share"]').forEach((input) => input.addEventListener('change', async () => {
+    if (!input.checked) return;
+    try {
+      state = await api('/api/admin/landings/share-mode', { method: 'POST', body: JSON.stringify({ mode: input.value }) });
+      paint();
+    } catch (error) { fail(error); }
+  }));
+  root.querySelectorAll('[data-voice]').forEach((select) => select.addEventListener('change', async () => {
+    try {
+      await api(`/api/admin/landings/${select.getAttribute('data-voice')}`, { method: 'POST', body: JSON.stringify({ voice: select.value }) });
+      state = await api('/api/admin/landings');
+      paint();
+    } catch (error) { fail(error); }
+  }));
   root.querySelector('#lb-add-btn').addEventListener('click', () => saveFlags([...state.flagships, { productId: root.querySelector('#lb-add').value, on: true }]));
   root.querySelectorAll('[data-drop]').forEach((button) => button.addEventListener('click', () => {
     saveFlags(state.flagships.filter((item) => item.productId !== button.getAttribute('data-drop')));
@@ -155,35 +203,33 @@ function paint() {
     }
   });
   root.querySelectorAll('[data-edit]').forEach((button) => button.addEventListener('click', () => edit(button.getAttribute('data-edit'))));
+  root.querySelectorAll('[data-voice-edit]').forEach((button) => button.addEventListener('click', () => {
+    voiceEditId = button.getAttribute('data-voice-edit');
+    renderVoice(voiceEditId);
+  }));
+  root.querySelectorAll('[data-rewrite]').forEach((button) => button.addEventListener('click', () => rewriteCopy(button.getAttribute('data-rewrite'))));
   root.querySelectorAll('[data-pub]').forEach((button) => button.addEventListener('click', () => {
     setPublished(button.getAttribute('data-pub'), button.getAttribute('data-on') !== '1');
   }));
   root.querySelectorAll('[data-del]').forEach((button) => button.addEventListener('click', () => {
     removePage(button.getAttribute('data-del'), button.getAttribute('data-name'));
   }));
-  root.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
+  root.querySelectorAll('[data-copy], [data-share]').forEach((button) => button.addEventListener('click', () => {
     if (button.disabled) return;
-    await copyLink(button.getAttribute('data-copy'), button);
+    const url = button.getAttribute('data-copy') || button.getAttribute('data-share');
+    const label = button.dataset.label || button.textContent;
+    if ((state.shareMode || 'copy') === 'open') {
+      actShare(button, url, label);
+      return;
+    }
+    copyWithToast(url, button, `Đã chép link ${label}`);
   }));
   root.querySelectorAll('[data-qr]').forEach((button) => button.addEventListener('click', () => {
     if (button.disabled) return;
     showQr(button.getAttribute('data-qr'), button.getAttribute('data-name'));
   }));
-  root.querySelectorAll('[data-share]').forEach((button) => button.addEventListener('click', async () => {
-    if (button.disabled) return;
-    const url = button.getAttribute('data-share');
-    const title = button.getAttribute('data-title') || 'Mộc Quả';
-    if (navigator.share) {
-      try {
-        await navigator.share({ title, text: title, url });
-        return;
-      } catch (error) {
-        if (error?.name === 'AbortError') return;
-      }
-    }
-    await copyLink(url, button);
-  }));
   if (draft) edit(draft.id);
+  if (voiceEditId) renderVoice(voiceEditId);
 }
 
 function edit(id) {
@@ -269,13 +315,147 @@ function edit(id) {
   }));
 }
 
-async function copyLink(url, button) {
-  try {
-    await navigator.clipboard.writeText(url);
-    if (button) button.textContent = 'Đã chép';
-  } catch {
-    window.prompt('Chép link', url);
+const SHARE_NOTE = {
+  tiktok: 'Đã chép link TikTok. Mở TikTok, dán vào tiểu sử hoặc bình luận.',
+  instagram: 'Đã chép link Instagram. Mở Instagram, dán vào tiểu sử hoặc sticker link trong Story.',
+  youtube: 'Đã chép link YouTube. Mở YouTube, dán vào mô tả hoặc bình luận.',
+  messenger: 'Đã chép link Messenger. Mở Messenger và dán vào tin nhắn.',
+  zalo: 'Đã chép link, mở Zalo và dán vào tin nhắn hoặc Nhật ký',
+};
+
+function isMobile() {
+  return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+}
+
+function toast(message) {
+  let node = document.querySelector('#lb-toast');
+  if (!node) {
+    node = document.createElement('p');
+    node.id = 'lb-toast';
+    node.className = 'lb-toast';
+    node.setAttribute('role', 'status');
+    node.setAttribute('aria-live', 'polite');
+    node.hidden = true;
+    document.body.appendChild(node);
   }
+  node.textContent = message;
+  node.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { node.hidden = true; }, 3000);
+}
+
+function flash(button, text) {
+  if (!button) return;
+  if (!button.dataset.label) button.dataset.label = button.textContent;
+  button.textContent = text;
+  clearTimeout(button._labelTimer);
+  button._labelTimer = setTimeout(() => { button.textContent = button.dataset.label; }, 2000);
+}
+
+async function copyText(url) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      return 'copied';
+    }
+  } catch { /* thử cách chọn chữ */ }
+  try {
+    const area = document.createElement('textarea');
+    area.value = url;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '0';
+    area.style.left = '0';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.focus();
+    area.setSelectionRange(0, area.value.length);
+    const ok = document.execCommand('copy');
+    area.remove();
+    if (ok) return 'copied';
+  } catch { /* hiện ô giữ để chép */ }
+  return 'manual';
+}
+
+function showCopyBox(url, button) {
+  const host = button?.closest('.lb__links') || root;
+  let box = host.querySelector('.lb-copybox');
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'lb-copybox';
+    box.innerHTML = '<input type="text" readonly><p>Giữ để chép</p>';
+    host.appendChild(box);
+  }
+  const input = box.querySelector('input');
+  input.value = url;
+  input.focus();
+  input.setSelectionRange(0, input.value.length);
+}
+
+async function copyWithToast(url, button, message) {
+  const mode = await copyText(url);
+  if (mode === 'manual') {
+    showCopyBox(url, button);
+    toast('Giữ để chép');
+    return;
+  }
+  flash(button, 'Đã chép');
+  toast(message);
+}
+
+async function shareNative(url, title) {
+  if (!navigator.share) return 'no';
+  try {
+    await navigator.share({ title, text: title, url });
+    return 'shared';
+  } catch (error) {
+    if (error?.name === 'AbortError') return 'abort';
+    return 'no';
+  }
+}
+
+function tryMessenger(url) {
+  const link = document.createElement('a');
+  link.href = `fb-messenger://share?link=${encodeURIComponent(url)}`;
+  link.rel = 'noopener';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+async function actShare(button, url, label) {
+  const source = button.getAttribute('data-source');
+  const title = button.getAttribute('data-title') || 'Mộc Quả';
+  if (source === 'facebook') {
+    const href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+    const opened = window.open(href, '_blank', 'noopener');
+    if (opened) {
+      flash(button, 'Đã mở');
+      toast('Đã mở Facebook để chia sẻ.');
+      return;
+    }
+    await copyWithToast(url, button, `Đã chép link ${label}`);
+    return;
+  }
+  if (source === 'messenger' && isMobile()) {
+    tryMessenger(url);
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    if (document.hidden) {
+      flash(button, 'Đã mở');
+      toast('Đã mở Messenger.');
+      return;
+    }
+  }
+  if (source === 'zalo' || source === 'share' || source === 'messenger') {
+    const shared = await shareNative(url, title);
+    if (shared === 'abort') return;
+    if (shared === 'shared') {
+      flash(button, 'Đã mở');
+      toast(source === 'zalo' ? 'Chọn Zalo trong bảng chia sẻ.' : 'Đã mở bảng chia sẻ.');
+      return;
+    }
+  }
+  await copyWithToast(url, button, SHARE_NOTE[source] || `Đã chép link ${label}`);
 }
 
 function showQr(id, name) {
@@ -289,6 +469,15 @@ function showQr(id, name) {
   const src = `/api/admin/landings/${encodeURIComponent(id)}/qr.png`;
   dlg.innerHTML = `<form method="dialog"><h3>${esc(name)}</h3><img alt="Mã QR ${esc(name)}" src="${src}"><div class="lb__row"><a class="btn btn--small" href="${src}" download>Tải PNG</a><button class="btn btn--small btn--ghost" value="ok">Đóng</button></div></form>`;
   dlg.showModal();
+}
+
+async function rewriteCopy(id) {
+  try {
+    await api(`/api/admin/landings/${id}/copy`, { method: 'POST', body: '{}' });
+    state = await api('/api/admin/landings');
+    if (draft?.id === id) draft = state.pages.find((item) => item.id === id) || null;
+    paint();
+  } catch (error) { fail(error); }
 }
 
 async function setPublished(id, published) {
@@ -307,6 +496,123 @@ async function removePage(id, name) {
     if (draft?.id === id) draft = null;
     state = await api('/api/admin/landings');
     paint();
+  } catch (error) { fail(error); }
+}
+
+function voicePayload(box) {
+  return {
+    meta: box.querySelector('#vc-meta').value,
+    intro: box.querySelector('#vc-intro').value,
+    sections: [...box.querySelectorAll('[data-sec]')].map((row) => ({
+      h: row.querySelector('[data-h]').value,
+      body: row.querySelector('[data-b]').value,
+    })),
+    faqs: [...box.querySelectorAll('[data-faq]')].map((row) => ({
+      q: row.querySelector('[data-q]').value,
+      a: row.querySelector('[data-a]').value,
+    })),
+  };
+}
+
+function voiceForm(data, note) {
+  const sections = (data.sections || []).map((section, index) => `<div class="lb-voice__item" data-sec>
+    <label class="lb__field">Mục ${index + 1} <input data-h type="text" value="${esc(section.h)}"></label>
+    <textarea data-b>${esc(section.body)}</textarea>
+    <div class="lb__row">
+      <button type="button" class="btn btn--small btn--ghost" data-sec-move="-1">Lên</button>
+      <button type="button" class="btn btn--small btn--ghost" data-sec-move="1">Xuống</button>
+    </div>
+  </div>`).join('');
+  const faqs = (data.faqs || []).filter((item) => !/phí giao/i.test(item.q)).map((item) => `<div class="lb-voice__item" data-faq>
+    <label class="lb__field">Câu hỏi <input data-q type="text" value="${esc(item.q)}"></label>
+    <textarea data-a>${esc(item.a)}</textarea>
+    <div class="lb__row">
+      <button type="button" class="btn btn--small btn--ghost" data-faq-move="-1">Lên</button>
+      <button type="button" class="btn btn--small btn--ghost" data-faq-move="1">Xuống</button>
+      <button type="button" class="btn btn--small btn--ghost" data-faq-drop>Bỏ câu</button>
+    </div>
+  </div>`).join('');
+  return `<section class="lb-voice">
+    <h3>Sửa chữ mới</h3>
+    <p class="fine">${esc(note || '')}</p>
+    <label class="lb__field">Mô tả ngắn <textarea id="vc-meta" maxlength="160">${esc(data.meta)}</textarea></label>
+    <label class="lb__field">Mở đầu <textarea id="vc-intro">${esc(data.intro)}</textarea></label>
+    <div id="vc-sections">${sections}</div>
+    <h3>Câu hỏi</h3>
+    <div id="vc-faqs">${faqs}</div>
+    <button type="button" class="btn btn--small btn--ghost" id="vc-add-faq">Thêm câu hỏi</button>
+    <p class="fine">Câu phí giao giữ nguyên: Phí giao 30.000đ cho đơn từ 199k. Đơn từ 300.000đ được miễn phí giao.</p>
+    <div class="lb__row">
+      <button type="button" class="btn btn--small" id="vc-preview">Xem thử</button>
+      <button type="button" class="btn btn--small" id="vc-save">Lưu</button>
+      <button type="button" class="btn btn--small btn--ghost" id="vc-reset">Khôi phục bản gốc</button>
+    </div>
+    <p class="fine" id="vc-note"></p>
+  </section>`;
+}
+
+function moveItem(list, index, delta) {
+  const next = index + delta;
+  if (next < 0 || next >= list.length) return list;
+  const copy = list.slice();
+  const [item] = copy.splice(index, 1);
+  copy.splice(next, 0, item);
+  return copy;
+}
+
+async function renderVoice(id) {
+  const box = root.querySelector('#lb-voice');
+  const page = state?.pages?.find((item) => item.id === id);
+  if (!box || !page) return;
+  const data = await api(`/api/admin/landings/${id}/voice`);
+  const current = data.saved || data.base;
+  const draw = (form) => {
+    box.innerHTML = voiceForm(form, data.saved ? 'Đang dùng chữ anh đã lưu.' : 'Đang là bản gốc.');
+    box.querySelector('#vc-save').addEventListener('click', () => storeVoice(id, false));
+    box.querySelector('#vc-preview').addEventListener('click', () => storeVoice(id, true));
+    box.querySelector('#vc-reset').addEventListener('click', async () => {
+      if (!window.confirm('Khôi phục bản gốc? Chữ anh đã lưu cho trang này sẽ bỏ.')) return;
+      try {
+        await api(`/api/admin/landings/${id}/voice`, { method: 'DELETE' });
+        renderVoice(id);
+      } catch (error) { fail(error); }
+    });
+    box.querySelector('#vc-add-faq').addEventListener('click', () => {
+      const form = voicePayload(box);
+      form.faqs.push({ q: '', a: '' });
+      draw(form);
+    });
+    box.querySelectorAll('[data-faq-drop]').forEach((button) => button.addEventListener('click', () => {
+      const form = voicePayload(box);
+      const index = [...box.querySelectorAll('[data-faq]')].indexOf(button.closest('[data-faq]'));
+      form.faqs.splice(index, 1);
+      draw(form);
+    }));
+    box.querySelectorAll('[data-faq-move]').forEach((button) => button.addEventListener('click', () => {
+      const form = voicePayload(box);
+      const index = [...box.querySelectorAll('[data-faq]')].indexOf(button.closest('[data-faq]'));
+      form.faqs = moveItem(form.faqs, index, Number(button.getAttribute('data-faq-move')));
+      draw(form);
+    }));
+    box.querySelectorAll('[data-sec-move]').forEach((button) => button.addEventListener('click', () => {
+      const form = voicePayload(box);
+      const index = [...box.querySelectorAll('[data-sec]')].indexOf(button.closest('[data-sec]'));
+      form.sections = moveItem(form.sections, index, Number(button.getAttribute('data-sec-move')));
+      draw(form);
+    }));
+    box.scrollIntoView({ block: 'start' });
+  };
+  draw(current);
+}
+
+async function storeVoice(id, preview) {
+  const box = root.querySelector('#lb-voice');
+  const page = state.pages.find((item) => item.id === id);
+  try {
+    await api(`/api/admin/landings/${id}/voice`, { method: 'POST', body: JSON.stringify(voicePayload(box)) });
+    const note = box.querySelector('#vc-note');
+    if (note) note.textContent = 'Đã lưu chữ mới.';
+    if (preview && page) window.open(`${page.path}?xem=v2`, '_blank', 'noopener');
   } catch (error) { fail(error); }
 }
 
