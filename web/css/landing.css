@@ -4,6 +4,11 @@
   margin: 0 0 12px; padding: 10px 14px; border-radius: 12px;
   background: #fff4e5; color: #7a4e12; font-size: 14px;
 }
+.land__trial {
+  margin: 0 16px 12px; width: fit-content; max-width: calc(100% - 32px);
+  padding: 6px 12px; border-radius: 999px; background: #1e3a2f; color: #f6efe4;
+  font-size: 13px; font-weight: 600;
+}
 .land__grid { display: grid; gap: 18px; }
 .land__media {
   background: #fff; border-radius: 22px; padding: 12px;
@@ -38,6 +43,11 @@
   padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, .72);
   font-size: 13px; font-weight: 600;
 }
+.land__crumb { margin: 0 0 8px; font-size: 13px; color: #6d5e52; }
+.land__crumb a { color: inherit; }
+.land__crumb span::before { content: "·"; margin: 0 6px; }
+.land__prose h2 { font-size: 22px; line-height: 1.25; margin: 22px 0 8px; }
+.land__prose h2:first-child { margin-top: 4px; }
 .land__prose p { margin: 0 0 10px; }
 .land__reviews { margin: 16px 0; }
 .land__reviews h2 { font-size: 20px; margin: 0 0 8px; }
@@ -64,6 +74,13 @@
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   margin: 0; padding: 8px 0; border-bottom: 1px solid #eadfce; font-weight: 600;
 }
+.lb__voices {
+  margin: 0; padding: 10px 12px 12px; border: 1px solid #eadfce; border-radius: 16px; background: #fff;
+  display: grid; gap: 2px;
+}
+.lb__voices legend { font-weight: 600; padding: 0 4px; }
+.lb__voices .fine { margin: 0 0 6px 28px; }
+.lb__voice { flex: 1 1 180px; min-width: 160px; }
 .lb__list { display: grid; }
 .lb__line {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;

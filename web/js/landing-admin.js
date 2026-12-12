@@ -61,8 +61,15 @@ function paint() {
       return `<button type="button" class="btn btn--small btn--ghost" data-copy="${esc(link.url)}"${dis}${title}>${esc(link.label || link.source)}</button>`;
     }).join('');
     const hint = live ? '' : '<span class="lb__hint">Bấm Đăng trước khi chép link</span>';
-    return `${copies}${hint}<button type="button" class="btn btn--small" data-pub="${esc(page.id)}" data-on="${live ? '1' : '0'}">${live ? 'Gỡ đăng' : 'Đăng'}</button><button type="button" class="btn btn--small" data-edit="${esc(page.id)}">Sửa</button><button type="button" class="btn btn--small btn--ghost" data-del="${esc(page.id)}" data-name="${esc(page.name)}">Xóa</button>`;
+    const voice = page.voice || '';
+    const pick = `<label class="lb__field lb__voice">Chữ trang này <select data-voice="${esc(page.id)}">
+      <option value="" ${voice === '' ? 'selected' : ''}>Theo cài đặt chung</option>
+      <option value="v1" ${voice === 'v1' ? 'selected' : ''}>Luôn chữ cũ</option>
+      <option value="v2" ${voice === 'v2' ? 'selected' : ''}>Luôn chữ mới</option>
+    </select></label>`;
+    return `${pick}<a class="btn btn--small" href="${esc(page.path)}?xem=v2" target="_blank" rel="noopener">Xem thử chữ mới</a>${copies}${hint}<button type="button" class="btn btn--small" data-pub="${esc(page.id)}" data-on="${live ? '1' : '0'}">${live ? 'Gỡ đăng' : 'Đăng'}</button><button type="button" class="btn btn--small btn--ghost" data-rewrite="${esc(page.id)}">Viết lại nội dung</button><button type="button" class="btn btn--small" data-edit="${esc(page.id)}">Sửa</button><button type="button" class="btn btn--small btn--ghost" data-del="${esc(page.id)}" data-name="${esc(page.name)}">Xóa</button>`;
   };
+  const voiceNow = state.copyVoice || 'off';
   const pages = state.pages.map((page) => `<tr>
     <td>${esc(page.sourcePath)}<br><small>${esc(page.createdAt.slice(0, 10))}</small></td>
     <td>${esc(page.name)}<br>${badge(page)}</td>
@@ -86,6 +93,15 @@ function paint() {
     <p class="fine">Trang bán một món cho quảng cáo. Giá và ảnh lấy từ danh mục đang bán. Khách chỉ thấy trang khi bật công tắc và bấm Đăng.</p>
     <p class="formerr" data-err></p>
     <label class="check lb__master"><span>Bật trang bán cho khách</span><input type="checkbox" id="lb-on" ${state.enabled ? 'checked' : ''}></label>
+    <fieldset class="lb__voices">
+      <legend>Chữ mới trang bán</legend>
+      <label class="check"><input type="radio" name="lb-voice" value="off" ${voiceNow === 'off' ? 'checked' : ''}> Tắt</label>
+      <p class="fine">Mọi người thấy chữ cũ.</p>
+      <label class="check"><input type="radio" name="lb-voice" value="trial" ${voiceNow === 'trial' ? 'checked' : ''}> Thử nghiệm</label>
+      <p class="fine">Chỉ bạn thấy chữ mới. Khách vẫn thấy chữ cũ.</p>
+      <label class="check"><input type="radio" name="lb-voice" value="public" ${voiceNow === 'public' ? 'checked' : ''}> Công khai</label>
+      <p class="fine">Mọi người thấy chữ mới.</p>
+    </fieldset>
     <h3>Sản phẩm chủ lực</h3>
     <div class="lb__list">${rows}</div>
     <div class="lb__row">
@@ -117,6 +133,20 @@ function paint() {
       paint();
     } catch (error) { fail(error); }
   });
+  root.querySelectorAll('input[name="lb-voice"]').forEach((input) => input.addEventListener('change', async () => {
+    if (!input.checked) return;
+    try {
+      state = await api('/api/admin/landings/voice', { method: 'POST', body: JSON.stringify({ voice: input.value }) });
+      paint();
+    } catch (error) { fail(error); }
+  }));
+  root.querySelectorAll('[data-voice]').forEach((select) => select.addEventListener('change', async () => {
+    try {
+      await api(`/api/admin/landings/${select.getAttribute('data-voice')}`, { method: 'POST', body: JSON.stringify({ voice: select.value }) });
+      state = await api('/api/admin/landings');
+      paint();
+    } catch (error) { fail(error); }
+  }));
   root.querySelector('#lb-add-btn').addEventListener('click', () => saveFlags([...state.flagships, { productId: root.querySelector('#lb-add').value, on: true }]));
   root.querySelectorAll('[data-drop]').forEach((button) => button.addEventListener('click', () => {
     saveFlags(state.flagships.filter((item) => item.productId !== button.getAttribute('data-drop')));
@@ -155,6 +185,7 @@ function paint() {
     }
   });
   root.querySelectorAll('[data-edit]').forEach((button) => button.addEventListener('click', () => edit(button.getAttribute('data-edit'))));
+  root.querySelectorAll('[data-rewrite]').forEach((button) => button.addEventListener('click', () => rewriteCopy(button.getAttribute('data-rewrite'))));
   root.querySelectorAll('[data-pub]').forEach((button) => button.addEventListener('click', () => {
     setPublished(button.getAttribute('data-pub'), button.getAttribute('data-on') !== '1');
   }));
@@ -289,6 +320,15 @@ function showQr(id, name) {
   const src = `/api/admin/landings/${encodeURIComponent(id)}/qr.png`;
   dlg.innerHTML = `<form method="dialog"><h3>${esc(name)}</h3><img alt="Mã QR ${esc(name)}" src="${src}"><div class="lb__row"><a class="btn btn--small" href="${src}" download>Tải PNG</a><button class="btn btn--small btn--ghost" value="ok">Đóng</button></div></form>`;
   dlg.showModal();
+}
+
+async function rewriteCopy(id) {
+  try {
+    await api(`/api/admin/landings/${id}/copy`, { method: 'POST', body: '{}' });
+    state = await api('/api/admin/landings');
+    if (draft?.id === id) draft = state.pages.find((item) => item.id === id) || null;
+    paint();
+  } catch (error) { fail(error); }
 }
 
 async function setPublished(id, published) {

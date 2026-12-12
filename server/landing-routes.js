@@ -15,6 +15,7 @@ import {
   renderLanding,
   rewriteLanding,
   saveFlagships,
+  setCopyVoice,
   setLandingEnabled,
   updateLanding,
 } from './landing.js';
@@ -36,7 +37,9 @@ export function mountLanding(app, { html, isAdmin, requireAdmin, wrap }) {
   }));
 
   app.get('/m/:slug', (req, res) => {
-    const rendered = renderLanding(req.params.slug, { owner: isAdmin(req) });
+    const owner = isAdmin(req);
+    const preview = owner && String(req.query.xem || '') === 'v2';
+    const rendered = renderLanding(req.params.slug, { owner, preview });
     if (!rendered) {
       html(res, 404, errorPage('Không thấy trang này.'));
       return;
@@ -52,6 +55,11 @@ export function mountLanding(app, { html, isAdmin, requireAdmin, wrap }) {
   app.post('/api/admin/landings/enabled', requireAdmin, wrap((req, res) => {
     ensureFlagships();
     setLandingEnabled(req.body?.enabled === true);
+    res.json(landingAdminView());
+  }));
+
+  app.post('/api/admin/landings/voice', requireAdmin, wrap((req, res) => {
+    setCopyVoice(String(req.body?.voice || ''));
     res.json(landingAdminView());
   }));
 

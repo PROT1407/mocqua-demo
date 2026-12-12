@@ -6,9 +6,8 @@ import { dealBySku } from './deals.js';
 import { readLandingRow, writeLandingRow } from './landing-store.js';
 import { persistEdits } from './durable.js';
 import { esc, problem, vnd } from './format.js';
-import { getSettings } from './db.js';
-import { headTags, productFaqs, absoluteUrl } from './seo.js';
-import { writeLandingCopy } from './landing-copy.js';
+import { headTags, absoluteUrl, jsonLdTag } from './seo.js';
+import { fallbackCopy, landingFaqs, landingMeta, landingSections, writeLandingCopy } from './landing-copy.js';
 
 export const LANDING_PREFIX = '/m';
 
@@ -78,6 +77,7 @@ export function slugify(text) {
 function emptyBundle() {
   return {
     enabled: false,
+    copyVoice: 'off',
     flagships: FLAGSHIP_IDS.map((productId) => ({ productId, on: true })),
     pages: [],
   };
@@ -102,7 +102,8 @@ function normalizeBundle(raw) {
       on: row?.on !== false,
     })).filter((row) => row.productId)
     : base.flagships;
-  return { enabled: raw.enabled === true, flagships, pages };
+  const copyVoice = ['off', 'trial', 'public'].includes(raw.copyVoice) ? raw.copyVoice : 'off';
+  return { enabled: raw.enabled === true, copyVoice, flagships, pages };
 }
 
 function normalizePage(raw) {
@@ -121,11 +122,13 @@ function normalizePage(raw) {
     name: clip(raw.name, 140),
     priceOverride,
     image: safeImage(raw.image),
-    description: clip(raw.description, 2000, { lines: true }),
+    description: clip(raw.description, 8000, { lines: true }),
     slug,
     status: raw.status === 'published' ? 'published' : 'draft',
     createdAt: clip(raw.createdAt, 40) || new Date().toISOString(),
     updatedAt: clip(raw.updatedAt, 40) || clip(raw.createdAt, 40) || new Date().toISOString(),
+    copyKind: raw.copyKind === 'custom' ? 'custom' : raw.copyKind === 'template' ? 'template' : '',
+    voice: raw.voice === 'v1' || raw.voice === 'v2' ? raw.voice : '',
     views: Math.max(0, Math.floor(Number(raw.views) || 0)),
     orders: Math.max(0, Math.floor(Number(raw.orders) || 0)),
     revenue: Math.max(0, Math.floor(Number(raw.revenue) || 0)),
@@ -266,6 +269,9 @@ function factsOf(product, variant) {
     pack: specLine('quy cách|khối lượng|bao bì') || variant?.w || '',
     short: product.short || '',
     claims: blob,
+    cat: product.cat || '',
+    process: textOf('cach'),
+    expiry: specLine('hsd|hạn dùng|ngày sản xuất'),
   };
 }
 
@@ -313,6 +319,7 @@ export function landingAdminView() {
   const known = new Set(shop.products.map((item) => item.id));
   return {
     enabled: bundle.enabled,
+    copyVoice: bundle.copyVoice || 'off',
     flagships: bundle.flagships.filter((row) => known.has(row.productId) && !/ri6/i.test(row.productId)).map((row) => {
       const product = productById(row.productId);
       return {
@@ -353,6 +360,13 @@ export function ensureFlagships() {
   return saveBundle(emptyBundle(), { persist: false });
 }
 
+export function setCopyVoice(voice) {
+  if (!['off', 'trial', 'public'].includes(voice)) throw problem(400, 'Chọn Tắt, Thử nghiệm hoặc Công khai.');
+  const bundle = readBundle();
+  bundle.copyVoice = voice;
+  return saveBundle(bundle);
+}
+
 export function setLandingEnabled(enabled) {
   const bundle = readBundle();
   bundle.enabled = enabled === true;
@@ -376,14 +390,13 @@ export function saveFlagships(rows) {
   return saveBundle(bundle);
 }
 
-export async function createLanding({ productId, sku, tone }, options = {}) {
+export async function createLanding({ productId, sku, tone }) {
   if (!TONES.has(tone)) throw problem(400, 'Chọn giọng Tết, ăn vặt hoặc quà biếu.');
   const product = productById(productId);
   const offer = product ? offerOf(product, sku, dealBySku(catalog())) : null;
   if (!offer) throw problem(400, 'Chưa thấy món này trong danh mục đang bán.');
   const variant = variantOf(product, offer.sku);
   const facts = factsOf(product, variant);
-  const copy = await writeLandingCopy(facts, tone, options);
   const bundle = readBundle();
   const page = normalizePage({
     id: `lp_${crypto.randomBytes(4).toString('hex')}`,
@@ -394,7 +407,7 @@ export async function createLanding({ productId, sku, tone }, options = {}) {
     name: offer.name,
     priceOverride: null,
     image: offer.images[0] || '',
-    description: copy.text,
+    description: fallbackCopy(facts),
     slug: uniqueSlug(offer.name, tone, bundle.pages),
     status: 'draft',
     createdAt: new Date().toISOString(),
@@ -403,7 +416,7 @@ export async function createLanding({ productId, sku, tone }, options = {}) {
   });
   bundle.pages.unshift(page);
   saveBundle(bundle);
-  return { page: pageAdmin(page), copySource: copy.source };
+  return { page: pageAdmin(page), copySource: 'catalog' };
 }
 
 export function updateLanding(id, patch) {
@@ -412,9 +425,10 @@ export function updateLanding(id, patch) {
   if (!page) throw problem(404, 'Không thấy trang này.');
   if (patch.name != null) page.name = clip(patch.name, 140);
   if (patch.description != null) {
-    const description = clip(patch.description, 2000, { lines: true });
+    const description = clip(patch.description, 8000, { lines: true });
     if (/thần thánh|số 1|\bri\s*6\b/i.test(description)) throw problem(400, 'Mô tả còn từ không dùng.');
     page.description = description;
+    page.copyKind = 'custom';
   }
   if (patch.slug != null) {
     const slug = slugify(patch.slug);
@@ -430,6 +444,7 @@ export function updateLanding(id, patch) {
   }
   if (patch.image != null) page.image = safeImage(patch.image);
   if (patch.tone && TONES.has(patch.tone)) page.tone = patch.tone;
+  if (patch.voice === '' || patch.voice === 'v1' || patch.voice === 'v2') page.voice = patch.voice;
   if (Array.isArray(patch.reviews)) page.reviews = patch.reviews.map(cleanReview).filter(Boolean).slice(0, 12);
   page.updatedAt = new Date().toISOString();
   saveBundle(bundle);
@@ -445,6 +460,7 @@ export async function rewriteLanding(id, options = {}) {
   if (!product || !variant) throw problem(400, 'Món này không còn trong danh mục.');
   const copy = await writeLandingCopy(factsOf(product, variant), page.tone, options);
   page.description = copy.text;
+  page.copyKind = copy.source === 'ai' ? 'custom' : 'template';
   page.updatedAt = new Date().toISOString();
   saveBundle(bundle);
   return { page: pageAdmin(page), copySource: copy.source };
@@ -501,7 +517,7 @@ function visiblePage(slug, owner) {
   return { page, live, enabled: bundle.enabled };
 }
 
-export function renderLanding(slug, { owner = false } = {}) {
+export function renderLanding(slug, { owner = false, preview = false } = {}) {
   const hit = visiblePage(slugify(slug), owner);
   if (!hit) return null;
   const product = productById(hit.page.productId);
@@ -518,27 +534,53 @@ export function renderLanding(slug, { owner = false } = {}) {
       saveBundle(bundle, { persist });
     }
   }
-  return { html: landingHtml(hit.page, product, offer, { owner, live: hit.live, enabled: hit.enabled }), live: hit.live };
+  const voice = readBundle().copyVoice || 'off';
+  return { html: landingHtml(hit.page, product, offer, { owner, preview, live: hit.live, enabled: hit.enabled, voice }), live: hit.live };
 }
 
-function landingHtml(page, product, offer, { owner, live, enabled }) {
+function seesV2(page, { owner, preview, voice }) {
+  if (owner && preview) return true;
+  if (page.voice === 'v1') return false;
+  if (page.voice === 'v2') return true;
+  if (voice === 'public') return true;
+  if (voice === 'trial') return !!owner;
+  return false;
+}
+
+function publicSeesV2(page, voice) {
+  if (page.voice === 'v1') return false;
+  if (page.voice === 'v2') return true;
+  return voice === 'public';
+}
+
+function landingHtml(page, product, offer, { owner, preview, live, enabled, voice }) {
   const shown = page.priceOverride || offer.price;
   const strike = strikeOf(offer, shown);
-  const facts = factsOf(product, variantOf(product, offer.sku));
+  const facts = { ...factsOf(product, variantOf(product, offer.sku)), form: page.form };
   const ticks = ticksFor(facts);
   const image = chosenImage(page, offer);
   const thumbs = offer.images.map((src) => `<button type="button" class="land__thumb" data-src="${esc(src)}"><img src="${esc(src)}" alt=""></button>`).join('');
   const upsell = upsellOf(product);
-  const ship = productFaqs(product, getSettings()).find((item) => item.q.includes('Phí giao'));
+  const faqs = landingFaqs();
+  const v2 = seesV2(page, { owner, preview, voice });
+  const story = v2
+    ? sectionsHtml(landingSections(facts, page.tone), faqs)
+    : `${prose(page.description)}${String(page.description || '').includes(faqs[0].a) ? '' : sectionsHtml([], faqs)}`;
   const reviews = page.reviews.length ? `<section class="land__reviews"><h2>Khách đã mua</h2><ul>${page.reviews.map((review) => `<li>${review.photo ? `<img src="${esc(review.photo)}" alt="">` : ''}<b>${esc(review.name)}</b><p>${esc(review.text)}</p></li>`).join('')}</ul></section>` : '';
   const banner = !live
     ? `<p class="land__banner">${enabled ? 'Chưa đăng. Chỉ bạn thấy trang này.' : 'Công tắc trang bán đang tắt. Khách chưa mở được.'}</p>`
+    : '';
+  const trialBadge = v2 && !publicSeesV2(page, voice)
+    ? `<p class="land__trial">Bản xem thử — khách chưa thấy</p>`
     : '';
   const priceNote = page.priceOverride && page.priceOverride !== offer.price
     ? `<p class="land__note">Giỏ tính theo danh mục đang bán: ${esc(vnd(offer.price))}.</p>`
     : '';
   const zalo = `https://zalo.me/${shopContact.phones[0]?.tel || ''}`;
-  const description = clip(page.description, 180).replace(/\s+/g, ' ');
+  const publicV2 = publicSeesV2(page, voice);
+  const description = publicV2
+    ? landingMeta(facts, page.tone)
+    : clip(page.description, 155).replace(/\s+/g, ' ');
   const path = `${LANDING_PREFIX}/${page.slug}`;
   const sharePath = `${path}/share.jpg?v=${shareStamp(page)}`;
   const shareAbs = absoluteUrl(sharePath);
@@ -560,12 +602,14 @@ function landingHtml(page, product, offer, { owner, live, enabled }) {
   ].join('\n');
   const body = `<main id="main" class="land land--${esc(page.tone)}" data-land="${esc(page.slug)}">
     ${banner}
+    ${trialBadge}
     <div class="wrap land__grid">
       <div class="land__media">
         <img id="land-photo" src="${esc(image)}" alt="${esc(page.name)}">
         ${thumbs ? `<div class="land__thumbs">${thumbs}</div>` : ''}
       </div>
       <div class="land__copy">
+        <nav class="land__crumb" aria-label="Đường dẫn"><a href="/">Mộc Quả</a> <span>${esc(page.name)}</span></nav>
         <p class="land__kicker">${esc(formLabel(page.form))}</p>
         <h1>${esc(page.name)}</h1>
         <p class="land__price"><b>${esc(vnd(shown))}</b>${strike ? `<s>${esc(vnd(strike))}</s>` : ''}<small>${esc(offer.weight)}</small></p>
@@ -575,10 +619,9 @@ function landingHtml(page, product, offer, { owner, live, enabled }) {
           <button class="btn btn--ghost" type="button" id="land-add" data-sku="${esc(offer.sku)}"${offer.oos ? ' disabled' : ''}>${offer.oos ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
         </div>
         <ul class="land__ticks">${ticks.map((tick) => `<li>${esc(tick)}</li>`).join('')}</ul>
-        <div class="land__prose">${prose(page.description)}</div>
+        <div class="land__prose">${story}</div>
         ${reviews}
         ${upsell ? `<p class="land__upsell"><a href="${esc(upsell.href)}">${esc(upsell.line)}</a></p>` : ''}
-        ${ship ? `<details class="land__faq"><summary>${esc(ship.q)}</summary><p>${esc(ship.a)}</p></details>` : ''}
       </div>
     </div>
   </main>`;
@@ -598,6 +641,7 @@ ${shareMeta}
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/css/shop.css">
 <link rel="stylesheet" href="/static/css/landing.css">
+${jsonLdTag([productLd(page, offer, image, path), faqLd(faqs), crumbLd(page, path)])}
 </head>
 <body class="page-landing">
 <a class="skip" href="#main">Tới nội dung</a>
@@ -616,6 +660,51 @@ ${body}
 <script type="module" src="/static/js/landing.js"></script>
 </body>
 </html>`;
+}
+
+function sectionsHtml(sections, faqs) {
+  const blocks = sections.map((section) => `<section><h2>${esc(section.h)}</h2>${section.p.map((line) => `<p>${esc(line)}</p>`).join('')}</section>`).join('');
+  const questions = faqs?.length
+    ? `<section><h2>Câu hỏi thường gặp</h2>${faqs.map((item) => `<details class="land__faq"><summary>${esc(item.q)}</summary><p>${esc(item.a)}</p></details>`).join('')}</section>`
+    : '';
+  return blocks + questions;
+}
+
+function productLd(page, offer, image, path) {
+  return {
+    '@type': 'Product',
+    name: page.name,
+    image: absoluteUrl(image || ''),
+    brand: { '@type': 'Brand', name: 'Mộc Quả' },
+    offers: {
+      '@type': 'Offer',
+      priceCurrency: 'VND',
+      price: offer.price,
+      availability: offer.oos ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+      url: absoluteUrl(path),
+    },
+  };
+}
+
+function faqLd(faqs) {
+  return {
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  };
+}
+
+function crumbLd(page, path) {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Mộc Quả', item: absoluteUrl('/') },
+      { '@type': 'ListItem', position: 2, name: page.name, item: absoluteUrl(path) },
+    ],
+  };
 }
 
 function prose(text) {
