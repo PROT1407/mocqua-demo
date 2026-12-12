@@ -88,6 +88,17 @@ test('trang bán: tắt mặc định, tạo Yummy, đăng, giỏ và đơn', as
       headers,
       body: JSON.stringify({ enabled: true }),
     });
+    const robotsOff = await (await fetch(base + '/robots.txt')).text();
+    assert.match(robotsOff, /User-agent: facebookexternalhit/);
+    assert.match(robotsOff, /Allow: \/m\//);
+    assert.match(robotsOff, /User-agent: \*\nDisallow: \//);
+    const bot = { headers: { 'user-agent': 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)' } };
+    const botPage = await fetch(base + created.page.path, bot);
+    assert.equal(botPage.status, 200);
+    assert.equal(botPage.headers.get('location'), null);
+    const botImg = await fetch(base + created.page.path + '/share.jpg', bot);
+    assert.equal(botImg.status, 200);
+    assert.match(botImg.headers.get('content-type') || '', /image\/jpeg/);
     process.env.SEO_INDEXING = 'on';
     const live = await (await fetch(base + created.page.path)).text();
     assert.match(live, /index, follow/);
