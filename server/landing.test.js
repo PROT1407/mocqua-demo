@@ -384,12 +384,10 @@ test('mỗi món chủ lực một bài chữ, và chủ shop sửa được ch�
   const { voiceDocument, SHIP_ANSWER } = await import('./landing-copy.js');
   const { essayIds } = await import('./landing-essays.js');
   const { FLAGSHIP_IDS } = await import('./landing.js');
-  const extra = ['vz-ym-mt', 'xoai-chin-cay', 'xoai-say-thang-hoa'];
   for (const id of FLAGSHIP_IDS) assert.ok(essayIds().includes(id), id);
-  for (const id of extra) assert.ok(essayIds().includes(id), id);
   const seen = new Set();
   const zip = /zip|kéo khóa|kéo kín|kẹp kín|gấp kín|đóng lại/i;
-  for (const id of [...FLAGSHIP_IDS, ...extra]) {
+  for (const id of essayIds()) {
     for (const tone of ['anvat', 'tet', 'qua']) {
       const doc = voiceDocument({ id, weight: '100g', brand: 'GoodGood', form: 'tui' }, tone);
       const text = [doc.intro, ...doc.sections.map((section) => `${section.h} ${section.body}`), ...doc.faqs.map((item) => `${item.q} ${item.a}`)].join(' ');

@@ -320,6 +320,374 @@ const ESSAYS = {
       ],
     );
   },
+  'sau-rieng-say-goodgood'(facts, tone) {
+    const w = weight(facts, '100g');
+    return doc(
+      'Sầu riêng sấy giòn GoodGood, túi 100g béo thơm, ít mùi hơn trái tươi. Mộc Quả gửi nguyên túi.',
+      'Múi sầu riêng chín, sấy khô cho giòn. Không phải sấy thăng hoa. Túi GoodGood của Viza Food, tiện mang theo.',
+      [
+        'Múi vàng, khô, giòn, béo thơm. Mùi còn, nhưng danh mục ghi ít nồng hơn sầu riêng tươi. Ăn thơm mà không phải bổ trái giữa phòng. Mộc Quả không gọi đây là thăng hoa: cách làm trong danh mục là sấy cho giòn. Một miếng là biết béo. Không có chữ chua.',
+        `Túi trên trang này là ${w}. Sầu riêng chín tách múi rồi sấy, giữ màu vàng của cơm sầu. Dòng GoodGood, Viza Food, bán nguyên túi. Danh mục không ghi vườn, không ghi mùa. Shop không bịa vùng trồng. Túi kín lúc gửi, dễ bỏ vali hay làm quà nhỏ.`,
+        'Danh mục không chép dòng thành phần và không có chứng nhận cho túi giòn GoodGood này. Đừng lấy “100% sầu riêng tươi” của Cheers+ hay dấu Halal của túi khác để dán vào. Anh/chị đọc bao bì khi nhận. Shop không tẩm thêm tại cửa hàng.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Túi GoodGood hàn kín, mở ra không đậy lại được. Ăn ngay, muộn nhất trong ba ngày, kẻo múi hết giòn. Túi chưa mở để nơi khô mát, tránh nắng. Túi 100g vừa một lần đi đường hoặc chia hai người.',
+        `Hợp bỏ túi khi đi chơi, hơn là để cả tuần. ${toneLine(tone, {
+          tet: 'Tết, một túi GoodGood giòn cạnh trà, khách ăn vài múi rồi thôi, không nặng mâm.',
+          anvat: 'Giờ nghỉ, một nhúm béo thơm. Không cần thìa, không cần bổ vỏ.',
+          qua: 'Túi nhỏ, nhãn rõ, đưa tay là quà. Người nhận ăn được trên xe.',
+        })}`,
+        'Hợp người muốn sầu riêng giòn, ít mùi hơn trái tươi, và chưa cần túi thăng hoa. Túi 100g GoodGood là cỡ bỏ túi, không phải phần ăn cả tuần. Nên nếm túi này trước khi lấy dòng thăng hoa. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: 'Sấy giòn hay sấy thăng hoa?', a: 'Túi GoodGood này là sấy giòn. Sầu riêng thăng hoa Yummy, Cheers+ và Fresh & Healthy là món khác.' },
+        { q: 'Có ghi thành phần trên trang không?', a: 'Không. Danh mục không chép thành phần túi này. Xem trên bao bì.' },
+      ],
+    );
+  },
+  'sau-rieng-say-kita'(facts, tone) {
+    const w = weight(facts, '100g');
+    return doc(
+      'Sầu riêng sấy giòn KITA, túi 100g béo thơm, để ăn thử hoặc chia nhau. Mộc Quả gửi nguyên bao bì.',
+      'Dòng KITA của Viza Food. Sầu riêng chín tách múi, sấy giòn, vị béo ngọt tự nhiên. Không phải túi thăng hoa.',
+      [
+        'Béo, thơm, giòn. Danh mục không tả mùi nhẹ hơn trái tươi cho riêng KITA, nên Mộc Quả không chép câu đó từ túi GoodGood sang. Chỉ nói điều có trong trang KITA: sấy giòn, béo ngọt tự nhiên. Ăn một múi là biết có hợp không. Không có vị chua trong mô tả.',
+        `Túi này là ${w}, nguyên bao bì gốc, nhãn KITA. Danh mục gọi mức giá là dễ chịu để ăn thử hay chia nhau. Shop không ghi số tiền trong bài, giá lấy ở giỏ. Không có tên vườn. Không có bài so sánh KITA với GoodGood ngoài việc là hai dòng khác nhau, cùng nhà Viza Food.`,
+        'Không thấy dòng thành phần, không thấy dấu Halal hay 100% Natural trên mô tả KITA. Mộc Quả không mượn nhãn túi khác. Khi nhận, đọc mặt túi. Shop không rang lại, không thêm đường tại quầy.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Túi KITA hàn kín. Mở ra ăn ngay, muộn nhất trong ba ngày. Túi chưa mở để khô mát, tránh nắng. Vì danh mục gợi ý chia nhau, túi 100g hợp bóc một lần cho vài người, khỏi để phần mở.',
+        `Ăn thử là đúng ý túi này. ${toneLine(tone, {
+          tet: 'Tết muốn có sầu riêng mà chưa chắc khách mê, một túi KITA để thử là đủ, không cần túi lớn.',
+          anvat: 'Chia đồng nghiệp một nhúm. Ai gật thì lần sau lấy túi khác.',
+          qua: 'Quà nhỏ, không màu mè. Nhãn KITA, bao bì gốc, người nhận tự bóc.',
+        })}`,
+        'Hợp người lần đầu ăn sầu riêng sấy, hoặc muốn chia một túi nhỏ. KITA không có bài so sánh vị với GoodGood trong danh mục, nên shop không xếp hạng hai túi. Chưa cần Yummy thăng hoa hay Cheers+. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: 'KITA có phải sấy thăng hoa không?', a: 'Không. Danh mục ghi sấy giòn. Thăng hoa là các túi Yummy, Cheers+ và Fresh & Healthy.' },
+        { q: 'Giá có ghi trong bài không?', a: 'Không. Bài không chốt số tiền. Giá đang bán nằm ở giỏ và danh mục.' },
+      ],
+    );
+  },
+  'sau-rieng-say-viza-food'(facts, tone) {
+    const w = weight(facts, '100g');
+    return doc(
+      'Sầu riêng sấy giòn nhãn Viza Food, 100g. Bao bì cam vàng đã hết, shop đang giao túi GoodGood đỏ cùng loại.',
+      'Món này là sầu riêng chín tách múi, sấy giòn, béo thơm. Nhãn cũ in Durian Dried. Lô bao bì đó đã hết.',
+      [
+        'Vị trong danh mục: béo, thơm, màu vàng cơm sầu, giòn, không nồng như trái tươi. Mộc Quả không thêm mùi “nhẹ hơn” nếu câu đó không nằm ở trang này. Trang này nói ăn thơm, béo ngọt. Cách sấy là giòn, không phải thăng hoa. Nếm một múi là đủ hiểu.',
+        `Khối lượng ${w}. Túi cũ màu cam vàng, in “Sầu riêng sấy – Durian Dried · 100% Natural”, ảnh chụp trên kệ. Danh mục ghi mẫu bao bì đó đã hết. Hiện giao túi GoodGood đỏ cùng loại, cùng 100g. Shop không hẹn trả lại túi cam vàng. Giá cùng tầm túi GoodGood 100g, số tiền xem ở giỏ, không chép vào bài. Không có vườn trồng trong mô tả.`,
+        'Dòng 100% Natural là chữ in trên túi Viza Food cũ, theo danh mục. Túi GoodGood đỏ đang giao là “cùng loại”, nhưng trang này không chép giúp bảng thành phần của túi đỏ. Anh/chị xem bao bì nhận được. Shop không sang chiết.',
+        'Hạn dùng in trên bao bì túi đang gửi, Mộc Quả luôn gửi lô mới. Không có số tháng. Dù túi đỏ hay túi cũ, đều là túi Viza Food hàn kín. Mở ra ăn ngay, muộn nhất trong ba ngày. Túi chưa mở để khô mát, tránh nắng. 100g vừa một lần mang đi.',
+        `Khi đặt, hãy biết mình sẽ nhận túi GoodGood đỏ, không phải ảnh cam vàng nếu lô cũ đã hết. ${toneLine(tone, {
+          tet: 'Tết cần đúng màu túi cam vàng thì hỏi shop trước. Không còn thì đừng hẹn khách theo ảnh cũ.',
+          anvat: 'Ăn vặt thì túi đỏ cùng loại vẫn là sầu riêng sấy giòn 100g. Ảnh chỉ để nhận ra món.',
+          qua: 'Biếu thì nói rõ bao bì đang giao là GoodGood đỏ, tránh người nhận chờ túi cam.',
+        })}`,
+        'Hợp người muốn sầu riêng sấy giòn 100g nhãn Viza, và chấp nhận túi GoodGood đỏ đang bán. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: 'Còn túi cam vàng không?', a: 'Danh mục ghi mẫu đó đã hết. Shop đang giao túi GoodGood đỏ cùng loại, cùng 100g.' },
+        { q: '100% Natural áp vào túi đỏ không?', a: 'Chữ đó in trên túi Viza Food cũ. Túi đỏ nhận được, anh/chị đọc nhãn trên chính túi đó.' },
+      ],
+    );
+  },
+  'sau-rieng-say-thang-hoa-fh'(facts, tone) {
+    const w = weight(facts, '80g');
+    return doc(
+      'Sầu riêng sấy thăng hoa Fresh & Healthy, túi 80g giòn xốp béo ngọt. Nhãn ghi 100% Natural. Mộc Quả gửi nguyên túi.',
+      'Túi trắng xanh lá, chữ Freeze-Dried Durian. Múi khô, không dính tay, giòn xốp rồi tan vị béo. Cỡ nhỏ để thử.',
+      [
+        'Giòn xốp, béo, ngọt tự nhiên của sầu riêng chín. Danh mục nói ăn vài miếng là đã đậm, hợp trà không đường. Mùi còn nhưng nhẹ hơn trái tươi. Cầm không dính tay. Mộc Quả không biến thành “không mùi”. Vẫn là sầu riêng. Đây là sấy thăng hoa, khác túi giòn GoodGood và KITA.',
+        `Túi này là ${w}. Tên in: Sầu Riêng Sấy Thăng Hoa · Freeze-Dried Durian. Nhãn Fresh & Healthy, Viza Food. Dấu đã chép: 100% Natural, Natural Guaranteed 100%, No Cholesterol, Fresh Fruit. Có lỗ treo. Danh mục không ghi nhà máy. Không bịa địa chỉ. Túi nhỏ, hợp thử trước túi 105g.`,
+        'Thành phần chi tiết không được liệt kê ngoài các dấu trên nhãn. Không có dòng “100% sầu riêng tươi” như Cheers+. Mộc Quả không điền thêm. Không có calo. Đọc túi khi nhận. Shop bán nguyên túi, không sang chiết.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Ô ngày ghi xem trên bao bì. Túi hàn kín, không đậy lại được. Sấy thăng hoa hút ẩm rất nhanh: mở ra ăn ngay, muộn nhất trong ba ngày. Túi chưa mở để khô mát, tránh nắng. 80g vừa một người vài lần, hoặc một lần chia nhẹ.',
+        `Danh mục gợi ý mang đi đường. ${toneLine(tone, {
+          tet: 'Tết, túi nhỏ này để khách lạ sầu riêng nếm vài múi, không cần mở túi lớn.',
+          anvat: 'Bỏ balo. Trà không đường và vài múi là đủ một buổi.',
+          qua: 'Túi trắng xanh, nhãn rõ, là quà thử vị. Người nhận ăn hết cũng không ngợp.',
+        })}`,
+        'Hợp người ngại mùi trái tươi, muốn thử thăng hoa cỡ 80g trước combo với xoài và măng cụt. Túi trắng xanh có lỗ treo, danh mục không ghi thêm phụ kiện. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: 'Nhãn ghi những dấu nào?', a: '100% Natural, Natural Guaranteed 100%, No Cholesterol, Fresh Fruit. Shop không thêm dấu khác.' },
+        { q: 'Khác Cheers+ chỗ nào?', a: 'Túi này 80g, Fresh & Healthy. Cheers+ là túi khác, thành phần nhãn ghi 100% sầu riêng tươi và có ba gói nhỏ. Trang này không có câu đó.' },
+      ],
+    );
+  },
+  'xoai-say-deo-goodgood'(facts, tone) {
+    const w = weight(facts, 'túi');
+    return doc(
+      'Xoài sấy dẻo GoodGood, túi trắng đáy vàng, lát dẻo chua ngọt. Mộc Quả gửi nguyên túi.',
+      'Xoài chín thái lát, sấy dẻo, giữ màu vàng tự nhiên. Dòng GoodGood của Viza Food, túi trắng đáy vàng, có 100g và 200g. Không phải túi Fresh & Healthy và không phải Cheers+ chín cây.',
+      [
+        'Lát dẻo, chua ngọt. Danh mục không tả thêm “ngọt đậm” hay “chua nhẹ cuối lát” như Cheers+. Mộc Quả giữ đúng hai chữ chua ngọt. Không giòn xốp. Ăn từng lát thì rõ hơn nhai một nắm. Không có muối ớt trên túi này.',
+        `Túi đang bán là ${w}. Dòng GoodGood có túi trắng đáy vàng 100g và 200g. Shop không nói túi vàng GoodGood cùng giá mọi màu như bên Fresh & Healthy, vì câu đó không nằm ở trang GoodGood. Không ghi vườn. Bán nguyên túi, không trộn lát túi khác.`,
+        'Không có tỷ lệ xoài và đường. 95% xoài và 5% đường là nhãn Cheers+. Túi GoodGood này danh mục không ghi tỷ lệ, không ghi calo, không ghi chứng nhận. Anh/chị đọc bao bì. Shop không thêm đường khi đóng hàng.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Túi GoodGood hàn kín. Mở ra ăn ngay, muộn nhất trong ba ngày, lát để lâu sẽ dai. Túi chưa mở để khô mát, tránh nắng. 100g vừa một lần; 200g thì chia nhà.',
+        `Xoài dẻo thuần, dễ ăn với trà. ${toneLine(tone, {
+          tet: 'Tết, túi trắng đáy vàng để đĩa, khách lấy lát, không cần trái tươi.',
+          anvat: 'Ngăn bàn, một lát giữa giờ. Chua ngọt, không cay.',
+          qua: 'Túi gọn, nhãn GoodGood. Biếu một túi nhỏ là đủ, không cần hộp.',
+        })}`,
+        'Hợp người muốn xoài dẻo GoodGood, chưa cần muối ớt và chưa cần vị chín cây của Cheers+. Túi trắng đáy vàng là điều danh mục mô tả, không có mẫu màu thứ hai trên trang này. Nên chọn đúng khối lượng mình ăn một lần. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: 'Có phải xoài 95% không?', a: 'Không. Tỷ lệ đó là Cheers+. GoodGood trang này không ghi tỷ lệ xoài và đường.' },
+        { q: 'Có túi 300g GoodGood không?', a: 'Trang này chỉ ghi 100g và 200g, túi trắng đáy vàng. Cỡ khác thuộc món khác.' },
+      ],
+    );
+  },
+  'xoai-say-deo-muoi-ot-goodgood'(facts, tone) {
+    const w = weight(facts, 'túi');
+    return doc(
+      'Xoài sấy dẻo muối ớt GoodGood, lát dẻo áo mặn cay. Mộc Quả gửi nguyên túi.',
+      'Xoài chín sấy dẻo rồi mới gặp muối ớt. Dòng GoodGood của Viza Food. Có túi 200g, 300g và túi vuông nhỏ 80g. Trang này không gồm mã 100g đứng riêng.',
+      [
+        'Dẻo, không xốp. Ngọt xoài với mặn cay của muối ớt. Danh mục không đo độ cay. Mộc Quả không hứa “cay nhiều” hay “cay ít”. Lớp áo là phần khiến dễ ăn thêm. Nếm một lát trước khi lấy túi 300g. Không lẫn với xoài GoodGood nguyên vị.',
+        `Túi trên trang này là ${w}. Ba cỡ trong cùng món: 80g túi vuông, 200g và 300g. Nhãn GoodGood, Viza Food. Không có tên vườn. Không có công thức muối và ớt. Shop không áo thêm gia vị khi giao. Bán nguyên túi.`,
+        'Thành phần không được chép trên trang. Không có 95% xoài. Không có calo. Chứng nhận không thấy trong mô tả món này. Đọc bao bì lúc nhận. Đừng dùng bảng của túi me hay túi cóc để suy ra túi xoài.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Túi hàn kín. Muối dễ hút ẩm, nên mở ra ăn ngay, muộn nhất trong ba ngày. Túi chưa mở để khô mát, tránh nắng. Túi vuông 80g là một lần ngồi. Túi 300g nên có người ăn cùng.',
+        `Vị này hợp nhâm nhi, không hợp ăn thật nhanh một mình cả túi lớn. ${toneLine(tone, {
+          tet: 'Tết để cạnh xoài không muối, khách tự chọn cay hay không.',
+          anvat: 'Một lát giữa giờ là đủ mặn. Túi nhỏ đỡ ăn quá tay.',
+          qua: 'Là quà vui. Nói trước có muối ớt, kẻo người nhận tưởng xoài thuần.',
+        })}`,
+        'Hợp người đã thích xoài muối ớt GoodGood. Túi vuông 80g nhìn khác túi đứng, nhưng trang không ghi khác vị. Túi 100g là một mã danh mục khác, không nằm trong ba cỡ của trang này. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: '80g, 200g, 300g có khác vị không?', a: 'Cùng món xoài dẻo muối ớt GoodGood. Khác khối lượng. Trang không ghi khác công thức.' },
+        { q: 'Túi 100g ở đâu?', a: 'Có một mã danh mục riêng cho túi 100g. Trang này là 80g, 200g và 300g.' },
+      ],
+    );
+  },
+  'vz-gg-xdmo'(facts, tone) {
+    const w = weight(facts, '100g');
+    return doc(
+      'Xoài sấy dẻo muối ớt GoodGood, túi 100g. Mộc Quả gửi nguyên túi, không kể thêm vị ngoài danh mục.',
+      'Mã này chỉ ghi xoài sấy dẻo muối ớt, GoodGood, một trăm gram. Không có đoạn vị dài như các túi GoodGood 80g, 200g và 300g. Shop không nối hai trang thành một công thức.',
+      [
+        'Danh mục không tả chua, ngọt hay độ cay của riêng túi 100g này. Mộc Quả không chép đoạn vị của túi 200g sang. Chỉ chắc tên món: xoài sấy dẻo, có muối ớt, không phải xoài thăng hoa, không phải xoài nguyên vị. Muốn biết cay thế nào thì nếm. Trang không đoán.',
+        `Túi là ${w}, nhãn GoodGood, Viza Food. Không thấy màu túi, không thấy chữ in, không thấy vườn. Shop không bịa “túi đỏ” hay “túi vàng” cho mã này. Bán nguyên túi hàn kín. Các cỡ 80g, 200g, 300g là món danh mục khác, không tự cộng vào trang 100g.`,
+        'Không có thành phần, không có tỷ lệ, không có calo, không có dấu Halal trong mô tả mã này. Mộc Quả không điền từ túi me. Anh/chị đọc bao bì khi hàng tới. Shop không mở túi để nêm lại.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Túi hàn kín, mở ra ăn ngay, muộn nhất trong ba ngày. Túi chưa mở để khô mát, tránh nắng. 100g vừa một lần ngồi, hợp nếu chưa muốn túi 300g.',
+        `Vì mô tả ngắn, shop sẵn sàng xem túi trên kệ nếu anh/chị hỏi màu và chữ in. ${toneLine(tone, {
+          tet: 'Tết cần ảnh đúng túi thì nhắn trước, đừng đoán theo túi muối ớt cỡ khác.',
+          anvat: 'Một túi 100g là phần ăn vặt một buổi, khỏi để dành.',
+          qua: 'Quà nhỏ. Nói có muối ớt. Phần còn lại để người nhận đọc nhãn.',
+        })}`,
+        'Hợp người muốn đúng túi muối ớt GoodGood 100g, chấp nhận trang shop chưa có bài vị dài. Hỏi màu túi và chữ in thì shop xem kệ, không đoán trong bài. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: 'Sao bài ngắn hơn túi 200g?', a: 'Vì danh mục mã 100g chỉ ghi tên, dòng và khối lượng. Shop không bịa thêm cho đủ chữ.' },
+        { q: 'Có muối ớt không?', a: 'Tên món ghi xoài sấy dẻo muối ớt. Chi tiết gia vị xem trên bao bì.' },
+      ],
+    );
+  },
+  'vz-fh-xd'(facts, tone) {
+    const w = weight(facts, '250g');
+    return doc(
+      'Xoài sấy dẻo Fresh & Healthy, túi trắng xanh 250g. Mộc Quả gửi nguyên túi.',
+      'Mã này là một túi xoài sấy dẻo, màu trắng xanh, dòng Fresh & Healthy, khối lượng 250g. Danh mục không viết thêm vị.',
+      [
+        'Shop không có câu “vàng óng, chua ngọt hài hoà” cho riêng mã 250g này. Câu đó thuộc trang xoài Fresh & Healthy nhiều cỡ. Mộc Quả không chép nguyên sang. Trang này chỉ nói xoài sấy dẻo, tức lát mềm, không phải thăng hoa giòn. Vị chi tiết anh/chị nếm hoặc đọc túi.',
+        `Túi là ${w}, trắng xanh, Fresh & Healthy, Viza Food. Không thấy danh sách màu khác trên mã này, nên không kết luận cùng giá với túi vàng. Không có vườn. Không có nhà máy. Bán nguyên túi. Combo 100g cộng 250g là món khác trong catalog, không gộp vào túi lẻ này.`,
+        'Không có 95% xoài, không có calo, không có chứng nhận trong mô tả. Những số của Cheers+ không dùng ở đây. Thành phần xem trên bao bì. Shop không thêm đường khi gửi.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Túi hàn kín. 250g là hơi nhiều cho một người nếu ăn dở, nên mở ra ăn ngay, muộn nhất trong ba ngày, hoặc chia từ đầu. Túi chưa mở để khô mát, tránh nắng.',
+        `Hỏi shop nếu cần ảnh túi trắng xanh trước khi biếu. ${toneLine(tone, {
+          tet: 'Tết, 250g là phần cả nhà một lần mở, không phải túi bỏ túi áo.',
+          anvat: 'Để nhà, mở khi có vài người. Ăn một mình thì cân nhắc túi nhỏ hơn của dòng khác.',
+          qua: 'Túi 250g hơi đầy cho quà tay. Hợp hộp quà gia đình hơn là một người.',
+        })}`,
+        'Hợp người đang tìm đúng túi trắng xanh 250g Fresh & Healthy, và hiểu bài viết không dài hơn dữ liệu. Muốn lát vàng óng mô tả kỹ thì xem trang xoài Fresh & Healthy nhiều cỡ, đừng trộn hai mã. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: '250g này có cùng vị với túi 100g Fresh & Healthy không?', a: 'Danh mục mã này không ghi. Shop không kết luận giúp. Đọc túi hoặc hỏi khi cần đối chiếu.' },
+        { q: 'Có phải Cheers+ không?', a: 'Không. Đây là Fresh & Healthy, túi trắng xanh 250g.' },
+      ],
+    );
+  },
+  'coc-say-deo-muoi-ot-goodgood'(facts, tone) {
+    const w = weight(facts, '80g');
+    return doc(
+      'Cóc sấy dẻo muối ớt GoodGood, chua là chính, sần sật, mặn cay nhẹ. Mộc Quả gửi nguyên túi.',
+      'Cóc sấy dẻo, áo muối ớt mặn cay vừa. Chua thanh, vẫn còn độ sần của thịt cóc, ngọt rất ít. Túi GoodGood của Viza Food, tên in Dried Ambarella.',
+      [
+        'Chua là chính, ngọt rất ít, mặn cay vừa. Miếng dẻo nhưng không nhũn, nhai vẫn sần sật. Danh mục tả đúng vậy. Mộc Quả không gọi là kẹo cóc. Không đo độ cay. Người ăn cay ít vẫn được nhắc là cay nhẹ. Nếm một miếng trước túi lớn.',
+        `Túi trên trang này là ${w}. Có túi xanh 80g và túi đỏ 100g trong cùng món. Tên in Dried Ambarella, Cóc sấy dẻo muối ớt. Khối lượng 80g theo bảng quy cách Viza Food, nhãn trước có thể không in số gram. Có lỗ treo. Không có vườn. Shop bán nguyên túi.`,
+        'Dấu trên nhãn đã chép: Natural Guaranteed 100%, No Cholesterol, Fresh Fruit. Không thấy Halal trong bảng cóc. Không có calo. Không có tỷ lệ muối. Đừng lấy bảng me sang. Anh/chị đọc túi nhận được.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Túi GoodGood hàn kín, mở ra ăn ngay, muộn nhất trong ba ngày. Túi chưa mở để khô mát, tránh nắng. Gói 80g vừa một lần; túi đỏ 100g cũng nên ăn một hơi hoặc chia ngay.',
+        `Danh mục để cóc cạnh me, vì ai thích chua mặn thường lấy cả hai. ${toneLine(tone, {
+          tet: 'Tết, cóc là vị chua cho mâm đỡ ngọt. Nói trước có muối ớt.',
+          anvat: 'Bỏ túi đi học, đi làm. Một miếng chua là tỉnh.',
+          qua: 'Quà vui, không phải quà trang trọng. Hợp người đã ăn cóc muối ớt.',
+        })}`,
+        'Hợp người nhớ vị cóc cổng trường nhưng muốn túi nguyên, nhãn rõ, ăn liền. Danh mục để cóc cạnh me vì cùng hướng chua mặn, không phải vì cùng một trái. Shop không nấu, không tẩm thêm. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: 'Túi xanh và túi đỏ khác vị không?', a: 'Cùng món cóc muối ớt GoodGood. Xanh 80g, đỏ 100g. Trang không ghi khác công thức.' },
+        { q: 'Có Halal trên túi cóc không?', a: 'Bảng danh mục cóc không ghi Halal. Dấu có: Natural Guaranteed 100%, No Cholesterol, Fresh Fruit.' },
+      ],
+    );
+  },
+  'me-say-deo-muoi-ot'(facts, tone) {
+    const w = weight(facts, '80g');
+    return doc(
+      'Me sấy dẻo muối ớt GoodGood, chua trước, ngọt sau, cay mặn nhẹ. Mộc Quả gửi nguyên túi.',
+      'Me sấy dẻo, tẩm muối ớt, giữ vị chua đặc trưng của me. Túi nâu GoodGood của Viza Food, in Dried Salted Chili Tamarind. Gói nhỏ để bàn hoặc bỏ túi: chua tới trước, ngọt theo sau, cay mặn chỉ nhẹ.',
+      [
+        'Chua là chính, có ngọt, cay mặn nhẹ. Danh mục nói ai thích chua đậm sẽ hợp, người ăn cay ít vẫn ăn được. Mộc Quả không thêm “càng cay càng đã”. Miếng dẻo, không giòn xốp. Ăn chậm thì hết chua rồi mới ngọt.',
+        `Gói này là ${w}. Tên in Dried Salted Chili Tamarind, Me sấy dẻo muối ớt. Túi đứng màu nâu, có lỗ treo. Khối lượng theo bảng Viza Food, nhãn trước có thể không in gram. Không có vườn me. Shop bán nguyên túi, không viên lại.`,
+        'Dấu đã chép: Natural Guaranteed 100%, No Cholesterol, Halal, Fresh Fruit. Không có calo. Không có tỷ lệ me, đường, muối. Đọc bao bì khi nhận. Không lấy thành phần cóc để suy ra me.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Túi hàn kín. Mở ra ăn ngay, muộn nhất trong ba ngày, me dẻo để lâu dễ dính. Túi chưa mở để khô mát, tránh nắng. 80g vừa một lần bàn làm việc hoặc chia vài người.',
+        `Hợp để cạnh cóc nếu nhà thích chua. ${toneLine(tone, {
+          tet: 'Tết, một gói me cho mâm có vị chua, không cần mứt ngọt thêm.',
+          anvat: 'Ngăn kéo, một miếng giữa giờ. Chua trước, ngọt sau.',
+          qua: 'Quà nhỏ, nói có muối ớt. Túi nâu, nhãn song ngữ, người nhận đọc được.',
+        })}`,
+        'Hợp người thích me chua và ăn cay nhẹ. Chua tới trước, ngọt theo sau, đúng thứ tự danh mục đã viết. Túi nâu có lỗ treo, khối lượng lấy theo bảng quy cách vì nhãn trước có thể không in gram. Một gói là đủ biết, chưa cần túi lớn. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: 'Cay nhiều không?', a: 'Danh mục ghi cay mặn nhẹ. Người ăn cay ít vẫn ăn được. Shop không có thang cay.' },
+        { q: 'Nhãn có Halal không?', a: 'Có, trong các dấu đã chép của túi me: Natural Guaranteed 100%, No Cholesterol, Halal, Fresh Fruit.' },
+      ],
+    );
+  },
+  'thanh-long-say-deo'(facts, tone) {
+    const w = weight(facts, '80g');
+    return doc(
+      'Thanh long ruột đỏ sấy dẻo, hồng tím tự nhiên, ngọt nhẹ. Gói nhỏ. Mộc Quả gửi nguyên gói.',
+      'Thanh long ruột đỏ sấy dẻo, giữ sắc hồng tím tự nhiên, ngọt nhẹ. Danh mục ghi chữ Dried Dragon trên gói 80g. Dòng GoodGood của Viza Food. Không có muối ớt, không có bảng thành phần trên trang.',
+      [
+        'Ngọt nhẹ, không chua gắt như cóc hay me. Màu hồng tím được gọi là tự nhiên, không phải siro. Miếng dẻo, không giòn xốp. Danh mục không tả mùi mạnh hay yếu hơn trái tươi. Mộc Quả không bịa. Nếm một miếng là thấy có ngọt vừa không.',
+        `Gói này là ${w}. Tên gọi thêm Dried Dragon trong mô tả. Nhãn GoodGood, Viza Food. Không có bài nhà máy, không có vườn. Ảnh bao bì không được mô tả chi tiết màu túi. Shop không đoán. Bán nguyên gói.`,
+        'Không có thành phần, không có calo, không có Halal hay Natural Guaranteed trong trang thanh long. Mộc Quả không mượn dấu của túi đu đủ. Anh/chị đọc bao bì. Thiếu thì thiếu.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Gói thanh long hàn kín. Mở ra ăn ngay, muộn nhất trong ba ngày, miếng dẻo để lâu dễ khô. Gói chưa mở để khô mát, tránh nắng. 80g vừa một lần, khỏi để dành. Shop không biết vườn trồng.',
+        `Là vị ngọt nhẹ trong nhà có trẻ hoặc người không ăn cay. ${toneLine(tone, {
+          tet: 'Tết, màu hồng tím trên đĩa nhìn khác xoài vàng. Ngọt nhẹ, trẻ ăn được.',
+          anvat: 'Một miếng giữa giờ, không cay, không chua nhiều.',
+          qua: 'Gói nhỏ, dễ bỏ vào túi quà cho người ăn thanh.',
+        })}`,
+        'Hợp người muốn thanh long ruột đỏ sấy dẻo, chưa cần muối ớt. Màu hồng tím tự nhiên và chữ Dried Dragon là hai chi tiết danh mục cho gói 80g này, ngoài vị ngọt nhẹ. Không có nhà vườn trong bài. Dữ liệu shop ngắn, nên bài cũng không dài hơn sự thật. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: 'Ruột đỏ hay trắng?', a: 'Danh mục ghi thanh long ruột đỏ, màu hồng tím tự nhiên.' },
+        { q: 'Có bảng thành phần không?', a: 'Trang này không có. Xem trên gói. Shop không điền dấu từ túi khác.' },
+      ],
+    );
+  },
+  'du-du-say-deo'(facts, tone) {
+    const w = weight(facts, '80g');
+    return doc(
+      'Đu đủ sấy dẻo GoodGood, miếng cam, ngọt dịu, dẻo mềm. Mộc Quả gửi nguyên túi.',
+      'Đu đủ chín sấy dẻo, miếng cam, ngọt thanh không gắt. Túi GoodGood của Viza Food, in Dried Papaya. Danh mục nói miếng dẻo mềm, hợp ăn không hoặc cắt trộn sữa chua.',
+      [
+        'Ngọt thanh, thơm nhẹ mùi đu đủ chín. Miếng dẻo vừa, màu cam của quả chín. Danh mục nói hợp người lớn tuổi và trẻ, ăn mãi không nghe mô tả nào về cay. Mộc Quả không thêm ớt. Không giòn. Khô quá thì dai, túi này được tả là mềm.',
+        `Gói là ${w}. Tên in Dried Papaya, Đu đủ sấy dẻo. Túi màu cam, có lỗ treo. Khối lượng theo bảng Viza Food, nhãn trước có thể không in gram. Không có vườn. Shop bán nguyên túi. Danh mục còn gợi ý cắt nhỏ trộn sữa chua hoặc yến mạch, đó là cách ăn, không phải thành phần thêm sẵn.`,
+        'Dấu đã chép: Natural Guaranteed 100%, No Cholesterol, Halal, Fresh Fruit. Không có calo. Không có tỷ lệ đu đủ và đường. Đọc bao bì. Shop không tẩm khi giao.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Túi hàn kín. Mở ra ăn ngay, muộn nhất trong ba ngày, hoặc cắt phần định ăn rồi ăn hết phần đã mở. Túi chưa mở để khô mát, tránh nắng. 80g vừa một lần hoặc một hũ sữa chua.',
+        `Ngọt dịu nên dễ cho người không ăn me, không ăn cóc. ${toneLine(tone, {
+          tet: 'Tết, miếng cam trên đĩa là vị hiền, trẻ lấy được.',
+          anvat: 'Một miếng với sữa chua nếu thích. Ăn không cũng được.',
+          qua: 'Túi cam, nhãn song ngữ, quà nhẹ cho người ăn ngọt thanh.',
+        })}`,
+        'Hợp nhà muốn món dẻo ngọt dịu, có dấu Halal trên nhãn đã chép. Miếng cam, thơm nhẹ đu đủ chín, không cay, danh mục còn nói hợp cả người lớn tuổi và trẻ. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: 'Có trộn sữa chua sẵn không?', a: 'Không. Sữa chua và yến mạch là gợi ý ăn thêm, không nằm trong túi.' },
+        { q: 'Nhãn ghi gì?', a: 'Dried Papaya, Đu đủ sấy dẻo, và các dấu Natural Guaranteed 100%, No Cholesterol, Halal, Fresh Fruit.' },
+      ],
+    );
+  },
+  'mang-cau-say-deo'(facts, tone) {
+    const w = weight(facts, '80g');
+    return doc(
+      'Mãng cầu sấy dẻo, thơm, chua ngọt dịu, gói 80g. Mộc Quả gửi nguyên gói.',
+      'Mãng cầu chín sấy dẻo, giữ hương thơm đặc trưng, chua ngọt dịu, dùng như một vị quà khác lạ. Danh mục còn ghi ảnh bao bì đang được cập nhật, nên màu túi và chữ in chưa được kể trong bài.',
+      [
+        'Thơm, chua ngọt dịu. Không có muối ớt trong tên món. Không giòn xốp. Danh mục gọi là vị quà khác lạ, không kể chi tiết múi hay hạt. Mộc Quả không bịa “không hạt” hay “ngọt như mãng cầu tươi”. Nếm mới biết hợp.',
+        `Gói là ${w}, nhãn trong danh mục gắn GoodGood, Viza Food. Ảnh bao bì đang được cập nhật, nên bài không mô tả màu túi. Không có vườn. Không có chữ in tiếng Anh trong trang này. Shop bán nguyên gói khi có hàng đúng mã.`,
+        'Không có thành phần, không có calo, không có chứng nhận. Mộc Quả không điền. Anh/chị xem gói khi nhận, nếu ảnh trên web chưa khớp vì đang cập nhật. Hỏi shop khi cần ảnh mới.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Gói mãng cầu hàn kín. Mở ra ăn ngay, muộn nhất trong ba ngày. Gói chưa mở để khô mát, tránh nắng. 80g vừa một lần, hợp vì chưa có bài vị dài để quyết túi to. Ảnh túi shop sẽ gửi khi có.',
+        `Là món để thử cho lạ miệng. ${toneLine(tone, {
+          tet: 'Tết, một gói mãng cầu trong giỏ quà là vị khách ít gặp, không cần kể nhiều.',
+          anvat: 'Một gói nhỏ để nếm. Hợp thì hỏi shop còn cỡ khác không, đừng đoán.',
+          qua: 'Quà lạ. Nói là mãng cầu sấy dẻo, và ảnh túi trên web có thể chưa mới.',
+        })}`,
+        'Hợp người muốn thử mãng cầu sấy, chấp nhận dữ liệu và ảnh còn mỏng. Hương được gọi là đặc trưng của mãng cầu chín đem sấy dẻo, không kèm mô tả hạt, múi hay vùng trồng. Gói 80g là cỡ duy nhất trên trang này. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: 'Ảnh túi đã đúng chưa?', a: 'Danh mục ghi ảnh bao bì đang được cập nhật. Cần ảnh hiện tại thì nhắn shop.' },
+        { q: 'Có muối ớt không?', a: 'Tên món không có muối ớt. Chỉ mãng cầu sấy dẻo.' },
+      ],
+    );
+  },
+  'vz-ps-gd'(facts, tone) {
+    const w = weight(facts, '100g');
+    return doc(
+      'Golden Durian 100g, sầu riêng sấy thăng hoa Premium Shrinking, múi giòn, hương đậm. Mộc Quả gửi túi lẻ.',
+      'Golden là một túi trong dòng Premium Shrinking Dried Durian. Giòn xốp, hương đậm, cùng câu catalog dùng cho Royal và Yummy Durian. Bộ ba túi đã hết. Túi lẻ 100g còn bán.',
+      [
+        'Danh mục dùng cùng một câu vị cho Golden, Royal và Yummy Durian: múi giòn xốp, hương đậm. Mộc Quả không bịa Golden ngọt hơn hay béo hơn. Khác nhau ở tên trên túi. Muốn phân biệt miệng thì phải nếm. Không có mô tả mùi nhẹ hơn trái tươi cho riêng Golden.',
+        `Túi lẻ là ${w}, đang bán. Bộ ba Golden, Royal và Yummy là phiên bản giới hạn và đã hết. Danh mục nói bộ hai túi vẫn còn, nhắn shop hai tên muốn. Trang này chỉ là túi Golden. Dòng Premium Shrinking, Viza Food. Không ghi vườn. Không ghi nhà máy. Bán nguyên túi.`,
+        'Không có thành phần, không có 100% sầu riêng, không có calo, không có Halal trong mô tả Golden. Đừng lấy nhãn Cheers+. Anh/chị đọc túi. Shop không tách múi sang bao khác.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Túi hàn kín. Mở ra ăn ngay, muộn nhất trong ba ngày, múi thăng hoa sợ ẩm. Túi chưa mở để khô mát, tránh nắng. 100g vừa một lần hoặc chia nhẹ.',
+        `Vì bộ ba hết, đừng hẹn khách đủ ba tên nếu shop không xác nhận. ${toneLine(tone, {
+          tet: 'Tết muốn đủ bộ thì hỏi trước. Túi Golden lẻ vẫn đặt được khi còn hàng.',
+          anvat: 'Một túi Golden là đủ một buổi. Không cần chờ bộ.',
+          qua: 'Biếu một túi thì nói tên Golden. Bộ ba đã hết, đừng in thiệp “bộ ba vị”.',
+        })}`,
+        'Hợp người muốn thử đúng túi Golden, hiểu catalog không tả khác Royal. Túi lẻ 100g là món đang bán. Bộ ba chỉ còn trong ảnh giới thiệu, không đặt được. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: 'Bộ ba còn không?', a: 'Danh mục ghi bộ ba Golden, Royal và Yummy đã hết. Túi lẻ Golden còn trong trang này. Bộ hai túi nhắn shop.' },
+        { q: 'Golden khác Royal thế nào?', a: 'Catalog mô tả cùng giòn xốp, hương đậm. Shop không bịa khác biệt vị. Khác tên túi.' },
+      ],
+    );
+  },
+  'vz-ps-ry'(facts, tone) {
+    const w = weight(facts, '100g');
+    return doc(
+      'Royal Durian 100g, sầu riêng sấy thăng hoa Premium Shrinking, múi giòn, hương đậm. Mộc Quả gửi túi lẻ.',
+      'Royal nằm cùng dòng với Golden và Yummy Durian. Sấy thăng hoa, giòn xốp, hương đậm, không có câu vị riêng. Bộ ba giới hạn đã hết. Túi lẻ vẫn là món riêng, không đổi tên giúp.',
+      [
+        'Hương đậm, múi giòn xốp. Câu này catalog dùng cho cả ba tên. Mộc Quả không viết Royal “thanh hơn” hay “đậm hơn Golden” vì không có câu đó. Nếu anh/chị cần khác biệt, shop chỉ chỉ được chữ Royal trên túi. Vị thì nếm. Không phải sấy dẻo, không phải sấy giòn kiểu KITA.',
+        `Túi lẻ ${w} đang bán. Bộ ba đã hết. Bộ hai vẫn còn theo dòng chú thích, chọn hai trong ba tên và nhắn shop. Trang này không bán hộp ba. Không có xuất xứ vườn. Nhãn dòng là Premium Shrinking Dried Durian, Viza Food. Nguyên túi.`,
+        'Thành phần không được chép. Không có dấu 100% Natural trong mô tả Royal. Không có kcal. Đọc bao bì. Shop không gán chứng nhận của túi Fresh & Healthy cho dòng này.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Túi Royal hàn kín, mở không đậy lại. Ăn ngay, muộn nhất trong ba ngày. Túi chưa mở để khô mát, tránh nắng. 100g nên tính một lần ăn hoặc chia ngay khi mở. Đừng để túi mở qua đêm.',
+        `Đặt Royal khi muốn đúng tên đó, không thay bằng Golden nếu khách chỉ định. ${toneLine(tone, {
+          tet: 'Tết, xác nhận còn túi Royal trước khi ghi vào danh sách quà.',
+          anvat: 'Một túi là một lần. Hương đậm nên ăn chậm, catalog không bảo ăn nhiều.',
+          qua: 'Người nhận thấy chữ Royal. Đừng kèm lời “đủ ba vị” nếu không có bộ.',
+        })}`,
+        'Hợp người chọn Royal trong dòng Premium Shrinking và chấp nhận mô tả vị trùng Golden trên catalog. Shop không chấm điểm Royal cao hơn hay thấp hơn. Muốn cặp với Golden hoặc Yummy Durian thì nhắn bộ hai, đừng đặt bộ ba đã hết. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: 'Royal còn bán lẻ không?', a: 'Túi lẻ 100g đang có trong danh mục. Bộ ba đã hết.' },
+        { q: 'Có bảng thành phần không?', a: 'Không thấy trong mô tả Royal. Xem trên túi.' },
+      ],
+    );
+  },
+  'vz-ps-yd'(facts, tone) {
+    const w = weight(facts, '100g');
+    return doc(
+      'Yummy Durian 100g dòng Premium Shrinking, sầu riêng sấy thăng hoa, múi giòn, hương đậm. Không phải túi Yummy đỏ.',
+      'Túi này mang tên Yummy Durian nhưng thuộc Premium Shrinking, không phải sầu riêng thăng hoa Yummy 105g túi đỏ và không phải Monthong. Catalog chỉ ghi giòn xốp, hương đậm, giống câu của Golden và Royal.',
+      [
+        'Catalog ghi giòn xốp, hương đậm, cùng câu với Golden và Royal. Mộc Quả không bảo Yummy Durian béo hơn hai túi kia. Cũng không lấy “ít mùi hơn trái tươi” của túi Yummy đỏ 105g, vì câu đó không ở trang này. Nếm nếu cần so. Cách làm là sấy thăng hoa.',
+        `Túi lẻ ${w}. Bộ ba Golden, Royal, Yummy Durian đã hết. Bộ hai túi còn, nhắn shop cặp tên. Đừng gọi nhầm túi đỏ Yummy 105g hay Monthong khoảng 100g: đó là hai mã khác, nhãn Yummy thường, không phải Premium Shrinking. Không có vườn. Nguyên túi Viza Food.`,
+        'Không có thành phần, không có 100% sầu riêng, không có calo. Chữ trên túi Yummy đỏ không được copy sang. Đọc bao bì túi Premium. Shop không sang chiết.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Túi Yummy Durian hàn kín. Mở ra ăn ngay, muộn nhất trong ba ngày. Túi chưa mở để khô mát, tránh nắng. 100g vừa một lần, hợp vì hương catalog ghi là đậm. Đừng để miệng túi hở.',
+        `Khi biếu, nói đủ “Yummy Durian Premium Shrinking”, kẻo người nhận tưởng túi đỏ. ${toneLine(tone, {
+          tet: 'Tết, kiểm tra còn đúng túi này trước khi hứa trong hộp quà.',
+          anvat: 'Một túi một lần. Hương đậm, ăn ít cũng đã rõ.',
+          qua: 'Quà thì để túi nguyên, tên đủ. Bộ ba đã hết thì không ghi bộ sưu tập.',
+        })}`,
+        'Hợp người muốn đúng túi Yummy trong dòng Premium, không lẫn Yummy 105g túi đỏ và không lẫn Monthong khoảng 100g. Ảnh bộ ba chỉ để nhận ra ba túi đứng cạnh nhau, không có nghĩa bộ đó còn hàng. Túi lẻ thì còn. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: 'Có phải túi Yummy đỏ 105g không?', a: 'Không. Túi đỏ 105g và Monthong là mã khác. Đây là Yummy Durian 100g, dòng Premium Shrinking.' },
+        { q: 'Bộ ba còn không?', a: 'Đã hết. Túi lẻ còn. Bộ hai túi nhắn shop hai vị muốn.' },
+      ],
+    );
+  },
 };
 
 export function essayFor(facts, tone = 'anvat') {
