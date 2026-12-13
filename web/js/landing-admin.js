@@ -65,11 +65,11 @@ function paint() {
       return `<button type="button" class="btn btn--small btn--ghost" data-copy="${url}" data-source="${esc(link.source)}" data-label="${label}" data-title="${title}"${dis}${hintAttr}>${label}</button>`;
     }).join('');
     const hint = live ? '' : '<span class="lb__hint">Bấm Đăng trước khi chép link</span>';
-    const voice = page.voice || '';
-    const pick = `<label class="lb__field lb__voice">Chữ trang này <select data-voice="${esc(page.id)}">
-      <option value="" ${voice === '' ? 'selected' : ''}>Theo cài đặt chung</option>
-      <option value="v1" ${voice === 'v1' ? 'selected' : ''}>Luôn chữ cũ</option>
-      <option value="v2" ${voice === 'v2' ? 'selected' : ''}>Luôn chữ mới</option>
+    const edition = page.edition === 'cu' || page.edition === 'v3' ? page.edition : 'cuon';
+    const pick = `<label class="lb__field lb__voice">Bản chữ <select data-edition="${esc(page.id)}">
+      <option value="cu" ${edition === 'cu' ? 'selected' : ''}>Bản cũ</option>
+      <option value="v3" ${edition === 'v3' ? 'selected' : ''}>Bản 3</option>
+      <option value="cuon" ${edition === 'cuon' ? 'selected' : ''}>Bản cuốn</option>
     </select></label>`;
     return `${pick}<a class="btn btn--small" href="${esc(page.path)}?xem=v2" target="_blank" rel="noopener">Xem thử chữ mới</a>${copies}${hint}<button type="button" class="btn btn--small" data-pub="${esc(page.id)}" data-on="${live ? '1' : '0'}">${live ? 'Gỡ đăng' : 'Đăng'}</button><button type="button" class="btn btn--small" data-voice-edit="${esc(page.id)}">Sửa chữ</button><button type="button" class="btn btn--small" data-edit="${esc(page.id)}">Sửa</button><button type="button" class="btn btn--small btn--ghost" data-del="${esc(page.id)}" data-name="${esc(page.name)}">Xóa</button>`;
   };
@@ -158,9 +158,9 @@ function paint() {
       paint();
     } catch (error) { fail(error); }
   }));
-  root.querySelectorAll('[data-voice]').forEach((select) => select.addEventListener('change', async () => {
+  root.querySelectorAll('[data-edition]').forEach((select) => select.addEventListener('change', async () => {
     try {
-      await api(`/api/admin/landings/${select.getAttribute('data-voice')}`, { method: 'POST', body: JSON.stringify({ voice: select.value }) });
+      await api(`/api/admin/landings/${select.getAttribute('data-edition')}`, { method: 'POST', body: JSON.stringify({ edition: select.value }) });
       state = await api('/api/admin/landings');
       paint();
     } catch (error) { fail(error); }
@@ -534,7 +534,7 @@ function voiceForm(data, note) {
   </div>`).join('');
   return `<section class="lb-voice">
     <h3>Sửa chữ mới</h3>
-    <p class="fine">${esc(note || '')}</p>
+    <p class="fine">${esc(note || '')} Chữ lưu ở đây thắng Bản cũ, Bản 3 và Bản cuốn.</p>
     <label class="lb__field">Mô tả ngắn <textarea id="vc-meta" maxlength="160">${esc(data.meta)}</textarea></label>
     <label class="lb__field">Mở đầu <textarea id="vc-intro">${esc(data.intro)}</textarea></label>
     <div id="vc-sections">${sections}</div>
@@ -560,14 +560,48 @@ function moveItem(list, index, delta) {
   return copy;
 }
 
+function fillForm(placeholders) {
+  if (!placeholders?.length) return '';
+  const rows = placeholders.map((item) => `<label class="lb__field">${esc(item.key)}
+    <input type="hidden" data-fill-key value="${esc(item.key)}">
+    <textarea data-fill-value>${esc(item.value || '')}</textarea>
+  </label>`).join('');
+  return `<section class="lb-voice">
+    <h3>Chỗ cần điền</h3>
+    <p class="fine">Chỗ trống chỉ hiện khi bấm Xem thử. Khách không thấy nếu chưa điền. Chữ đã điền hiện cho khách khi trang đang dùng Bản 3.</p>
+    ${rows}
+    <button type="button" class="btn btn--small" id="fill-save">Lưu chỗ điền</button>
+    <p class="fine" id="fill-note"></p>
+  </section>`;
+}
+
+async function storeFills(id) {
+  const box = root.querySelector('#lb-voice');
+  const fills = {};
+  const keys = [...box.querySelectorAll('[data-fill-key]')];
+  const values = [...box.querySelectorAll('[data-fill-value]')];
+  keys.forEach((input, index) => {
+    const text = values[index]?.value.trim();
+    if (text) fills[input.value] = text;
+  });
+  try {
+    await api(`/api/admin/landings/${id}/fills`, { method: 'POST', body: JSON.stringify({ fills }) });
+    const note = box.querySelector('#fill-note');
+    if (note) note.textContent = 'Đã lưu chỗ điền.';
+  } catch (error) { fail(error); }
+}
+
 async function renderVoice(id) {
   const box = root.querySelector('#lb-voice');
   const page = state?.pages?.find((item) => item.id === id);
   if (!box || !page) return;
   const data = await api(`/api/admin/landings/${id}/voice`);
   const current = data.saved || data.base;
+  box.innerHTML = `${fillForm(data.placeholders)}<div id="vc-edit"></div>`;
+  box.querySelector('#fill-save')?.addEventListener('click', () => storeFills(id));
+  const edit = box.querySelector('#vc-edit');
   const draw = (form) => {
-    box.innerHTML = voiceForm(form, data.saved ? 'Đang dùng chữ anh đã lưu.' : 'Đang là bản gốc.');
+    edit.innerHTML = voiceForm(form, data.saved ? 'Đang dùng chữ anh đã lưu.' : 'Đang là bản gốc.');
     box.querySelector('#vc-save').addEventListener('click', () => storeVoice(id, false));
     box.querySelector('#vc-preview').addEventListener('click', () => storeVoice(id, true));
     box.querySelector('#vc-reset').addEventListener('click', async () => {
