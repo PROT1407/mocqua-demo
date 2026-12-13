@@ -44,14 +44,14 @@ function genericSections(facts, tone = 'anvat') {
     : method === 'sấy dẻo'
       ? 'Sấy dẻo giữ miếng mềm. Ăn chậm, nhai kỹ, vị ngọt sẽ rõ hơn là ăn vội một lúc nhiều.'
       : method === 'sấy giòn'
-        ? 'Sấy giòn thì miếng kêu nhẹ khi cắn. Để túi đứng, kéo zip, lần sau mở ra vẫn còn giòn.'
+        ? 'Sấy giòn thì miếng kêu nhẹ khi cắn. Mở ra ăn ngay, để lâu ngoài không khí miếng hết giòn.'
         : 'Ăn liền trong túi. Không cần chiên, không cần thêm đường.';
   return [
     { h: 'Hương vị', p: [taste, care, 'Mộc Quả không thêm lời hoa mỹ hơn những gì túi này có. Anh/chị nếm một miếng là biết có hợp miệng mình hay không.'] },
     { h: 'Từ trái chín đến túi sấy', p: [origin, weight ? `Quy cách đang bán: ${weight}.` : 'Khối lượng in trên bao bì.', 'Mộc Quả giữ nguyên túi nhà sản xuất, không sang chiết, không trộn thêm món khác vào trong.'] },
     { h: 'Thành phần', p: [ingredient, 'Muốn chắc, cứ đọc dòng thành phần trên chính túi khi nhận hàng. Mộc Quả không viết thêm chứng nhận nào nếu bao bì không ghi.'] },
     { h: 'Hạn dùng & bảo quản', p: [keep, 'Gửi đi, Mộc Quả xếp túi nằm yên trong hộp, tránh bị ép bẹp. Nhận về cứ để nơi khô, thoáng, tránh nắng chiếu thẳng.'] },
-    { h: 'Thưởng thức ngon hơn', p: [serve, 'Một túi nhỏ đủ cho vài lần nhâm nhi. Không cần đợi dịp lớn mới mở. Mở ra, lấy vừa miệng, kéo zip lại. Lần sau túi vẫn còn nguyên vị.'] },
+    { h: 'Thưởng thức ngon hơn', p: [serve, 'Một túi nhỏ đủ cho một lần ngồi, hoặc chia vài người. Mở ra ăn ngay, muộn nhất trong ba ngày.'] },
     { h: 'Dành cho ai', p: [who, 'Nếu chưa ăn món này bao giờ, một túi là đủ để biết. Hợp thì lấy thêm. Chưa hợp thì không sao, Mộc Quả vẫn còn vị khác để hỏi.', close] },
   ];
 }
@@ -200,8 +200,14 @@ function keepLine(facts) {
   const storage = clean(facts.storage);
   const expiry = clean(facts.expiry);
   const dated = expiry && !/xem trên bao bì/i.test(expiry) ? expiry : 'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới.';
-  const keep = storage || 'Sau khi mở, kéo kín miệng túi và để nơi khô ráo, tránh nắng.';
-  return `${dated} ${keep}`;
+  const catalogZip = /zip|khóa|kéo kín|kẹp kín|gấp kín/i.test(storage);
+  const viza = facts.maker === 'viza';
+  if (viza) {
+    return `${dated} Túi hàn kín, mở ra không đậy lại được. Ăn ngay, muộn nhất trong ba ngày. Túi chưa mở để nơi khô mát, tránh nắng.`;
+  }
+  if (storage && !catalogZip) return `${dated} ${storage}`;
+  if (storage && catalogZip) return `${dated} ${storage}`;
+  return `${dated} Sau khi mở nên ăn sớm. Túi chưa mở để nơi khô mát, tránh nắng. Cách giữ miệng túi ghi trên bao bì.`;
 }
 
 function serveLine(tone, name) {
