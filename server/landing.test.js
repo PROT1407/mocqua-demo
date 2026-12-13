@@ -424,6 +424,25 @@ test('mỗi món chủ lực một bài chữ, và chủ shop sửa được ch�
   const other = voiceDocument({ name: 'Me nhà khác', cat: 'deo', maker: 'khac', storage: 'kéo zip sau khi mở', form: 'tui' }, 'anvat');
   assert.match(other.sections.map((section) => section.body).join(' '), /kéo zip/);
 
+  const { getShopCatalog } = await import('./catalog.js');
+  const { isComboProduct } = await import('./promo.js');
+  const { landingCopyFor } = await import('./landing.js');
+  const shop = getShopCatalog();
+  const bannedCombo = /Thập cẩm · nhiều vị|làm từ Thập cẩm/;
+  for (const product of shop.products) {
+    if (product.hidden) continue;
+    if (!isComboProduct(product) && !product.mixed && product.cat !== 'set') continue;
+    const doc = landingCopyFor(product, 'anvat');
+    const text = [doc.intro, ...doc.sections.map((section) => `${section.h} ${section.body}`)].join(' ');
+    assert.doesNotMatch(text, bannedCombo, product.id);
+  }
+  const pair = landingCopyFor(shop.products.find((item) => item.id === 'vz-gg-cb-xc'), 'anvat');
+  const pairText = pair.sections.map((section) => section.body).join(' ');
+  assert.match(pairText, /xoài/i);
+  assert.match(pairText, /cóc/i);
+  assert.match(pairText, /hai túi|một túi xoài/i);
+  assert.doesNotMatch(pairText, bannedCombo);
+
   const { createApp } = await import('./index.js');
   const app = createApp();
   const server = app.listen(0);

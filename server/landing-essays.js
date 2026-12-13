@@ -188,8 +188,8 @@ const ESSAYS = {
       'Combo sầu riêng thăng hoa Cheers+ và mít sấy Thái giòn. Hai túi, hai cách ăn. Mộc Quả gửi nguyên túi.',
       'Một phần gồm túi sầu riêng sấy thăng hoa Cheers+ và túi mít sấy Thái giòn Fresh & Healthy. Béo tan gặp giòn thơm. Không trộn chung một túi.',
       [
-        'Hai vị khác nhau, ăn riêng mới thấy. Sầu riêng Cheers+ giòn xốp, béo ngọt, thành phần nhãn ghi 100% sầu riêng tươi, bên trong 3 gói nhỏ. Mít sấy Thái giòn rụm, vàng, thơm mít chín, không dẻo. Danh mục gọi đây là hai vị trái cây đi cùng một phần quà. Mộc Quả không nói “vị trộn”. Ai không ăn được mùi sầu riêng thì vẫn ăn túi mít.',
-        `Quy cách trên trang này là ${w}: túi Cheers+ 105g và túi mít sấy Thái Fresh & Healthy 300g. Mít giao túi mới, vì mẫu bao bì vàng cũ đã hết theo danh mục mít. Sầu riêng là sấy thăng hoa. Mít là sấy giòn. Shop không gọi mít là thăng hoa. Hai túi để riêng trong phần combo, không sang chiết chung.`,
+        'Hai túi, hai tính. Sầu riêng Cheers+ giòn xốp, béo ngọt, nhãn ghi 100% sầu riêng tươi, bên trong 3 gói nhỏ. Mít sấy Thái giòn rụm, vàng, thơm mít chín, không dẻo. Ăn sầu riêng trước thì mít sau như một nhịp nghỉ. Ai ngại mùi sầu riêng thì túi mít vẫn đứng riêng, không bị lây.',
+        `Quy cách trên trang này là ${w}: một túi Cheers+ 105g và một túi mít sấy Thái Fresh & Healthy 300g. Mít giao túi mới, vì mẫu bao bì vàng cũ đã hết. Sầu riêng sấy thăng hoa. Mít sấy giòn. Đừng gọi mít là thăng hoa. Hai túi nằm riêng, không sang chiết chung.`,
         'Thành phần sầu riêng Cheers+ trên nhãn là 100% sầu riêng tươi. Túi mít, danh mục không chép dòng thành phần, nên trang combo cũng không bịa. Mỗi túi đọc bao bì của túi đó. Không có một nhãn “combo” thay cho hai nhãn gốc. Chứng nhận Halal và Natural Guaranteed 100% là chữ trên túi Cheers+, không tự động ghi sang túi mít.',
         'Hạn dùng in trên bao bì từng túi, Mộc Quả luôn gửi lô mới. Hai túi có thể khác ngày. Cả hai đều túi Viza Food hàn kín. Mở túi nào ăn ngay, muộn nhất trong ba ngày. Túi chưa mở để khô mát, tránh nắng. Gói nhỏ sầu riêng là phần một lần; túi mít thì chia nhà cùng ăn.',
         `Phần này là quà hai món, không phải một bữa ăn hết. ${toneLine(tone, {
@@ -211,8 +211,8 @@ const ESSAYS = {
       'Combo mít sấy Thái giòn và xoài sấy dẻo Fresh & Healthy. Giòn gặp dẻo, hai túi riêng. Mộc Quả gửi nguyên túi.',
       'Một túi mít sấy Thái giòn và một túi xoài sấy dẻo. Cùng dòng Fresh & Healthy, hai cách làm khác nhau. Không phải một vị trộn.',
       [
-        'Mít giòn rụm, vàng, thơm mít chín, cắn có tiếng nhẹ. Xoài dẻo, lát mềm, chua ngọt hài hoà, không có muối ớt trong combo này. Ăn mít trước rồi xoài, hoặc ngược lại, miệng sẽ thấy giòn rồi dẻo. Danh mục ghép đúng hai túi đó. Mộc Quả không thêm me, không thêm cóc, không gọi là mix vị trong một bao.',
-        `Quy cách trang này là ${w}: mít sấy Thái Fresh & Healthy 300g và xoài sấy dẻo Fresh & Healthy 200g. Ảnh danh mục xoài của phần này là túi vàng. Mít giao túi mới, mẫu vàng cũ đã hết. Mít sấy giòn. Xoài sấy dẻo. Shop không viết nhầm xoài thăng hoa. Cả hai là Viza Food, dòng Fresh & Healthy, bán nguyên túi.`,
+        'Mít sấy Thái giòn rụm, vàng, thơm mít chín, cắn có tiếng nhẹ. Xoài dẻo mềm, chua ngọt, không muối ớt. Giòn một túi, dẻo túi kia. Đổi thứ tự cũng được, miệng vẫn nhận ra từng món. Không có me, không có cóc, không có một bao trộn.',
+        `Quy cách trang này là ${w}: một túi mít sấy Thái Fresh & Healthy 300g và một túi xoài sấy dẻo Fresh & Healthy 200g, ảnh danh mục là túi vàng. Mít giao túi mới, mẫu vàng cũ đã hết. Mít sấy giòn. Xoài sấy dẻo, không phải thăng hoa. Cả hai nguyên túi Viza Food.`,
         'Danh mục không chép thành phần chi tiết của túi mít, cũng không ghi tỷ lệ xoài và đường của túi dẻo Fresh & Healthy này. Tỷ lệ 95% xoài là nhãn Cheers+, không dùng cho combo. Anh/chị đọc từng túi. Shop không in một bảng thành phần gộp. Không có calo trên trang.',
         'Hạn dùng in trên bao bì từng túi, Mộc Quả luôn gửi lô mới. Ngày trên mít và trên xoài có thể khác nhau. Hai túi hàn kín. Mở rồi ăn ngay, muộn nhất trong ba ngày: mít hết giòn, xoài dai nếu để lâu. Túi chưa mở để khô mát, tránh nắng. Gửi đi, hai túi xếp nằm, không ép mít vỡ.',
         `Nhà ăn mít hôm nay, xoài hôm sau. ${toneLine(tone, {
@@ -234,8 +234,8 @@ const ESSAYS = {
       'Combo sầu riêng thăng hoa Yummy và măng cụt thăng hoa GoodGood. Hai túi xốp, hai vị. Mộc Quả gửi nguyên túi.',
       'Cả hai đều sấy thăng hoa, nhưng không cùng vị. Yummy là sầu riêng béo. GoodGood là măng cụt chua ngọt. Hai túi riêng.',
       [
-        'Sầu riêng Yummy giòn xốp, béo ngọt, vàng, mùi dịu hơn trái tươi. Măng cụt GoodGood trắng, giòn xốp, chua ngọt thanh, nhẹ hơn, không béo. Ăn xen thì miệng đỡ ngấy sầu riêng. Danh mục không nói hai món này cùng một mùi. Mộc Quả cũng không nói vậy. Ai không ăn sầu riêng thì phần măng cụt vẫn ăn riêng được.',
-        `Quy cách trang này là ${w}: túi Yummy ${'105g'} sầu riêng sấy thăng hoa và túi măng cụt GoodGood 100g. Nhãn măng cụt ghi 100% Natural, No Additives, và Product of Vietnam. Túi Yummy, danh mục không chép dòng thành phần, nên không bịa 100% cho Yummy. Cả hai sấy thăng hoa, giữ túi nhà sản xuất, Viza Food. Shop không trộn múi vàng và múi trắng vào một bao.`,
+        'Sầu riêng Yummy giòn xốp, béo ngọt, vàng, mùi dịu hơn trái tươi. Măng cụt GoodGood trắng, xốp, chua ngọt thanh, không béo. Béo một túi, thanh túi kia. Ăn xen thì đỡ ngấy, nhưng không phải một mùi chung. Ai không ăn sầu riêng thì măng cụt vẫn nguyên túi của nó.',
+        `Quy cách trang này là ${w}: một túi Yummy 105g sầu riêng sấy thăng hoa và một túi măng cụt GoodGood 100g. Nhãn măng cụt ghi 100% Natural, No Additives, và Product of Vietnam. Túi Yummy không có dòng thành phần trong danh mục, nên không bịa 100%. Cả hai sấy thăng hoa, hai túi nhà sản xuất, không trộn múi vàng với múi trắng.`,
         'Măng cụt có dấu nhãn đã ghi trong danh mục: 100% Natural, No Additives, Cholesterol Free, 100% Fresh Fruit, Halal. Những dấu đó không được chép đè lên túi Yummy. Yummy chưa có dòng thành phần trong danh mục. Đọc từng túi. Không có số calo cho cả combo. Mộc Quả không tạo một “bảng dinh dưỡng hỗn hợp”.',
         'Hạn dùng in trên bao bì từng túi, Mộc Quả luôn gửi lô mới. Hai lô có thể khác ngày. Túi Yummy và túi GoodGood đều hàn kín. Mở túi nào ăn ngay, muộn nhất trong ba ngày, múi thăng hoa sợ ẩm. Túi chưa mở để khô mát, tránh nắng. Mỗi túi vừa một lần trà.',
         `Hai túi nhỏ, đủ vài lần trà. ${toneLine(tone, {
@@ -685,6 +685,29 @@ const ESSAYS = {
       [
         { q: 'Có phải túi Yummy đỏ 105g không?', a: 'Không. Túi đỏ 105g và Monthong là mã khác. Đây là Yummy Durian 100g, dòng Premium Shrinking.' },
         { q: 'Bộ ba còn không?', a: 'Đã hết. Túi lẻ còn. Bộ hai túi nhắn shop hai vị muốn.' },
+      ],
+    );
+  },
+  'vz-gg-cb-xc'(facts, tone) {
+    const w = weight(facts, '2 × 100g');
+    return doc(
+      'Combo GoodGood: một túi xoài sấy dẻo muối ớt và một túi cóc sấy dẻo muối ớt. Hai túi, hai vị. Mộc Quả gửi nguyên túi.',
+      'Xoài mặn cay đi trước, cóc chua sần đáp lại. Không phải một túi trộn. Mỗi trái nằm trong túi của nó.',
+      [
+        'Túi xoài là xoài chín sấy dẻo, áo muối ớt, dẻo chứ không xốp. Túi cóc chua là chính, ngọt rất ít, mặn cay nhẹ, miếng vẫn sần sật. Cùng hướng muối ớt nhưng hai miệng khác nhau: xoài ngọt hơn, cóc chua hơn. Ăn xoài rồi cóc thì chua nổi. Ăn cóc rồi xoài thì ngọt dịu lại. Danh mục không ghi độ cay từng túi, nên Mộc Quả không chấm điểm. Không có me trong phần này.',
+        `Quy cách trang này là ${w}: một túi xoài sấy dẻo muối ớt GoodGood 100g và một túi cóc sấy dẻo muối ớt GoodGood 100g, túi cóc đỏ trong danh mục cóc. Cả hai sấy dẻo, nhãn GoodGood, Viza Food. Xoài không phải thăng hoa. Cóc không phải xoài. Hai túi để riêng, không sang chiết chung. Mã xoài 100g này là trang danh mục riêng, ngắn hơn các cỡ 80g, 200g, 300g.`,
+        'Thành phần không được gộp. Túi cóc có dấu đã chép: Natural Guaranteed 100%, No Cholesterol, Fresh Fruit. Không thấy Halal trên bảng cóc. Túi xoài 100g danh mục không chép thành phần, không có 95% xoài, không có calo. Đọc từng túi khi nhận. Shop không áo thêm ớt.',
+        'Hạn dùng in trên bao bì từng túi, Mộc Quả luôn gửi lô mới. Hai túi có thể khác ngày. Cả hai hàn kín, mở ra không đậy lại được. Ăn ngay, muộn nhất trong ba ngày, muối ớt dễ hút ẩm. Túi chưa mở để khô mát, tránh nắng. Mỗi túi 100g vừa một lần ngồi. Mở một túi, để túi kia chưa bóc.',
+        `Hai túi nhỏ, hợp nhâm nhi chứ không phải một bữa. ${toneLine(tone, {
+          tet: 'Tết, để cả hai trên đĩa. Khách thích ngọt lấy xoài, thích chua lấy cóc.',
+          anvat: 'Giờ nghỉ mở một túi. Túi kia để lần sau, còn nguyên.',
+          qua: 'Quà vui, nói trước có muối ớt. Hai nhãn GoodGood, người nhận thấy hai trái khác nhau.',
+        })}`,
+        'Hợp người đã ăn xoài muối ớt hoặc cóc muối ớt và muốn cả hai mà không mua lẻ từng mã. Nếu chỉ một người ăn cay, hỏi túi lẻ trước. Anh/chị muốn nếm thử, cứ thêm một phần vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+      ],
+      [
+        { q: 'Hai vị có trộn trong một túi không?', a: 'Không. Một túi xoài muối ớt 100g và một túi cóc muối ớt 100g, mỗi túi riêng.' },
+        { q: 'Cóc có Halal như me không?', a: 'Bảng danh mục cóc không ghi Halal. Dấu cóc đã chép là Natural Guaranteed 100%, No Cholesterol, Fresh Fruit.' },
       ],
     );
   },

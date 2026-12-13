@@ -177,6 +177,12 @@ function formKind(product) {
   return 'tui';
 }
 
+export function landingCopyFor(product, tone = 'anvat') {
+  const variant = (product?.variants || [])[0];
+  const facts = { ...factsOf(product, variant), form: formKind(product) };
+  return voiceDocument(facts, tone);
+}
+
 function formLabel(kind) {
   if (kind === 'combo') return 'combo';
   if (kind === 'hop') return 'hộp quà';
@@ -280,7 +286,33 @@ function factsOf(product, variant) {
     maker: product.maker || '',
     process: textOf('cach'),
     expiry: specLine('hsd|hạn dùng|ngày sản xuất'),
+    parts: comboParts(product),
   };
+}
+
+function comboParts(product) {
+  const skus = Array.isArray(product?.comboOf) ? product.comboOf : [];
+  if (!skus.length) return [];
+  const bySku = new Map();
+  for (const item of catalog().products) {
+    for (const variant of item.variants || []) bySku.set(variant.sku, { item, variant });
+  }
+  const rows = new Map();
+  for (const sku of skus) {
+    const hit = bySku.get(sku);
+    if (!hit) continue;
+    const prev = rows.get(hit.item.id);
+    if (prev) prev.qty += 1;
+    else rows.set(hit.item.id, {
+      name: hit.item.name,
+      fruit: hit.item.fruitName || '',
+      cat: hit.item.cat || '',
+      short: hit.item.short || '',
+      weight: hit.variant.w || '',
+      qty: 1,
+    });
+  }
+  return [...rows.values()];
 }
 
 function ticksFor(facts) {
