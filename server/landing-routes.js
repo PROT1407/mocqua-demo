@@ -20,6 +20,7 @@ import {
   setShareMode,
   updateLanding,
   clearVoice,
+  saveFills,
   saveVoice,
   voiceEditor,
 } from './landing.js';
@@ -90,6 +91,10 @@ export function mountLanding(app, { html, isAdmin, requireAdmin, wrap }) {
 
   app.get('/api/admin/landings/:id/voice', requireAdmin, wrap((req, res) => {
     res.json(voiceEditor(req.params.id));
+  }));
+
+  app.post('/api/admin/landings/:id/fills', requireAdmin, wrap((req, res) => {
+    res.json(saveFills(req.params.id, req.body || {}));
   }));
 
   app.post('/api/admin/landings/:id/voice', requireAdmin, wrap((req, res) => {

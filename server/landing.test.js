@@ -519,3 +519,164 @@ test('mỗi món chủ lực một bài chữ, và chủ shop sửa được ch�
     server.close();
   }
 });
+
+test('bản 3: chỗ điền không ra trang khách, combo không gọi thập cẩm', async () => {
+  const { ban3Document, ban3Ids, applyPlaceholders, PROMPTS } = await import('./landing-ban3.js');
+  const { voiceDocument, fallbackCopy } = await import('./landing-copy.js');
+  const { FLAGSHIP_IDS } = await import('./landing.js');
+  const { getShopCatalog } = await import('./catalog.js');
+  assert.deepEqual(ban3Ids(), FLAGSHIP_IDS);
+  const shop = getShopCatalog();
+  const zip = /zip|kéo khóa|kéo kín|kẹp kín|gấp kín|đóng lại/i;
+  const banned = /Thập cẩm · nhiều vị|làm từ Thập cẩm|\bRi6\b|thần thánh|số 1/i;
+  const words = (text) => String(text).split(/\s+/).filter(Boolean).length;
+  const docWords = (doc) => words([doc.intro, doc.lead, ...doc.sections.map((section) => `${section.h} ${section.body}`), ...doc.faqs.map((item) => `${item.q} ${item.a}`)].join(' '));
+  for (const id of ban3Ids()) {
+    const product = shop.products.find((item) => item.id === id);
+    const facts = {
+      id,
+      name: product.name,
+      weight: product.variants[0].w,
+      taste: product.short,
+      short: product.short,
+      fruit: product.fruitName,
+      brand: product.brandName,
+      maker: product.maker,
+      form: product.mixed || product.comboOf?.length ? 'combo' : 'tui',
+    };
+    for (const tone of ['anvat', 'tet', 'qua']) {
+      const doc = ban3Document(facts, tone);
+      const pub = applyPlaceholders(doc, {}, { showMarks: false });
+      const own = applyPlaceholders(doc, {}, { showMarks: true });
+      const raw = JSON.stringify(doc);
+      assert.ok(doc.meta.length >= 40 && doc.meta.length <= 160, `${id} ${doc.meta.length}`);
+      assert.ok(docWords(doc) > words(fallbackCopy(facts)), `${id} ngắn hơn chữ cũ`);
+      assert.ok(docWords(doc) < docWords(voiceDocument(facts, tone)), `${id} ${tone} dài hơn bản cuốn`);
+      assert.doesNotMatch(raw, banned, id);
+      assert.doesNotMatch(raw, zip, id);
+      assert.match(raw, /ăn ngay/i);
+      assert.match(raw, /ba ngày/);
+      assert.doesNotMatch(JSON.stringify(pub), /Anh điền/);
+      assert.match(JSON.stringify(own), /Anh điền/);
+    }
+  }
+  const mix = ban3Document({
+    id: 'combo-khong-co-bai',
+    name: 'Combo thử',
+    form: 'combo',
+    fruit: 'Thập cẩm · nhiều vị',
+    maker: 'viza',
+    parts: [
+      { name: 'Xoài sấy dẻo muối ớt', weight: '100g', qty: 1 },
+      { name: 'Mít thái sấy giòn', fruit: 'Mít thái', weight: '300g', qty: 1 },
+    ],
+  });
+  const mixText = JSON.stringify(applyPlaceholders(mix, {}, { showMarks: false }));
+  assert.doesNotMatch(mixText, banned);
+  assert.match(mixText, /Một túi Xoài sấy dẻo muối ớt/);
+  assert.match(mixText, /mít sấy Thái/);
+
+  const { createApp } = await import('./index.js');
+  const app = createApp();
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const login = await fetch(base + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'landing-test-pass' }),
+    });
+    const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
+    const headers = { cookie, 'content-type': 'application/json' };
+    const made = await fetch(base + '/api/admin/landings', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ productId: 'sau-rieng-say-thang-hoa-yummy', sku: 'MQ-THSR-105-YM', tone: 'anvat' }),
+    });
+    const created = await made.json();
+    assert.equal(made.status, 201, JSON.stringify(created));
+    assert.equal(created.page.edition, 'cuon');
+    const id = created.page.id;
+    const path = created.page.path;
+    await fetch(base + `/api/admin/landings/${id}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ edition: 'v3' }),
+    });
+    await fetch(base + `/api/admin/landings/${id}/publish`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ published: true }),
+    });
+    await fetch(base + '/api/admin/landings/enabled', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ enabled: true }),
+    });
+    const hidden = await (await fetch(base + path)).text();
+    assert.match(hidden, /Thích thì nhắn Zalo/);
+    assert.doesNotMatch(hidden, /Anh điền|land__lead/);
+    const draftPeek = await (await fetch(base + path + '?xem=v2', { headers: { cookie } })).text();
+    assert.match(draftPeek, /Anh điền: thời gian giao nội thành và đi tỉnh/);
+    assert.match(draftPeek, /Bản xem thử — khách chưa thấy/);
+    assert.match(draftPeek, /Mùi còn, nhưng dịu hơn trái vừa bổ/);
+
+    await fetch(base + '/api/admin/landings/voice', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ voice: 'public' }),
+    });
+    const open = await (await fetch(base + path)).text();
+    const leadAt = open.indexOf('land__lead');
+    const addAt = open.indexOf('id="land-add"');
+    const proseAt = open.indexOf('land__prose');
+    const lateAt = open.indexOf('land__offer--late');
+    assert.ok(leadAt > 0 && leadAt < addAt && addAt < proseAt && proseAt < lateAt);
+    assert.match(open, /Mùi còn, nhưng dịu hơn trái vừa bổ/);
+    assert.match(open, /<h2>Hương vị<\/h2>/);
+    assert.doesNotMatch(open, /Anh điền|Ưu đãi &amp; phí giao|giảm 3%|zip|kéo khóa|Thập cẩm/);
+    const ownerOpen = await (await fetch(base + path, { headers: { cookie } })).text();
+    assert.doesNotMatch(ownerOpen, /Anh điền/);
+
+    const voice = await (await fetch(base + `/api/admin/landings/${id}/voice`, { headers })).json();
+    assert.ok(voice.placeholders.some((item) => item.key === PROMPTS.ship));
+    const filled = await fetch(base + `/api/admin/landings/${id}/fills`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ fills: { [PROMPTS.ship]: 'Nội thành thường một ngày, tỉnh thì lâu hơn một chút.' } }),
+    });
+    assert.equal(filled.status, 200);
+    const afterFill = await (await fetch(base + path)).text();
+    assert.match(afterFill, /Nội thành thường một ngày/);
+    assert.doesNotMatch(afterFill, /Anh điền/);
+    const previewLeft = await (await fetch(base + path + '?xem=v2', { headers: { cookie } })).text();
+    assert.match(previewLeft, /Nội thành thường một ngày/);
+    assert.match(previewLeft, /Anh điền: cách gói chống sốc/);
+
+    await fetch(base + `/api/admin/landings/${id}/voice`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        ...voice.base,
+        intro: 'Câu sửa chữ thắng bản ba',
+      }),
+    });
+    const overridden = await (await fetch(base + path)).text();
+    assert.match(overridden, /Câu sửa chữ thắng bản ba/);
+    assert.doesNotMatch(overridden, /Mùi còn, nhưng dịu hơn trái vừa bổ|Anh điền/);
+
+    await fetch(base + `/api/admin/landings/${id}`, { method: 'DELETE', headers });
+    await fetch(base + '/api/admin/landings/voice', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ voice: 'off' }),
+    });
+    await fetch(base + '/api/admin/landings/enabled', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ enabled: false }),
+    });
+  } finally {
+    server.close();
+  }
+});
