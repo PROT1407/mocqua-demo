@@ -680,3 +680,169 @@ test('bản 3: chỗ điền không ra trang khách, combo không gọi thập c
     server.close();
   }
 });
+
+test('bản 4: chỉ combo xoài cóc, chỗ điền không ra trang khách', async () => {
+  const fs = await import('node:fs');
+  const { ban4Document, ban4Ids, filledFaqs, renderBan4 } = await import('./landing-ban4.js');
+  const { shopContact } = await import('./contact.js');
+  const { vnd } = await import('./format.js');
+  const { getSettings } = await import('./db.js');
+  const { getShopCatalog } = await import('./catalog.js');
+  assert.deepEqual(ban4Ids(), ['vz-gg-cb-xc']);
+  const src = fs.readFileSync(new URL('./landing-ban4.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /95000|95\.000|30\.000|300\.000|Thập cẩm|luôn gửi lô mới|luôn xuất lô mới|zip|kéo khóa|Ri6/);
+  const shell = renderBan4({
+    hero: { eyebrow: 'LÔNG MÀY', title: 'Tiêu đề thử', note: 'Ghi chú thử', bullets: ['Viên một'] },
+    sections: [{ h: 'Mục thử', body: 'Đoạn thử.', ship: true }],
+    faqs: [{ q: 'Hỏi thử?', a: 'Đáp thử.' }],
+    close: { h: 'Đặt thử ({price})' },
+  }, {
+    esc: (value) => String(value),
+    priceLabel: '1.000đ',
+    strikeLabel: '',
+    priceNote: '',
+    zalo: 'https://zalo.me/1',
+    sku: 'SKU',
+    oos: false,
+    shipText: 'Phí giao thử.',
+    image: '',
+    thumbs: '',
+  });
+  assert.ok(shell.indexOf('LÔNG MÀY') < shell.indexOf('Tiêu đề thử'));
+  assert.ok(shell.indexOf('Tiêu đề thử') < shell.indexOf('1.000đ'));
+  assert.ok(shell.indexOf('Mục thử') < shell.indexOf('Phí giao thử.'));
+  assert.ok(shell.indexOf('Phí giao thử.') < shell.indexOf('Đặt thử (1.000đ)'));
+  assert.deepEqual(filledFaqs([
+    { q: 'Hỏi thử?', a: 'Đáp thử.' },
+    { q: 'Bỏ?', a: '(Anh điền: còn trống)' },
+  ]).map((item) => item.q), ['Hỏi thử?']);
+  const doc = ban4Document({ id: 'vz-gg-cb-xc' });
+  assert.match(doc.hero.title, /Combo xoài muối ớt \+ cóc muối ớt/);
+  assert.doesNotMatch(JSON.stringify(doc), /Thập cẩm|zip|kéo khóa|luôn gửi lô mới/);
+
+  const { createApp } = await import('./index.js');
+  const app = createApp();
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const shop = getShopCatalog();
+  const product = shop.products.find((item) => item.id === 'vz-gg-cb-xc');
+  const price = vnd(product.variants.find((item) => item.sku === 'VZ-GG-CB2XC-200').price);
+  const settings = getSettings();
+  try {
+    const login = await fetch(base + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'landing-test-pass' }),
+    });
+    const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
+    const headers = { cookie, 'content-type': 'application/json' };
+    const made = await fetch(base + '/api/admin/landings', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ productId: 'vz-gg-cb-xc', sku: 'VZ-GG-CB2XC-200', tone: 'anvat' }),
+    });
+    const created = await made.json();
+    assert.equal(made.status, 201, JSON.stringify(created));
+    assert.ok(created.page.editions.includes('v4'));
+    assert.equal(created.page.edition, 'cuon');
+    const other = await fetch(base + '/api/admin/landings', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ productId: 'sau-rieng-say-thang-hoa-yummy', sku: 'MQ-THSR-105-YM', tone: 'anvat' }),
+    });
+    const yummy = await other.json();
+    assert.equal(yummy.page.editions.includes('v4'), false);
+    await fetch(base + `/api/admin/landings/${yummy.page.id}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ edition: 'v4' }),
+    });
+    const yummyRow = (await (await fetch(base + '/api/admin/landings', { headers })).json()).pages.find((item) => item.id === yummy.page.id);
+    assert.equal(yummyRow.edition, 'cuon');
+
+    const id = created.page.id;
+    const path = created.page.path;
+    await fetch(base + `/api/admin/landings/${id}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ edition: 'v4' }),
+    });
+    await fetch(base + `/api/admin/landings/${id}/publish`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ published: true }),
+    });
+    await fetch(base + '/api/admin/landings/enabled', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ enabled: true }),
+    });
+    const hidden = await (await fetch(base + path)).text();
+    assert.match(hidden, /Thích thì nhắn Zalo/);
+    assert.doesNotMatch(hidden, /Vì sao combo này|Anh điền/);
+
+    const preview = await (await fetch(base + path + '?xem=v2', { headers: { cookie } })).text();
+    const h1 = preview.indexOf('<h1>Combo xoài muối ớt + cóc muối ớt · GoodGood (2 × 100g)</h1>');
+    const why = preview.indexOf('Vì sao combo này dễ ăn và tiện mang theo?');
+    const inside = preview.indexOf('Bên trong combo gồm những gì?');
+    const care = preview.indexOf('Bảo quản &amp; giao nhận');
+    const faq = preview.indexOf('Câu hỏi thường gặp');
+    const close = preview.indexOf(`Đặt Combo xoài + cóc muối ớt GoodGood (${price})`);
+    assert.ok(preview.indexOf('MỘC QUẢ · ĐỒ ĂN VẶT TRÁI CÂY SẤY') < h1);
+    assert.ok(h1 < preview.indexOf('Tách riêng 2 túi, không trộn lẫn'));
+    assert.ok(preview.indexOf('id="land-add"') < why);
+    assert.ok(why < inside && inside < care && care < faq && faq < close);
+    assert.match(preview, new RegExp(price.replace(/\./g, '\\.')));
+    assert.match(preview, /200g/);
+    assert.match(preview, /túi đỏ/);
+    assert.match(preview, /xoài/i);
+    assert.match(preview, /cóc/i);
+    assert.match(preview, new RegExp(shopContact.address.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.match(preview, new RegExp(vnd(settings.shipFee).replace(/\./g, '\\.')));
+    assert.match(preview, new RegExp(`Đơn từ ${vnd(settings.freeShip).replace(/\./g, '\\.')} được miễn phí giao`));
+    assert.match(preview, /Anh điền: lô hàng mới\?/);
+    assert.match(preview, /ăn ngay/i);
+    assert.match(preview, /ba ngày/);
+    assert.match(preview, /Bản xem thử — khách chưa thấy/);
+    const main = preview.slice(preview.indexOf('<main'), preview.indexOf('</main>'));
+    assert.doesNotMatch(main, /<s>|Thập cẩm|zip|kéo khóa|luôn gửi lô mới|luôn xuất lô mới|Ri6/);
+    const ld = preview.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.match(ld[1], /FAQPage/);
+    assert.match(ld[1], /Có sang chiết không/);
+    assert.match(ld[1], /Mở ăn không hết thì bảo quản sao/);
+    assert.match(ld[1], /Đặt hàng ở đâu/);
+    assert.doesNotMatch(ld[1], /Anh điền/);
+
+    await fetch(base + '/api/admin/landings/voice', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ voice: 'public' }),
+    });
+    const open = await (await fetch(base + path)).text();
+    assert.match(open, /Vì sao combo này dễ ăn và tiện mang theo/);
+    assert.doesNotMatch(open, /Thập cẩm|Anh điền|zip|kéo khóa/);
+    await fetch(base + '/api/admin/landings/voice', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ voice: 'off' }),
+    });
+
+    const voice = await (await fetch(base + `/api/admin/landings/${id}/voice`, { headers })).json();
+    assert.ok(voice.placeholders.some((item) => item.key === 'lô hàng mới?'));
+    await fetch(base + `/api/admin/landings/${id}/voice`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ ...voice.base, intro: 'Câu sửa chữ thắng bản bốn' }),
+    });
+    const overridden = await (await fetch(base + path + '?xem=v2', { headers: { cookie } })).text();
+    assert.match(overridden, /Câu sửa chữ thắng bản bốn/);
+    assert.doesNotMatch(overridden, /Combo xoài muối ớt \+ cóc muối ớt · GoodGood \(2 × 100g\)/);
+
+    await fetch(base + `/api/admin/landings/${id}`, { method: 'DELETE', headers });
+    await fetch(base + `/api/admin/landings/${yummy.page.id}`, { method: 'DELETE', headers });
+    await fetch(base + '/api/admin/landings/voice', { method: 'POST', headers, body: JSON.stringify({ voice: 'off' }) });
+    await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: false }) });
+  } finally {
+    server.close();
+  }
+});

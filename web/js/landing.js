@@ -14,11 +14,12 @@ if (root) {
       if (photo && src) photo.src = src;
     });
   });
-  const buy = document.querySelector('#land-add');
-  buy?.addEventListener('click', () => {
-    const sku = buy.getAttribute('data-sku');
-    if (!sku || buy.disabled) return;
-    add(sku, 1);
-    buy.textContent = 'Đã thêm vào giỏ';
+  root.querySelectorAll('[data-add]').forEach((buy) => {
+    buy.addEventListener('click', () => {
+      const sku = buy.getAttribute('data-sku');
+      if (!sku || buy.disabled) return;
+      add(sku, 1);
+      buy.textContent = 'Đã thêm vào giỏ';
+    });
   });
 }

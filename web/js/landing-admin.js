@@ -65,12 +65,10 @@ function paint() {
       return `<button type="button" class="btn btn--small btn--ghost" data-copy="${url}" data-source="${esc(link.source)}" data-label="${label}" data-title="${title}"${dis}${hintAttr}>${label}</button>`;
     }).join('');
     const hint = live ? '' : '<span class="lb__hint">Bấm Đăng trước khi chép link</span>';
-    const edition = page.edition === 'cu' || page.edition === 'v3' ? page.edition : 'cuon';
-    const pick = `<label class="lb__field lb__voice">Bản chữ <select data-edition="${esc(page.id)}">
-      <option value="cu" ${edition === 'cu' ? 'selected' : ''}>Bản cũ</option>
-      <option value="v3" ${edition === 'v3' ? 'selected' : ''}>Bản 3</option>
-      <option value="cuon" ${edition === 'cuon' ? 'selected' : ''}>Bản cuốn</option>
-    </select></label>`;
+    const labels = { cu: 'Bản cũ', v3: 'Bản 3', cuon: 'Bản cuốn', v4: 'Bản 4' };
+    const editions = Array.isArray(page.editions) && page.editions.length ? page.editions : ['cu', 'v3', 'cuon'];
+    const edition = editions.includes(page.edition) ? page.edition : 'cuon';
+    const pick = `<label class="lb__field lb__voice">Bản chữ <select data-edition="${esc(page.id)}">${editions.map((value) => `<option value="${esc(value)}" ${edition === value ? 'selected' : ''}>${labels[value] || value}</option>`).join('')}</select></label>`;
     return `${pick}<a class="btn btn--small" href="${esc(page.path)}?xem=v2" target="_blank" rel="noopener">Xem thử chữ mới</a>${copies}${hint}<button type="button" class="btn btn--small" data-pub="${esc(page.id)}" data-on="${live ? '1' : '0'}">${live ? 'Gỡ đăng' : 'Đăng'}</button><button type="button" class="btn btn--small" data-voice-edit="${esc(page.id)}">Sửa chữ</button><button type="button" class="btn btn--small" data-edit="${esc(page.id)}">Sửa</button><button type="button" class="btn btn--small btn--ghost" data-del="${esc(page.id)}" data-name="${esc(page.name)}">Xóa</button>`;
   };
   const voiceNow = state.copyVoice || 'off';

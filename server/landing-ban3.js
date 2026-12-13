@@ -309,8 +309,25 @@ export function ban3Ids() {
   return Object.keys(BAN3);
 }
 
+function placeholderBlob(doc) {
+  const hero = doc?.hero || {};
+  const close = doc?.close || {};
+  return [
+    doc?.meta,
+    doc?.intro,
+    doc?.lead,
+    hero.eyebrow,
+    hero.title,
+    hero.note,
+    ...(hero.bullets || []),
+    ...(doc?.sections || []).flatMap((section) => [section.h, section.body, ...(section.items || [])]),
+    ...(doc?.faqs || []).map((item) => `${item.q} ${item.a}`),
+    close.h,
+  ].join('\n');
+}
+
 export function placeholderKeys(doc) {
-  const blob = [doc?.meta, doc?.intro, doc?.lead, ...(doc?.sections || []).map((section) => section.body), ...(doc?.faqs || []).map((item) => `${item.q} ${item.a}`)].join('\n');
+  const blob = placeholderBlob(doc);
   const keys = [];
   for (const match of blob.matchAll(markRe())) {
     const key = match[1].trim();
@@ -332,7 +349,20 @@ export function applyPlaceholders(doc, fills, { showMarks = false } = {}) {
     meta: swap(doc.meta),
     intro: swap(doc.intro),
     lead: swap(doc.lead || ''),
-    sections: (doc.sections || []).map((section) => ({ ...section, body: swap(section.body) })),
+    hero: doc.hero ? {
+      ...doc.hero,
+      eyebrow: swap(doc.hero.eyebrow),
+      title: swap(doc.hero.title),
+      note: swap(doc.hero.note),
+      bullets: (doc.hero.bullets || []).map((line) => swap(line)),
+    } : doc.hero,
+    sections: (doc.sections || []).map((section) => ({
+      ...section,
+      h: swap(section.h),
+      body: swap(section.body),
+      items: Array.isArray(section.items) ? section.items.map((line) => swap(line)) : section.items,
+    })),
     faqs: (doc.faqs || []).map((item) => ({ ...item, q: swap(item.q), a: swap(item.a) })),
+    close: doc.close ? { ...doc.close, h: swap(doc.close.h) } : doc.close,
   };
 }

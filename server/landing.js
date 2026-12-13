@@ -12,6 +12,7 @@ import { esc, problem, vnd } from './format.js';
 import { headTags, absoluteUrl, jsonLdTag } from './seo.js';
 import { SHIP_ANSWER, fallbackCopy, landingFaqs, voiceDocument, writeLandingCopy } from './landing-copy.js';
 import { applyPlaceholders, ban3Document, placeholderKeys } from './landing-ban3.js';
+import { ban4Document, filledFaqs, hasBan4, renderBan4 } from './landing-ban4.js';
 
 export const LANDING_PREFIX = '/m';
 
@@ -137,7 +138,7 @@ function normalizePage(raw) {
     updatedAt: clip(raw.updatedAt, 40) || clip(raw.createdAt, 40) || new Date().toISOString(),
     copyKind: raw.copyKind === 'custom' ? 'custom' : raw.copyKind === 'template' ? 'template' : '',
     voice: raw.voice === 'v1' || raw.voice === 'v2' ? raw.voice : '',
-    edition: raw.edition === 'cu' || raw.edition === 'v3' ? raw.edition : 'cuon',
+    edition: raw.edition === 'cu' || raw.edition === 'v3' || raw.edition === 'v4' ? raw.edition : 'cuon',
     views: Math.max(0, Math.floor(Number(raw.views) || 0)),
     orders: Math.max(0, Math.floor(Number(raw.orders) || 0)),
     revenue: Math.max(0, Math.floor(Number(raw.revenue) || 0)),
@@ -327,6 +328,14 @@ function ticksFor(facts) {
   return [real, clean, 'Giao từ TP.HCM'];
 }
 
+function liveShipText() {
+  const settings = getSettings();
+  const ship = Number(settings?.shipFee);
+  const free = Number(settings?.freeShip);
+  if (!Number.isInteger(ship) || !Number.isInteger(free)) return '';
+  return `Phí giao ${vnd(ship)} khi đơn chưa tới ${vnd(free)}. Đơn từ ${vnd(free)} được miễn phí giao.`;
+}
+
 function shipLine(settings) {
   const ship = Number(settings?.shipFee);
   const free = Number(settings?.freeShip);
@@ -435,6 +444,7 @@ function pageAdmin(page) {
     retailSum: offer?.retailSum ?? null,
     images: offer?.images || [],
     oos: !!offer?.oos,
+    editions: ['cu', 'v3', 'cuon', ...(hasBan4(page.productId) ? ['v4'] : [])],
     links: SHARE_SOURCES.map(([source, label, hint]) => ({
       source,
       label,
@@ -545,7 +555,9 @@ export function updateLanding(id, patch) {
   if (patch.image != null) page.image = safeImage(patch.image);
   if (patch.tone && TONES.has(patch.tone)) page.tone = patch.tone;
   if (patch.voice === '' || patch.voice === 'v1' || patch.voice === 'v2') page.voice = patch.voice;
-  if (patch.edition === 'cu' || patch.edition === 'v3' || patch.edition === 'cuon') page.edition = patch.edition;
+  if (patch.edition === 'cu' || patch.edition === 'v3' || patch.edition === 'cuon' || (patch.edition === 'v4' && hasBan4(page.productId))) {
+    page.edition = patch.edition;
+  }
   if (Array.isArray(patch.reviews)) page.reviews = patch.reviews.map(cleanReview).filter(Boolean).slice(0, 12);
   page.updatedAt = new Date().toISOString();
   saveBundle(bundle);
@@ -691,8 +703,22 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
     ? clip(publicDoc.meta, 160)
     : clip(page.description, 155).replace(/\s+/g, ' ');
   const lead = chosen.kind === 'v3' && doc?.lead ? `<p class="land__lead">${esc(doc.lead)}</p>` : '';
-  const offerBlock = doc && chosen.kind !== 'v3' ? offerHtml(offer, page.form) : '';
+  const offerBlock = doc && chosen.kind !== 'v3' && chosen.kind !== 'v4' ? offerHtml(offer, page.form) : '';
   const offerLate = doc && chosen.kind === 'v3' ? offerHtml(offer, page.form, { compact: true }) : '';
+  const useBan4 = chosen.kind === 'v4' && doc?.hero;
+  const ldFaqs = useBan4 ? filledFaqs(applyPlaceholders(chosen.doc, fills, { showMarks: false }).faqs) : faqs;
+  const ban4Inner = useBan4 ? renderBan4(doc, {
+    esc,
+    priceLabel: vnd(shown),
+    strikeLabel: offer.compareAt > shown ? vnd(offer.compareAt) : '',
+    priceNote,
+    zalo,
+    sku: offer.sku,
+    oos: offer.oos,
+    shipText: liveShipText(),
+    image,
+    thumbs: thumbs ? `<div class="land__thumbs">${thumbs}</div>` : '',
+  }) : '';
   const path = `${LANDING_PREFIX}/${page.slug}`;
   const sharePath = `${path}/share.jpg?v=${shareStamp(page)}`;
   const shareAbs = absoluteUrl(sharePath);
@@ -712,7 +738,14 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
     `<meta property="og:image:height" content="630">`,
     `<meta property="og:image:alt" content="${esc(page.name)}">`,
   ].join('\n');
-  const body = `<main id="main" class="land land--${esc(page.tone)}" data-land="${esc(page.slug)}">
+  const body = useBan4
+    ? `<main id="main" class="land land--v4" data-land="${esc(page.slug)}">
+    ${banner}
+    ${privateBadge}
+    ${trialBadge}
+    ${ban4Inner}
+  </main>`
+    : `<main id="main" class="land land--${esc(page.tone)}" data-land="${esc(page.slug)}">
     ${banner}
     ${privateBadge}
     ${trialBadge}
@@ -730,7 +763,7 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
         ${lead}
         <div class="land__actions">
           <a class="btn land__zalo" href="${esc(zalo)}" target="_blank" rel="noopener">Mua ngay qua Zalo</a>
-          <button class="btn btn--ghost" type="button" id="land-add" data-sku="${esc(offer.sku)}"${offer.oos ? ' disabled' : ''}>${offer.oos ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
+          <button class="btn btn--ghost" type="button" id="land-add" data-add data-sku="${esc(offer.sku)}"${offer.oos ? ' disabled' : ''}>${offer.oos ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
         </div>
         ${offerBlock}
         <ul class="land__ticks">${ticks.map((tick) => `<li>${esc(tick)}</li>`).join('')}</ul>
@@ -757,7 +790,7 @@ ${shareMeta}
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/css/shop.css">
 <link rel="stylesheet" href="/static/css/landing.css">
-${jsonLdTag([productLd(page, offer, image, path), faqLd(faqs), crumbLd(page, path)])}
+${jsonLdTag([productLd(page, offer, image, path), faqLd(ldFaqs), crumbLd(page, path)])}
 </head>
 <body class="page-landing">
 <a class="skip" href="#main">Tới nội dung</a>
@@ -797,6 +830,7 @@ function chooseDocument(page, facts) {
   if (saved) return { doc: saved, kind: 'saved' };
   if (page.edition === 'cu') return { doc: null, kind: 'cu' };
   if (page.edition === 'v3') return { doc: ban3Document(facts, page.tone), kind: 'v3' };
+  if (page.edition === 'v4' && hasBan4(facts.id)) return { doc: ban4Document(facts), kind: 'v4' };
   return { doc: voiceDocument(facts, page.tone), kind: 'cuon' };
 }
 
@@ -878,15 +912,17 @@ export function voiceEditor(id) {
   if (!page) throw problem(404, 'Không thấy trang này.');
   const facts = pageFacts(page);
   const bundle = readBundle();
+  const rawBan4 = ban4Document(facts);
   const rawBan3 = ban3Document(facts, page.tone);
   const fills = bundle.fills?.[page.productId] || {};
+  const keys = placeholderKeys(rawBan4 || rawBan3);
   return {
     slug: page.slug,
     path: `${LANDING_PREFIX}/${page.slug}`,
     saved: bundle.copies[page.slug] || null,
     base: voiceDocument(facts, page.tone),
-    edition: page.edition === 'cu' || page.edition === 'v3' ? page.edition : 'cuon',
-    placeholders: placeholderKeys(rawBan3).map((key) => ({ key, value: fills[key] || '' })),
+    edition: page.edition === 'cu' || page.edition === 'v3' || page.edition === 'v4' ? page.edition : 'cuon',
+    placeholders: keys.map((key) => ({ key, value: fills[key] || '' })),
   };
 }
 
@@ -894,7 +930,8 @@ export function saveFills(id, raw) {
   const bundle = readBundle();
   const page = bundle.pages.find((item) => item.id === id);
   if (!page) throw problem(404, 'Không thấy trang này.');
-  const allowed = new Set(placeholderKeys(ban3Document(pageFacts(page), page.tone)));
+  const facts = pageFacts(page);
+  const allowed = new Set(placeholderKeys(ban4Document(facts) || ban3Document(facts, page.tone)));
   const incoming = raw?.fills && typeof raw.fills === 'object' ? raw.fills : {};
   const next = {};
   for (const [key, value] of Object.entries(incoming)) {
