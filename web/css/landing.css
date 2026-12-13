@@ -72,6 +72,26 @@
 .land--qua { background: linear-gradient(180deg, #1e3a2f 0 168px, #f7f1e8 168px); }
 .land--qua .land__kicker, .land--qua .land__price b { color: #1e3a2f; }
 .page-landing { background: #f7f1e8; }
+.land--v4 { background: #f7f1e8; padding: 12px 0 40px; }
+.land4__hero, .land4__story { display: grid; gap: 16px; }
+.land4__photo, .land4__buy, .land4__story {
+  background: #fffdf8; border-radius: 22px; border: 1px solid rgba(0, 0, 0, .05);
+}
+.land4__photo { padding: 12px; }
+.land4__photo img { width: 100%; aspect-ratio: 4 / 5; object-fit: contain; background: #f6f1e8; border-radius: 16px; }
+.land4__buy, .land4__story { padding: 18px 16px; }
+.land4__eyebrow { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; font-weight: 600; }
+.land--v4 h1 { font-size: clamp(26px, 7vw, 40px); line-height: 1.2; margin: 0 0 8px; }
+.land4__note { margin: 0 0 10px; font-size: 16px; }
+.land4__bullets { margin: 0 0 14px; padding-left: 1.15em; }
+.land4__bullets li, .land4__story li { margin: 0 0 6px; line-height: 1.45; }
+.land4__story h2 { font-size: 22px; line-height: 1.3; margin: 8px 0; }
+.land4__story p { margin: 0 0 10px; line-height: 1.5; }
+.land4__cta { margin-top: 8px; }
+@media (min-width: 900px) {
+  .land4__hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: start; }
+  .land--v4 .land4__actions { grid-template-columns: 1fr 1fr; }
+}
 @media (min-width: 900px) {
   .land__grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 28px; align-items: start; }
   .land__actions { grid-template-columns: 1fr 1fr; }
