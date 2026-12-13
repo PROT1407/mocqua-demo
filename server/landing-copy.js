@@ -32,14 +32,17 @@ function genericSections(facts, tone = 'anvat') {
   const name = speakName(facts);
   const method = dryMethod(facts);
   const weight = clean(facts.weight);
-  const taste = tasteLine(facts, method);
+  const bundle = isBundle(facts);
+  const taste = bundle ? comboTaste(facts) : tasteLine(facts, method);
   const origin = originLine(facts);
   const ingredient = ingredientLine(facts);
   const keep = keepLine(facts);
   const serve = serveLine(tone, name);
   const who = whoLine(tone);
   const close = ctaLine(facts);
-  const care = method === 'sấy thăng hoa'
+  const care = bundle
+    ? 'Mỗi túi giữ cách sấy của chính túi đó. Không có một mẻ trộn sẵn.'
+    : method === 'sấy thăng hoa'
     ? 'Sấy thăng hoa giữ miếng khô và xốp. Mở ra ăn ngay, đừng để lâu ngoài không khí kẻo miếng mềm lại.'
     : method === 'sấy dẻo'
       ? 'Sấy dẻo giữ miếng mềm. Ăn chậm, nhai kỹ, vị ngọt sẽ rõ hơn là ăn vội một lúc nhiều.'
@@ -48,8 +51,10 @@ function genericSections(facts, tone = 'anvat') {
         : 'Ăn liền trong túi. Không cần chiên, không cần thêm đường.';
   return [
     { h: 'Hương vị', p: [taste, care, 'Mộc Quả không thêm lời hoa mỹ hơn những gì túi này có. Anh/chị nếm một miếng là biết có hợp miệng mình hay không.'] },
-    { h: 'Từ trái chín đến túi sấy', p: [origin, weight ? `Quy cách đang bán: ${weight}.` : 'Khối lượng in trên bao bì.', 'Mộc Quả giữ nguyên túi nhà sản xuất, không sang chiết, không trộn thêm món khác vào trong.'] },
-    { h: 'Thành phần', p: [ingredient, 'Muốn chắc, cứ đọc dòng thành phần trên chính túi khi nhận hàng. Mộc Quả không viết thêm chứng nhận nào nếu bao bì không ghi.'] },
+    { h: 'Từ trái chín đến túi sấy', p: bundle
+      ? [comboOrigin(facts), weight ? `Quy cách cả phần: ${weight}.` : 'Khối lượng từng túi in trên bao bì.', 'Mộc Quả để từng túi riêng, không sang chiết chung một bao.']
+      : [origin, weight ? `Quy cách đang bán: ${weight}.` : 'Khối lượng in trên bao bì.', 'Mộc Quả giữ nguyên túi nhà sản xuất, không sang chiết, không trộn thêm món khác vào trong.'] },
+    { h: 'Thành phần', p: [bundle ? 'Thành phần ghi trên từng túi. Mộc Quả không viết một bảng gộp cho cả phần.' : ingredient, 'Muốn chắc, cứ đọc dòng thành phần trên chính túi khi nhận hàng. Mộc Quả không viết thêm chứng nhận nào nếu bao bì không ghi.'] },
     { h: 'Hạn dùng & bảo quản', p: [keep, 'Gửi đi, Mộc Quả xếp túi nằm yên trong hộp, tránh bị ép bẹp. Nhận về cứ để nơi khô, thoáng, tránh nắng chiếu thẳng.'] },
     { h: 'Thưởng thức ngon hơn', p: [serve, 'Một túi nhỏ đủ cho một lần ngồi, hoặc chia vài người. Mở ra ăn ngay, muộn nhất trong ba ngày.'] },
     { h: 'Dành cho ai', p: [who, 'Nếu chưa ăn món này bao giờ, một túi là đủ để biết. Hợp thì lấy thêm. Chưa hợp thì không sao, Mộc Quả vẫn còn vị khác để hỏi.', close] },
@@ -180,7 +185,36 @@ function tasteLine(facts, method) {
   return catalog ? `${catalog} ${honest}` : honest;
 }
 
+function isBundle(facts) {
+  return facts.form === 'combo' || facts.form === 'hop' || (Array.isArray(facts.parts) && facts.parts.length > 0) || /thập cẩm|nhiều vị/i.test(`${facts.fruit || ''} ${facts.name || ''}`);
+}
+
+function comboTaste(facts) {
+  const parts = Array.isArray(facts.parts) ? facts.parts : [];
+  if (!parts.length) return 'Mỗi túi một vị. Mở túi nào ăn túi đó. Không có một mùi trộn sẵn trong một bao.';
+  const bits = parts.map((part) => {
+    const name = /mít/i.test(`${part.fruit || ''} ${part.name || ''}`) ? part.name.replace(/mít thái/gi, 'mít sấy Thái') : part.name;
+    const note = clean(part.short);
+    return note ? `${name}: ${note}` : name;
+  });
+  return `Mở từng túi một, đừng tưởng đây là một vị trộn. ${bits.join(' ')} Ăn xen thì miệng đổi, nhưng từng túi vẫn đứng riêng.`;
+}
+
+function comboOrigin(facts) {
+  const parts = Array.isArray(facts.parts) ? facts.parts : [];
+  if (!parts.length) return 'Phần này là nhiều túi riêng, không trộn chung một bao.';
+  const lines = parts.map((part) => {
+    const name = /mít/i.test(`${part.fruit || ''} ${part.name || ''}`) ? String(part.name || '').replace(/mít thái/gi, 'mít sấy Thái') : part.name;
+    const method = dryMethod({ cat: part.cat, name: part.name, short: part.short });
+    const qty = part.qty > 1 ? `${part.qty} túi` : 'Một túi';
+    const weight = part.weight ? ` ${part.weight}` : '';
+    return `${qty} ${name}${weight}, ${method}.`;
+  });
+  return `Mỗi món một túi, không nhập chung. ${lines.join(' ')} Mở túi nào ăn túi đó.`;
+}
+
 function originLine(facts) {
+  if (isBundle(facts)) return comboOrigin(facts);
   const spoken = /mít/i.test(`${facts.fruit || ''} ${facts.name || ''}`) ? 'mít sấy Thái' : clean(facts.fruit);
   const notes = [clean(facts.process), clean(facts.origin), clean(facts.brand) ? `Nhãn ${clean(facts.brand)}` : ''].filter(Boolean);
   const lead = spoken

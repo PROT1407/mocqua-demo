@@ -17,6 +17,7 @@ export const LANDING_SYSTEM = [
   'Túi Viza Food (Yummy, Cheers+, GoodGood, Fresh & Healthy) là túi hàn kín, không phải túi kéo miệng. Đừng viết zip, kéo khóa, kéo kín, gấp kín hay đóng lại.',
   'Với túi Viza Food: mở ra ăn ngay, muộn nhất trong ba ngày. Túi chưa mở để nơi khô mát, tránh nắng. Có thể gợi ý túi nhỏ cho một lần ngồi, hoặc chia nhau.',
   'Chỉ nhắc zip khi fact ghi rõ túi có zip.',
+  'Combo hay hộp quà là nhiều túi riêng, mỗi túi một vị. Đừng viết "làm từ Thập cẩm" hay "làm từ nhiều vị". Hãy kể tên từng túi trong fact, cách sấy và vị của túi đó.',
   'Cuối bài mời nhẹ: Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
   'Nếu là túi lẻ, gợi ý nếm một túi trước khi ghép combo.',
 ].join('\n');
@@ -29,6 +30,21 @@ const TONE = {
 
 const HEADS = ['Hương vị', 'Từ trái chín đến túi sấy', 'Thành phần', 'Hạn dùng', 'Thưởng thức ngon hơn', 'Dành cho ai'];
 
+function bundleFacts(facts) {
+  return facts?.form === 'combo' || facts?.form === 'hop' || (Array.isArray(facts?.parts) && facts.parts.length > 0) || /thập cẩm|nhiều vị/i.test(String(facts?.fruit || ''));
+}
+
+function partLines(facts) {
+  if (!Array.isArray(facts?.parts) || !facts.parts.length) return '';
+  return facts.parts.map((part, index) => {
+    const name = clip(part?.name, 120);
+    const weight = part?.weight ? ` ${clip(part.weight, 40)}` : '';
+    const note = part?.short ? ` — ${clip(part.short, 180)}` : '';
+    const qty = part?.qty > 1 ? `${part.qty} túi ` : '';
+    return `Túi ${index + 1}: ${qty}${name}${weight}${note}`;
+  }).join('\n');
+}
+
 export function landingContents(body) {
   const facts = body?.facts && typeof body.facts === 'object' ? body.facts : null;
   const tone = TONE[body?.tone] || TONE.anvat;
@@ -38,7 +54,8 @@ export function landingContents(body) {
     `Tên: ${clip(facts.name, 140)}`,
     facts.weight ? `Khối lượng: ${clip(facts.weight, 40)}` : 'Khối lượng: không có trong fact, đừng bịa số.',
     facts.brand ? `Nhãn: ${clip(facts.brand, 80)}` : '',
-    facts.fruit ? `Trái: ${clip(facts.fruit, 80)}` : '',
+    bundleFacts(facts) ? 'Dạng: nhiều túi riêng, không phải một vị trộn. Đừng viết làm từ Thập cẩm.' : (facts.fruit ? `Trái: ${clip(facts.fruit, 80)}` : ''),
+    partLines(facts),
     facts.cat ? `Cách sấy: ${clip(facts.cat, 40)}` : '',
     facts.origin ? `Nguồn ghi trong danh mục: ${clip(facts.origin, 240)}` : 'Nguồn: không có, đừng bịa vùng trồng.',
     facts.taste ? `Vị ghi trong danh mục: ${clip(facts.taste, 500)}` : '',
