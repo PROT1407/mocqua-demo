@@ -14,6 +14,9 @@ export const LANDING_SYSTEM = [
   'Câu hỏi thường gặp — câu phí giao phải đúng nguyên văn: Phí giao 30.000đ cho đơn từ 199k. Đơn từ 300.000đ được miễn phí giao.',
   'Chỉ dùng fact được đưa. Không bịa xuất xứ, thành phần, khối lượng, chứng nhận hay số tháng hạn dùng.',
   'Thiếu hạn dùng thì viết: Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới.',
+  'Túi Viza Food (Yummy, Cheers+, GoodGood, Fresh & Healthy) là túi hàn kín, không phải túi kéo miệng. Đừng viết zip, kéo khóa, kéo kín, gấp kín hay đóng lại.',
+  'Với túi Viza Food: mở ra ăn ngay, muộn nhất trong ba ngày. Túi chưa mở để nơi khô mát, tránh nắng. Có thể gợi ý túi nhỏ cho một lần ngồi, hoặc chia nhau.',
+  'Chỉ nhắc zip khi fact ghi rõ túi có zip.',
   'Cuối bài mời nhẹ: Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
   'Nếu là túi lẻ, gợi ý nếm một túi trước khi ghép combo.',
 ].join('\n');

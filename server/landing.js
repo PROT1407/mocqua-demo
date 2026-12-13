@@ -277,6 +277,7 @@ function factsOf(product, variant) {
     short: product.short || '',
     claims: blob,
     cat: product.cat || '',
+    maker: product.maker || '',
     process: textOf('cach'),
     expiry: specLine('hsd|hạn dùng|ngày sản xuất'),
   };

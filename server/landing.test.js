@@ -384,9 +384,12 @@ test('mỗi món chủ lực một bài chữ, và chủ shop sửa được ch�
   const { voiceDocument, SHIP_ANSWER } = await import('./landing-copy.js');
   const { essayIds } = await import('./landing-essays.js');
   const { FLAGSHIP_IDS } = await import('./landing.js');
-  assert.deepEqual(essayIds(), FLAGSHIP_IDS);
+  const extra = ['vz-ym-mt', 'xoai-chin-cay', 'xoai-say-thang-hoa'];
+  for (const id of FLAGSHIP_IDS) assert.ok(essayIds().includes(id), id);
+  for (const id of extra) assert.ok(essayIds().includes(id), id);
   const seen = new Set();
-  for (const id of FLAGSHIP_IDS) {
+  const zip = /zip|kéo khóa|kéo kín|kẹp kín|gấp kín|đóng lại/i;
+  for (const id of [...FLAGSHIP_IDS, ...extra]) {
     for (const tone of ['anvat', 'tet', 'qua']) {
       const doc = voiceDocument({ id, weight: '100g', brand: 'GoodGood', form: 'tui' }, tone);
       const text = [doc.intro, ...doc.sections.map((section) => `${section.h} ${section.body}`), ...doc.faqs.map((item) => `${item.q} ${item.a}`)].join(' ');
@@ -396,6 +399,9 @@ test('mỗi món chủ lực một bài chữ, và chủ shop sửa được ch�
       assert.equal(doc.faqs.at(-1).a, SHIP_ANSWER);
       assert.ok(doc.meta.length >= 40 && doc.meta.length <= 160, `${id} ${doc.meta.length}`);
       assert.doesNotMatch(text, /Ri6|thần thánh|số 1/);
+      assert.doesNotMatch(text, zip);
+      assert.match(text, /ăn ngay/i);
+      assert.match(text, /ba ngày/);
     }
     const body = voiceDocument({ id, weight: '100g', brand: 'GoodGood' }, 'anvat').sections.map((section) => section.body).join('\n');
     assert.equal(seen.has(body), false, id);
@@ -406,6 +412,19 @@ test('mỗi món chủ lực một bài chữ, và chủ shop sửa được ch�
   assert.doesNotMatch(mit, /95% xoài/);
   const mango = JSON.stringify(voiceDocument({ id: 'xoai-say-deo', weight: '200g' }, 'anvat'));
   assert.match(mango, /Đừng lẫn với túi Cheers\+/);
+  const monthong = voiceDocument({ id: 'vz-ym-mt', weight: '~100g', maker: 'viza' }, 'anvat');
+  assert.match(monthong.intro, /tạm tính/);
+  assert.match(JSON.stringify(monthong), /không có dòng “100% sầu riêng”/);
+  const ripe = JSON.stringify(voiceDocument({ id: 'xoai-chin-cay', weight: '250g', maker: 'viza' }, 'anvat'));
+  assert.match(ripe, /95% xoài/);
+  const airy = JSON.stringify(voiceDocument({ id: 'xoai-say-thang-hoa', weight: '100g', maker: 'viza' }, 'anvat'));
+  assert.match(airy, /không có 95% xoài, không có 323 kcal/);
+  const generic = voiceDocument({ name: 'Me sấy', cat: 'deo', maker: 'viza', form: 'tui' }, 'anvat');
+  const genericText = generic.sections.map((section) => section.body).join(' ');
+  assert.doesNotMatch(genericText, zip);
+  assert.match(genericText, /ba ngày/);
+  const other = voiceDocument({ name: 'Me nhà khác', cat: 'deo', maker: 'khac', storage: 'kéo zip sau khi mở', form: 'tui' }, 'anvat');
+  assert.match(other.sections.map((section) => section.body).join(' '), /kéo zip/);
 
   const { createApp } = await import('./index.js');
   const app = createApp();
