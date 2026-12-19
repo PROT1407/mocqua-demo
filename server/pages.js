@@ -1391,7 +1391,7 @@ export function adminPage() {
     page: 'admin',
     body,
     styles: ['/static/css/landing.css'],
-    scripts: ['/static/js/admin.js', '/static/js/landing-admin.js'],
+    scripts: ['/static/js/admin.js?v=59', '/static/js/landing-admin.js?v=59'],
   });
 }
 

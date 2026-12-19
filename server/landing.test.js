@@ -42,6 +42,12 @@ test('trang bán: tắt mặc định, tạo Yummy, đăng, giỏ và đơn', as
     assert.equal(admin.flagships[0].productId, 'sau-rieng-say-thang-hoa-yummy');
     assert.equal(admin.flagships[1].productId, 'sau-rieng-say-thang-hoa-cheers');
     assert.match(admin.flagships.find((row) => row.productId === 'mit-say-gion').name, /mít thái sấy giòn/i);
+    assert.equal(admin.flagships.find((row) => row.productId === 'mit-say-gion').hasBan4, true);
+    assert.equal(admin.flagships.find((row) => row.productId === 'sau-rieng-say-thang-hoa-yummy').hasBan4, false);
+    const adminPage = await (await fetch(base + '/admin')).text();
+    assert.match(adminPage, /\/static\/js\/landing-admin\.js\?v=59/);
+    assert.match(adminPage, /\/static\/js\/admin\.js\?v=59/);
+    assert.equal((await fetch(base + '/static/js/landing-admin.js?v=59')).status, 200);
     assert.equal(JSON.stringify(admin).includes('Ri6'), false);
     const yummy = admin.flagships[0].forms.find((form) => form.sku === 'MQ-THSR-105-YM');
     assert.ok(yummy.price > 0);
@@ -210,6 +216,8 @@ test('trang bán: tắt mặc định, tạo Yummy, đăng, giỏ và đơn', as
     assert.ok(landingReply(longEnough).includes('Hương vị'));
     assert.equal(landingReply(`${longEnough} Ri6`), '');
     const adminJs = fs.readFileSync(new URL('../web/js/landing-admin.js', import.meta.url), 'utf8');
+    assert.match(adminJs, /★ Bản 4 \(mới\)/);
+    assert.match(adminJs, /★ Bản mới/);
     assert.match(adminJs, /Nháp · chưa đăng/);
     assert.match(adminJs, /Đã đăng/);
     assert.match(adminJs, /Gỡ đăng/);
