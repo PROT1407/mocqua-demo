@@ -127,8 +127,8 @@ const BAN3 = {
       'Xoài dẻo áo muối ớt. Ngọt gặp mặn cay, không phải xoài thuần.',
       'Xoài sấy dẻo muối ớt Fresh & Healthy của Viza Food. Một lát là thấy muối ớt, không cần đoán.',
       [
-        `Ngọt của xoài chín gặp mặn cay của muối ớt. Dẻo, không xốp. Danh mục không chấm độ cay, nên Mộc Quả cũng không chấm.\nMuốn thử, thêm một túi vào giỏ hoặc nhắn Zalo.`,
-        `Dòng Fresh & Healthy, Viza Food. Túi trên trang này là ${w}. Mẫu bao bì có thể khác theo đợt, cùng một vị. ${mark('thành phần in trên túi xoài muối ớt Fresh & Healthy')}\nHợp thì bấm thêm vào giỏ.`,
+        `Xoài chín dẻo mềm, lớp áo muối ớt mặn ngọt cay dịu. Không phải ớt bột rắc dày.\nMuốn thử, thêm một túi vào giỏ hoặc nhắn Zalo.`,
+        `Dòng Fresh & Healthy, Viza Food. Túi trên trang này là ${w}. Cỡ 100g, 200g và 500g. Mẫu bao bì trắng đáy đỏ cam hoặc trắng đáy cam, cùng một vị. Thành phần và tỷ lệ in trên mặt sau túi.\nHợp thì bấm thêm vào giỏ.`,
         keep(),
       ],
       [
