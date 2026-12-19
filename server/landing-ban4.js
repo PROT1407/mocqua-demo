@@ -361,6 +361,75 @@ const BAN4 = {
       },
     };
   },
+  'coc-say-deo-muoi-ot-goodgood'(facts) {
+    const address = shopContact.address;
+    const zalo = shopContact.phones[0]?.display || '';
+    const raw = String(facts?.weight || '100g').trim() || '100g';
+    const grams = (raw.match(/(\d+)\s*g/i) || [])[1] || '100';
+    const pack = /đỏ/i.test(raw) ? 'túi đỏ' : /xanh/i.test(raw) ? 'túi xanh' : 'túi';
+    const size = `${grams}g`;
+    return {
+      title: `Cóc Sấy Dẻo Muối Ớt GoodGood ${size} | Chua Thanh, Giòn Sần - Mộc Quả`,
+      meta: `Cóc sấy dẻo muối ớt GoodGood (Viza Food) túi ${size}, chua thanh, sần sật, cay nhẹ dễ ăn. Freeship đơn từ {freeShipK}, giao nhanh từ TP.HCM.`,
+      hero: {
+        eyebrow: 'MỘC QUẢ · ĐỒ ĂN VẶT TRÁI CÂY SẤY',
+        title: `Cóc sấy dẻo muối ớt GoodGood – Túi ${size}`,
+        priceLine: `/ ${pack} ${size} | Giao từ TP.HCM`,
+        note: '',
+        bullets: [
+          'Chua tỉnh vị, sần sật đã miệng: Vị chua thanh là chủ đạo, ít ngọt, dẻo vừa mà vẫn giữ độ sần của thịt cóc.',
+          'Cay dịu dễ chiều: Áo muối ớt mặn cay vừa phải, hợp cả người thích ăn vặt chua cay nhẹ.',
+          'Nguyên túi chính hãng: Dòng GoodGood của Viza Food (Dried Ambarella), hàn kín, không sang chiết.',
+          'Dễ ghép đơn freeship: Mua thêm {remaining} để đạt đơn {freeShip} miễn phí giao hàng.',
+        ],
+      },
+      sections: [
+        {
+          h: 'Ưu đãi & phí giao',
+          offers: true,
+          combos: true,
+          body: 'Giá túi lấy theo danh mục đang bán. Phí giao, mức miễn phí và chiết khấu theo đơn tính từ cài đặt của shop. Combo gợi ý lấy tên, đường dẫn và mức tiết kiệm từ danh mục đang bán.',
+        },
+        {
+          h: 'Hương vị & trải nghiệm',
+          body: 'Mở túi là dậy vị chua thanh đúng chất cóc, cắn vào dẻo ráo và sần sật chứ không mềm nhũn. Hợp để đổi gió giữa những món sấy ngọt, nhâm nhi lúc làm việc, học bài hay đi đường xa.',
+        },
+        {
+          h: 'Quy cách & thành phần',
+          body: [
+            `Quy cách: ${pack} ${size} nguyên bản từ nhà sản xuất. Dòng cóc muối ớt GoodGood còn có bản túi xanh 80g và túi đỏ 100g tùy quy cách.`,
+            'Thông tin nhãn: Bao bì ghi nhận Natural Guaranteed 100%, No Cholesterol, Fresh Fruit. Chi tiết thành phần và hạn dùng in trực tiếp trên từng túi; shop không tẩm ướp thêm.',
+          ].join('\n\n'),
+        },
+        {
+          h: 'Bảo quản',
+          body: 'Để nơi khô mát, tránh nắng. Sau khi mở túi, nên dùng ngay hoặc hết trong 3 ngày để giữ độ giòn sần và lớp áo muối ớt.',
+        },
+        {
+          h: 'Hợp với ai',
+          body: 'Người mê vị chua mặn cay kiểu ăn vặt tuổi thơ, muốn thử 1 túi nhỏ trước khi lên size lớn hoặc ghép thêm combo vị chua cay.',
+        },
+      ],
+      faqs: [
+        {
+          q: 'Túi xanh 80g và túi đỏ 100g có khác vị không?',
+          a: 'Cùng dòng cóc muối ớt GoodGood, khác quy cách đóng gói; thông tin chi tiết xem trên bao bì từng túi.',
+        },
+        {
+          q: 'Bao bì có ghi Halal không?',
+          a: 'Không, nhãn cóc ghi Natural Guaranteed 100%, No Cholesterol, Fresh Fruit.',
+        },
+        {
+          q: 'Phí giao thế nào?',
+          a: '{shipFaq}',
+        },
+      ],
+      close: {
+        h: 'Đặt cóc sấy dẻo muối ớt GoodGood',
+        body: `Mộc Quả trái cây sấy · ${address} · Zalo ${zalo}`,
+      },
+    };
+  },
 };
 
 function gramOf(weight) {
@@ -434,7 +503,8 @@ function fill(text, ctx) {
     .replaceAll('{freeshipHint}', ctx.freeshipHint || '')
     .replaceAll('{freeshipLine}', ctx.freeshipLine || '')
     .replaceAll('{shipFaq}', ctx.shipFaq || '')
-    .replaceAll('{freeshipComboLine}', ctx.freeshipComboLine || '');
+    .replaceAll('{freeshipComboLine}', ctx.freeshipComboLine || '')
+    .replaceAll('{remaining}', ctx.remainingLabel || '');
 }
 
 export function renderBan4(doc, ctx) {

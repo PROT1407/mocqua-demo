@@ -340,6 +340,7 @@ const BAN4_COMBOS = {
   'mit-say-gion': ['vz-mix-cb4-kita-fh', 'vz-mix-cb3-an-vat', 'vz-mix-cb-ch-mit', 'vz-mix-cb-xmi'],
   'mang-cut-say-thang-hoa-goodgood': ['vz-mix-cb3-thang-hoa', 'vz-mix-cb-ymmcmo', 'combo-xoai-mangcut-saurieng'],
   'xoai-say-deo-muoi-ot': ['vz-mix-cb4-kita-fh'],
+  'coc-say-deo-muoi-ot-goodgood': ['vz-gg-cb-xc'],
 };
 
 function ban4Deals(offer, ids) {
@@ -390,6 +391,7 @@ function ban4TokenCtx(priceLabel, offer, facts) {
     freeshipComboLine: remain > 0
       ? `Mua thêm ${vnd(remain)} (hoặc ghép combo) để đạt mốc miễn phí giao hàng ${vnd(free)}.`
       : 'Túi này đã đủ mức miễn phí giao hàng.',
+    remainingLabel: vnd(remain),
   };
 }
 
