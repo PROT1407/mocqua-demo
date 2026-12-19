@@ -137,6 +137,80 @@ const BAN4 = {
       },
     };
   },
+  'mit-say-gion'(facts) {
+    const address = shopContact.address;
+    const zalo = shopContact.phones[0]?.display || '';
+    const weight = String(facts?.weight || '300g').trim() || '300g';
+    return {
+      title: 'Mít Thái Sấy Giòn Fresh & Healthy 300g | Thơm Ngọt, Giòn Rụm - Mộc Quả',
+      meta: 'Mít Thái sấy giòn Fresh & Healthy (Viza Food) túi 300g tại Mộc Quả. Múi vàng giòn rụm, thơm dịu ngọt thanh, nguyên túi hàn kín. Giao nhanh TP.HCM, miễn phí ship từ {freeShipK}.',
+      hero: {
+        eyebrow: 'MỘC QUẢ · ĐỒ ĂN VẶT TRÁI CÂY SẤY',
+        title: 'Mít Thái sấy giòn Fresh & Healthy – Túi 300g (Viza Food)',
+        priceLine: '/ túi {weight} | Giao nhanh từ TP.HCM',
+        note: '',
+        bullets: [
+          'Múi mít Thái chín sấy giòn: Giòn rụm, xốp vừa, không phải mít dẻo hay sấy thăng hoa.',
+          'Thơm dịu, ngọt thanh: Hương mít chín rõ nét, ít ngấy, không chua như xoài hay măng cụt.',
+          'Nguyên túi chính hãng: Dòng Fresh & Healthy (Jackfruit Chips) của Viza Food, đóng gói hàn kín.',
+          'Tiện lợi cho cả nhà: Dễ gắp bày mâm Tết, không dính mủ như mít tươi. {freeshipHint}',
+        ],
+      },
+      sections: [
+        {
+          h: 'Ưu đãi & Chính sách giao hàng',
+          offers: true,
+          body: 'Giá túi lấy theo danh mục đang bán. Phí giao, mức miễn phí và chiết khấu theo đơn tính từ cài đặt của shop.',
+        },
+        {
+          h: 'Gợi ý ghép combo tiết kiệm',
+          combos: true,
+          body: 'Các combo dưới đây lấy tên, đường dẫn và số tiền tiết kiệm từ danh mục đang bán.',
+        },
+        {
+          h: 'Hương vị & Trải nghiệm',
+          body: 'Từng múi mít vàng khô, cắn nhẹ đã nghe độ giòn, dậy hương mít chín trước khi cảm nhận vị ngọt thanh. Sấy giòn ráo tay, có thể bày đĩa tiếp khách ngày Tết, nhâm nhi xem phim hoặc cho trẻ nhỏ cùng ăn mà không vướng mủ hay nặng tay như bổ trái tươi.',
+        },
+        {
+          h: 'Quy cách & Nguồn gốc',
+          body: [
+            `Quy cách: Túi ${weight}. Dòng sản phẩm có cỡ 300g và 500g.`,
+            'Mẫu bao bì: Hiện Mộc Quả giao mẫu bao bì Fresh & Healthy mới, chữ Jackfruit Chips trên túi. Mẫu bao bì vàng cũ đã ngừng cập nhật trên trang này.',
+            'Phù hợp với gia đình có trẻ nhỏ, người thích vị mít giòn rụm, hoặc khách muốn thử một túi trước khi ghép đơn combo.',
+          ].join('\n\n'),
+        },
+        {
+          h: 'Thành phần, Hạn dùng & Bảo quản',
+          body: [
+            'Mộc Quả giao nguyên túi từ Viza Food, không rang lại và không tẩm hay rắc thêm đường tại shop. Thông tin thành phần, chứng nhận và hạn sử dụng được in trực tiếp trên bao bì từng lô. Shop luôn ưu tiên lô mới.',
+            'Để túi chưa mở ở nơi khô ráo, thoáng mát, tránh nắng. Sau khi mở, túi hàn kín, nên dùng ngay hoặc hết trong vòng 3 ngày. Nếu ăn ít, hãy chia ra hũ hoặc túi nhỏ, không để mở qua đêm.',
+          ].join('\n\n'),
+        },
+      ],
+      faqs: [
+        {
+          q: 'Shop còn giao mẫu bao bì vàng cũ không?',
+          a: 'Không. Hiện trang này áp dụng mẫu bao bì Fresh & Healthy mới chính hãng từ Viza Food.',
+        },
+        {
+          q: 'Mít Thái sấy giòn khác gì mít sấy thăng hoa?',
+          a: 'Sản phẩm là Mít Thái sấy giòn, múi vàng, giòn rụm, xốp vừa. Khác với sấy thăng hoa thường thấy ở sầu riêng hoặc măng cụt, kết cấu xốp tan.',
+        },
+        {
+          q: 'Tôi xem thành phần và hạn dùng ở đâu?',
+          a: 'Chi tiết thành phần và hạn sử dụng được in rõ trên bao bì sản phẩm. Mộc Quả bán nguyên túi và gửi lô mới.',
+        },
+        {
+          q: 'Phí giao hàng tính thế nào?',
+          a: '{shipPolicy}',
+        },
+      ],
+      close: {
+        h: 'Đặt Mít Thái sấy giòn Fresh & Healthy',
+        body: `Mộc Quả, ${address}. Zalo ${zalo}. Nhắn để được tư vấn vị, hoặc ghép giỏ quà Tết.`,
+      },
+    };
+  },
 };
 
 function gramOf(weight) {
@@ -205,7 +279,9 @@ function fill(text, ctx) {
     .replaceAll('{freeShip}', ctx.freeShipLabel || '')
     .replaceAll('{freeShipK}', ctx.freeShipK || '')
     .replaceAll('{shipFee}', ctx.shipFeeLabel || '')
-    .replaceAll('{shipPolicy}', ctx.shipPolicy || '');
+    .replaceAll('{shipPolicy}', ctx.shipPolicy || '')
+    .replaceAll('{weight}', ctx.weight || '')
+    .replaceAll('{freeshipHint}', ctx.freeshipHint || '');
 }
 
 export function renderBan4(doc, ctx) {
@@ -219,7 +295,8 @@ export function renderBan4(doc, ctx) {
     const body = paras(fill(section.body, ctx)).map((line) => `<p>${esc(line)}</p>`).join('');
     const ship = section.ship && ctx.shipText ? `<p>${esc(ctx.shipText)}</p>` : '';
     const offers = section.offers && ctx.offerHtml ? ctx.offerHtml : '';
-    return `<section><h2>${esc(section.h)}</h2>${items ? `<ul>${items}</ul>` : ''}${body}${ship}${offers}</section>`;
+    const combos = section.combos && ctx.comboHtml ? ctx.comboHtml : '';
+    return `<section><h2>${esc(section.h)}</h2>${items ? `<ul>${items}</ul>` : ''}${body}${ship}${offers}${combos}</section>`;
   }).join('');
   const questions = (doc.faqs || []).map((item) => `<details class="land__faq"><summary>${esc(item.q)}</summary><p>${esc(fill(item.a, ctx))}</p></details>`).join('');
   const close = fill(doc.close?.h || '', ctx);

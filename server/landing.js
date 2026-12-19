@@ -336,24 +336,41 @@ function ban4ShipPolicy() {
   return `${shipLine(settings)} Chiết khấu theo đơn: ${tiers}.`;
 }
 
-function ban4OfferHtml(offer) {
+function ban4Deals(offer, ids) {
+  const wanted = new Set(ids);
+  return comboDeals(catalog()).filter((deal) => wanted.has(deal.id) && deal.save > 0 && deal.slots.some((slot) => slot.accept.has(offer.sku)));
+}
+
+function ban4ComboHtml(offer, ids) {
+  const deals = ban4Deals(offer, ids);
+  if (!deals.length) return '';
+  const combos = deals.map((deal) => `<li><a href="${esc(deal.href)}">${esc(deal.name)}</a> tiết kiệm ${esc(vnd(deal.save))} so với mua từng món.</li>`).join('');
+  return `<ul>${combos}</ul>`;
+}
+
+function ban4OfferHtml(offer, { combos = true } = {}) {
   const settings = getSettings();
   const nudge = shipNudge(offer.price, settings);
   const discounts = discountLines(settings, 'tui').map((line) => `<p>${esc(line)}</p>`).join('');
-  const wanted = new Set(['vz-mix-cb-msr', 'vz-mix-cb3-hat-sr']);
-  const deals = comboDeals(catalog()).filter((deal) => wanted.has(deal.id) && deal.save > 0 && deal.slots.some((slot) => slot.accept.has(offer.sku)));
-  const combos = deals.map((deal) => `<li><a href="${esc(deal.href)}">${esc(deal.name)}</a> tiết kiệm ${esc(vnd(deal.save))} so với mua từng món.</li>`).join('');
-  return `<p>${esc(shipLine(settings))}</p>${nudge ? `<p>${esc(nudge)}</p>` : ''}${discounts}${combos ? `<p>Gợi ý combo tiết kiệm:</p><ul>${combos}</ul>` : ''}`;
+  const comboBlock = combos ? ban4ComboHtml(offer, ['vz-mix-cb-msr', 'vz-mix-cb3-hat-sr']) : '';
+  return `<p>${esc(shipLine(settings))}</p>${nudge ? `<p>${esc(nudge)}</p>` : ''}${discounts}${comboBlock ? `<p>Gợi ý combo tiết kiệm:</p>${comboBlock}` : ''}`;
 }
 
-function ban4TokenCtx(priceLabel) {
+function ban4TokenCtx(priceLabel, offer, facts) {
   const settings = getSettings();
+  const price = Number(offer?.price) || 0;
+  const free = Number(settings.freeShip) || 0;
+  const remain = free > price ? free - price : 0;
   return {
     priceLabel,
     freeShipLabel: vnd(settings.freeShip),
     freeShipK: kfmt(settings.freeShip),
     shipFeeLabel: vnd(settings.shipFee),
     shipPolicy: ban4ShipPolicy(),
+    weight: facts?.weight || offer?.weight || '',
+    freeshipHint: remain > 0
+      ? `Mua thêm ${vnd(remain)} để đạt mức freeship ${vnd(free)}.`
+      : 'Đơn từ túi này đã đủ mức miễn phí giao.',
   };
 }
 
@@ -729,7 +746,7 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
   const publicChosen = publicV2 ? chooseDocument(page, facts) : { doc: null, kind: 'cu' };
   const publicDoc = publicChosen.doc ? applyPlaceholders(publicChosen.doc, fills, { showMarks: false }) : null;
   const useBan4 = chosen.kind === 'v4' && doc?.hero;
-  const ban4Tokens = ban4TokenCtx(vnd(shown));
+  const ban4Tokens = ban4TokenCtx(vnd(shown), offer, facts);
   const ban4Doc = useBan4 ? applyBan4Tokens(doc, ban4Tokens) : null;
   const ban4Public = useBan4 ? applyBan4Tokens(applyPlaceholders(chosen.doc, fills, { showMarks: false }), ban4Tokens) : null;
   const description = useBan4
@@ -753,7 +770,8 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
     sku: offer.sku,
     oos: offer.oos,
     shipText: liveShipText(),
-    offerHtml: ban4OfferHtml(offer),
+    offerHtml: ban4OfferHtml(offer, { combos: facts.id !== 'mit-say-gion' }),
+    comboHtml: ban4ComboHtml(offer, ['vz-mix-cb4-kita-fh', 'vz-mix-cb3-an-vat', 'vz-mix-cb-ch-mit', 'vz-mix-cb-xmi']),
     image,
     thumbs: thumbs ? `<div class="land__thumbs">${thumbs}</div>` : '',
   }) : '';

@@ -406,7 +406,8 @@ test('mỗi món chủ lực một bài chữ, và chủ shop sửa được ch�
     seen.add(body);
   }
   const mit = JSON.stringify(voiceDocument({ id: 'mit-say-gion', weight: '300g' }, 'anvat'));
-  assert.match(mit, /mít sấy Thái/);
+  assert.match(mit, /Mít Thái sấy giòn/);
+  assert.doesNotMatch(mit, /Mít sấy Thái giòn|mít sấy Thái/);
   assert.doesNotMatch(mit, /95% xoài/);
   const mango = JSON.stringify(voiceDocument({ id: 'xoai-say-deo', weight: '200g' }, 'anvat'));
   assert.match(mango, /Đừng lẫn với túi Cheers\+/);
@@ -688,7 +689,7 @@ test('bản 4: chỉ combo xoài cóc, chỗ điền không ra trang khách', as
   const { vnd } = await import('./format.js');
   const { getSettings } = await import('./db.js');
   const { getShopCatalog } = await import('./catalog.js');
-  assert.deepEqual(ban4Ids(), ['vz-gg-cb-xc', 'sau-rieng-say-goodgood']);
+  assert.deepEqual(ban4Ids(), ['vz-gg-cb-xc', 'sau-rieng-say-goodgood', 'mit-say-gion']);
   const src = fs.readFileSync(new URL('./landing-ban4.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /95000|95\.000|110000|110\.000|30\.000|300\.000|173000|271000|Thập cẩm|luôn gửi lô mới|luôn xuất lô mới|zip|kéo khóa|Ri6/);
   const shell = renderBan4({
@@ -912,6 +913,79 @@ test('bản 4 sầu riêng GoodGood: giá và combo lấy từ danh mục', asyn
     assert.match(preview, /FAQPage/);
     assert.match(preview, /sấy giòn hay sấy thăng hoa/);
     assert.doesNotMatch(preview.slice(preview.indexOf('<main'), preview.indexOf('</main>')), /zip|kéo khóa|Thập cẩm|Ri6|Danh mục không chép|Đừng lấy/);
+    await fetch(base + `/api/admin/landings/${id}`, { method: 'DELETE', headers });
+    await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: false }) });
+  } finally {
+    server.close();
+  }
+});
+
+test('bản 4 mít sấy Thái: giá, freeship và bốn combo lấy từ danh mục', async () => {
+  const { createApp } = await import('./index.js');
+  const { getShopCatalog } = await import('./catalog.js');
+  const { comboDeals } = await import('./deals.js');
+  const { getSettings } = await import('./db.js');
+  const { vnd } = await import('./format.js');
+  const app = createApp();
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const shop = getShopCatalog();
+  const product = shop.products.find((item) => item.id === 'mit-say-gion');
+  const variant = product.variants.find((item) => item.sku === 'MQ-GMI-300-FH');
+  const settings = getSettings();
+  const ids = ['vz-mix-cb4-kita-fh', 'vz-mix-cb3-an-vat', 'vz-mix-cb-ch-mit', 'vz-mix-cb-xmi'];
+  const deals = comboDeals(shop).filter((deal) => ids.includes(deal.id));
+  try {
+    const login = await fetch(base + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'landing-test-pass' }),
+    });
+    const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
+    const headers = { cookie, 'content-type': 'application/json' };
+    const made = await fetch(base + '/api/admin/landings', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ productId: 'mit-say-gion', sku: variant.sku, tone: 'anvat' }),
+    });
+    const created = await made.json();
+    assert.equal(made.status, 201, JSON.stringify(created));
+    assert.ok(created.page.editions.includes('v4'));
+    assert.equal(created.page.edition, 'cuon');
+    const id = created.page.id;
+    const path = created.page.path;
+    await fetch(base + `/api/admin/landings/${id}`, { method: 'POST', headers, body: JSON.stringify({ edition: 'v4' }) });
+    await fetch(base + `/api/admin/landings/${id}/publish`, { method: 'POST', headers, body: JSON.stringify({ published: true }) });
+    await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: true }) });
+    const hidden = await (await fetch(base + path)).text();
+    assert.doesNotMatch(hidden, /Mít Thái Sấy Giòn Fresh/);
+    const preview = await (await fetch(base + path + '?xem=v2', { headers: { cookie } })).text();
+    assert.match(preview, /<title>Mít Thái Sấy Giòn Fresh &amp; Healthy 300g \| Thơm Ngọt, Giòn Rụm - Mộc Quả<\/title>/);
+    assert.match(preview, /Mít Thái sấy giòn Fresh &amp; Healthy – Túi 300g \(Viza Food\)/);
+    assert.doesNotMatch(preview.slice(preview.indexOf('<main'), preview.indexOf('</main>')), /Mít sấy Thái giòn|mít sấy Thái/);
+    assert.match(preview, new RegExp(vnd(variant.price).replace(/\./g, '\\.')));
+    assert.match(preview, /túi 300g \| Giao nhanh từ TP\.HCM/);
+    const remain = settings.freeShip - variant.price;
+    if (remain > 0) assert.match(preview, new RegExp(`Mua thêm ${vnd(remain).replace(/\./g, '\\.')} để đạt mức freeship ${vnd(settings.freeShip).replace(/\./g, '\\.')}`));
+    assert.match(preview, /Ưu đãi &amp; Chính sách giao hàng/);
+    assert.match(preview, /Gợi ý ghép combo tiết kiệm/);
+    assert.match(preview, /Hương vị &amp; Trải nghiệm/);
+    assert.match(preview, /Quy cách &amp; Nguồn gốc/);
+    assert.match(preview, /Thành phần, Hạn dùng &amp; Bảo quản/);
+    assert.match(preview, /Jackfruit Chips/);
+    assert.match(preview, /giảm 3%/);
+    assert.match(preview, /giảm 12%/);
+    assert.equal(deals.length, 4);
+    for (const deal of deals) {
+      assert.match(preview, new RegExp(deal.name.replace(/&/g, '&amp;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      assert.match(preview, new RegExp(`tiết kiệm ${vnd(deal.save).replace(/\./g, '\\.')}`));
+      assert.match(preview, new RegExp(deal.href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    }
+    assert.match(preview, /0919 997 283/);
+    assert.match(preview, /376\/15 Nguyễn Đình Chiểu/);
+    assert.match(preview, /FAQPage/);
+    assert.match(preview, /bao bì vàng cũ/);
+    assert.doesNotMatch(preview.slice(preview.indexOf('<main'), preview.indexOf('</main>')), /zip|kéo khóa|Thập cẩm|Ri6|Danh mục ghi|Shop không hẹn|Mộc Quả không ghi vườn/);
     await fetch(base + `/api/admin/landings/${id}`, { method: 'DELETE', headers });
     await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: false }) });
   } finally {
