@@ -115,23 +115,23 @@ const ESSAYS = {
   'mit-say-gion'(facts, tone) {
     const w = weight(facts, 'túi');
     return doc(
-      'Mít sấy Thái giòn Fresh & Healthy, múi vàng giòn rụm, thơm mít chín. Mộc Quả gửi túi đang bán.',
-      'Mít sấy Thái chín, tách múi, sấy giòn. Dòng Fresh & Healthy ghi Jackfruit Chips. Giòn rụm, không phải mít sấy dẻo và không phải sấy thăng hoa.',
+      'Mít Thái sấy giòn Fresh & Healthy, múi vàng giòn rụm, thơm dịu ngọt thanh. Mộc Quả gửi nguyên túi.',
+      'Mít Thái chín, tách múi, sấy giòn. Dòng Fresh & Healthy của Viza Food, chữ Jackfruit Chips trên túi. Giòn rụm, không phải mít dẻo và không phải sấy thăng hoa.',
       [
-        'Múi vàng, khô, cắn kêu nhẹ, thơm mùi mít chín. Vị ngọt mít, không chua như xoài hay măng cụt. Danh mục gọi giòn rụm, thơm mùi mít chín, hợp ăn vặt. Mộc Quả không nói “giòn như khoai tây chiên”. Đây là múi mít sấy, xốp vừa, thơm trước khi ngọt. Ăn vài múi là đủ để hình dung cả túi.',
-        `Túi trên trang này là ${w}. Dòng có túi 300g và 500g. Danh mục ghi mẫu bao bì vàng cũ đã hết, hiện giao túi mít sấy Thái Fresh & Healthy mới, đóng gói 300g khi là cỡ đó. Shop không hẹn trả lại túi vàng cũ. Tên món là mít sấy Thái, không gọi tên giống khác. Mộc Quả không ghi vườn. Nhãn dòng là Fresh & Healthy của Viza Food, chữ Jackfruit Chips trên túi.`,
-        'Danh mục không chép dòng thành phần hay chứng nhận của túi mít này. Mộc Quả không điền “không đường” hay “không dầu” nếu bao bì trang này chưa ghi. Anh/chị xem thành phần trên túi khi nhận. Shop bán nguyên túi, không rang lại, không rắc thêm đường tại cửa hàng.',
-        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng trong danh mục. Túi mít sấy Thái hàn kín. Mở rồi ăn ngay, muộn nhất trong ba ngày, kẻo múi hết giòn. Túi chưa mở để khô mát, tránh nắng. Túi 300g vừa cả nhà một lần; ăn một mình thì chia phần, đừng để túi mở qua đêm.',
+        'Từng múi mít vàng khô, cắn nhẹ đã nghe độ giòn. Hương mít chín lên trước, rồi mới tới vị ngọt thanh. Ít ngấy, không chua như xoài hay măng cụt. Sấy giòn nên ráo tay, bày đĩa được, không vướng mủ như bổ trái tươi. Ăn vài múi là đủ để biết cả túi.',
+        `Túi trên trang này là ${w}. Dòng Mít Thái sấy giòn Fresh & Healthy có cỡ 300g và 500g. Hiện Mộc Quả giao mẫu bao bì mới, chữ Jackfruit Chips trên túi. Mẫu bao bì vàng cũ đã ngừng. Giá lấy theo danh mục đang bán, không ghi cứng trong bài.`,
+        'Mộc Quả giao nguyên túi từ Viza Food, không rang lại, không tẩm hay rắc thêm đường tại shop. Thành phần, chứng nhận và hạn dùng in trên bao bì từng lô. Anh/chị đọc mặt túi khi nhận hàng. Shop luôn ưu tiên gửi lô mới.',
+        'Túi chưa mở để nơi khô ráo, thoáng mát, tránh nắng. Túi hàn kín. Mở rồi ăn ngay, muộn nhất trong ba ngày, kẻo múi hết giòn. Ăn ít thì chia ra hũ hoặc túi nhỏ, không để túi mở qua đêm.',
         `Một nắm nhỏ là món nhấm. Cả túi để nhà ăn dần. ${toneLine(tone, {
           tet: 'Tết, mít giòn để đĩa cho trẻ và người lớn cùng gắp. Thơm mít, không cần trái tươi nặng mâm.',
-          anvat: 'Ngăn kéo bàn, một nhúm buổi chiều. Giòn nên ăn được lúc đang làm việc, không dính tay như mít tươi.',
+          anvat: 'Xem phim hay giờ nghỉ, một nhúm buổi chiều. Giòn, không dính tay như mít tươi.',
           qua: 'Túi mới, nhãn rõ, bỏ vào giỏ quà cùng một túi dẻo là đủ hai cách ăn.',
         })}`,
-        'Hợp nhà có trẻ, người thích mít mà ngại mủ mít tươi, và ai muốn món giòn chứ không dẻo. Nên thử một túi trước khi ghép với xoài. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+        'Hợp nhà có trẻ nhỏ, người thích mít giòn rụm, và khách muốn thử một túi trước khi ghép combo. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
       ],
       [
-        { q: 'Còn túi vàng cũ không?', a: 'Danh mục ghi mẫu bao bì vàng đã hết. Shop đang giao túi Fresh & Healthy mới.' },
-        { q: 'Sấy giòn khác sấy thăng hoa thế nào?', a: 'Túi này là mít sấy giòn, múi vàng giòn rụm. Sấy thăng hoa là cách làm của sầu riêng hay măng cụt, miếng xốp tan kiểu khác.' },
+        { q: 'Shop còn giao mẫu bao bì vàng cũ không?', a: 'Không. Hiện trang này giao mẫu bao bì Fresh & Healthy mới của Viza Food.' },
+        { q: 'Mít Thái sấy giòn khác gì mít sấy thăng hoa?', a: 'Túi này là Mít Thái sấy giòn, múi vàng, giòn rụm, xốp vừa. Sấy thăng hoa thường thấy ở sầu riêng hay măng cụt, miếng xốp tan.' },
       ],
     );
   },
