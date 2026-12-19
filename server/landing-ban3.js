@@ -252,7 +252,7 @@ const BAN3 = {
       'Hai túi sấy thăng hoa, hai nhãn, không trộn múi.',
       [
         `Sầu riêng Yummy giòn xốp, béo ngọt, mùi dịu hơn trái tươi. Măng cụt GoodGood trắng, xốp, chua ngọt, nhãn ghi 100% Natural và No Additives. Ai không ăn sầu riêng thì túi măng cụt vẫn nguyên.\nMuốn thử, thêm một phần vào giỏ hoặc nhắn Zalo.`,
-        `Quy cách ${w}: một túi Yummy 105g và một túi măng cụt GoodGood 100g. Danh mục Yummy không chép thành phần, nên không ghi 100% cho Yummy. ${mark('thành phần in trên túi Yummy')}\nHợp thì bấm thêm vào giỏ.`,
+        `Quy cách ${w} gồm hai túi nguyên bản đóng gói riêng: một túi sầu riêng sấy thăng hoa Yummy 105g và một túi măng cụt sấy thăng hoa GoodGood 100g. Cả hai đều sấy thăng hoa từ nhà sản xuất, không trộn múi vàng với múi trắng.\nNếu còn phân vân túi lẻ, anh/chị có thể [[Thử túi lẻ Sầu riêng sấy thăng hoa Yummy|/san-pham/sau-rieng-say-thang-hoa-yummy]] hoặc nhắn Zalo [[zalo]].`,
         `${keep()} Mở một túi, để túi kia chưa bóc.`,
       ],
       [

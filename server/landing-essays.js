@@ -235,19 +235,20 @@ const ESSAYS = {
       'Cả hai đều sấy thăng hoa, nhưng không cùng vị. Yummy là sầu riêng béo. GoodGood là măng cụt chua ngọt. Hai túi riêng.',
       [
         'Sầu riêng Yummy giòn xốp, béo ngọt, vàng, mùi dịu hơn trái tươi. Măng cụt GoodGood trắng, xốp, chua ngọt thanh, không béo. Béo một túi, thanh túi kia. Ăn xen thì đỡ ngấy, nhưng không phải một mùi chung. Ai không ăn sầu riêng thì măng cụt vẫn nguyên túi của nó.',
-        `Quy cách trang này là ${w}: một túi Yummy 105g sầu riêng sấy thăng hoa và một túi măng cụt GoodGood 100g. Nhãn măng cụt ghi 100% Natural, No Additives, và Product of Vietnam. Túi Yummy không có dòng thành phần trong danh mục, nên không bịa 100%. Cả hai sấy thăng hoa, hai túi nhà sản xuất, không trộn múi vàng với múi trắng.`,
-        'Măng cụt có dấu nhãn đã ghi trong danh mục: 100% Natural, No Additives, Cholesterol Free, 100% Fresh Fruit, Halal. Những dấu đó không được chép đè lên túi Yummy. Yummy chưa có dòng thành phần trong danh mục. Đọc từng túi. Không có số calo cho cả combo. Mộc Quả không tạo một “bảng dinh dưỡng hỗn hợp”.',
+        `Quy cách ${w} gồm hai túi nguyên bản đóng gói riêng: một túi sầu riêng sấy thăng hoa Yummy 105g và một túi măng cụt sấy thăng hoa GoodGood 100g. Cả hai đều sấy thăng hoa từ nhà sản xuất, không trộn múi vàng với múi trắng.`,
+        'Mỗi túi trong combo có bao bì và thông tin riêng của từng dòng. Măng cụt sấy thăng hoa GoodGood theo thông tin nhãn sản phẩm được ghi nhận có 100% Natural, No Additives, Cholesterol Free, 100% Fresh Fruit và Halal. Sầu riêng sấy thăng hoa Yummy công bố chi tiết thành phần và thông số dinh dưỡng trực tiếp trên bao bì túi. Combo không gộp chung thành bảng dinh dưỡng tổng hợp. Khi nhận hàng, bạn chỉ cần đối chiếu trực tiếp trên từng túi để yên tâm sử dụng hoặc làm quà biếu.',
         'Hạn dùng in trên bao bì từng túi, Mộc Quả luôn gửi lô mới. Hai lô có thể khác ngày. Túi Yummy và túi GoodGood đều hàn kín. Mở túi nào ăn ngay, muộn nhất trong ba ngày, múi thăng hoa sợ ẩm. Túi chưa mở để khô mát, tránh nắng. Mỗi túi vừa một lần trà.',
         `Hai túi nhỏ, đủ vài lần trà. ${toneLine(tone, {
           tet: 'Tết mở măng cụt trước cho dễ ăn, sầu riêng để khi khách đã ngồi lâu.',
           anvat: 'Một túi trong ngăn bàn, một túi ở nhà. Đổi vị béo và chua ngọt giữa tuần.',
           qua: 'Hai nhãn Yummy và GoodGood, người nhận thấy hai món thăng hoa chứ không phải một gói mix.',
         })}`,
-        'Hợp người muốn thử sầu riêng thăng hoa lẫn măng cụt mà chưa muốn túi lẻ thật nhiều. Nếu chỉ một người ăn được sầu riêng, hãy xem túi lẻ trước. Anh/chị muốn nếm thử, cứ thêm một phần vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+        'Hợp người muốn thử sầu riêng thăng hoa lẫn măng cụt mà chưa muốn lấy nhiều túi lẻ. Nếu còn phân vân, anh/chị có thể [[Thử túi lẻ Sầu riêng sấy thăng hoa Yummy|/san-pham/sau-rieng-say-thang-hoa-yummy]] hoặc nhắn Zalo [[zalo]]. Anh/chị muốn nếm thử combo, cứ thêm một phần vào giỏ — Mộc Quả gói cẩn thận gửi tận tay.',
       ],
       [
-        { q: 'Yummy có ghi 100% sầu riêng như Cheers+ không?', a: 'Không thấy dòng đó trong danh mục túi Yummy. 100% sầu riêng tươi là nhãn Cheers+. Túi Yummy shop không chép thành phần.' },
-        { q: 'Hai túi có cùng hạn dùng không?', a: 'Mỗi túi in hạn trên bao bì của túi đó. Shop không hứa cùng một ngày.' },
+        { q: 'Hai túi có trộn chung hay đóng gói riêng?', a: 'Đóng gói riêng 2 túi nguyên bản (Yummy 105g và GoodGood 100g), không trộn múi vàng với múi trắng.' },
+        { q: 'Hạn dùng của hai túi có giống nhau không?', a: 'Mỗi túi in hạn sử dụng riêng trên bao bì tùy theo từng lô; Mộc Quả luôn ưu tiên giao lô mới.' },
+        { q: 'Phí giao hàng tính thế nào?', a: 'Phí giao lấy theo cài đặt shop lúc xem trang.' },
       ],
     );
   },

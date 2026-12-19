@@ -725,7 +725,7 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
   const chosen = v2 ? chooseDocument(page, facts) : { doc: null, kind: 'cu' };
   const fills = readBundle().fills?.[page.productId] || {};
   const doc = chosen.doc ? applyPlaceholders(chosen.doc, fills, { showMarks: !!(owner && preview) }) : null;
-  const faqs = doc ? doc.faqs : landingFaqs();
+  const faqs = withLiveShip(doc ? doc.faqs : landingFaqs());
   const story = doc
     ? sectionsHtml(doc.sections, faqs, doc.intro)
     : `${prose(page.description)}${String(page.description || '').includes(faqs[0].a) ? '' : sectionsHtml([], faqs)}`;
@@ -868,9 +868,28 @@ ${body}
 </html>`;
 }
 
+function liveShipAnswer() {
+  const settings = getSettings();
+  const min = Number.isInteger(settings.giftMin) ? settings.giftMin : 199000;
+  return `Đơn từ ${vnd(min)} phí ship ${vnd(settings.shipFee)}. Đơn từ ${vnd(settings.freeShip)} được miễn phí giao hàng.`;
+}
+
+function withLiveShip(faqs) {
+  return (faqs || []).map((item) => (
+    item?.q === 'Phí giao hàng tính thế nào?' ? { ...item, a: liveShipAnswer() } : item
+  ));
+}
+
+function linkProse(escaped) {
+  const zalo = shopContact.phones[0] || {};
+  return String(escaped || '')
+    .replace(/\[\[([^\]|]+)\|(\/san-pham\/[a-z0-9-]+)\]\]/g, '<a href="$2">$1</a>')
+    .replace(/\[\[zalo\]\]/g, `<a href="https://zalo.me/${esc(zalo.tel || '')}" target="_blank" rel="noopener">${esc(zalo.display || '')}</a>`);
+}
+
 function sectionsHtml(sections, faqs, intro) {
-  const lead = String(intro || '').split(/\n+/).map((line) => line.trim()).filter(Boolean).map((line) => `<p>${esc(line)}</p>`).join('');
-  const blocks = sections.map((section) => `<section><h2>${esc(section.h)}</h2>${sectionParas(section).map((line) => `<p>${esc(line)}</p>`).join('')}</section>`).join('');
+  const lead = String(intro || '').split(/\n+/).map((line) => line.trim()).filter(Boolean).map((line) => `<p>${linkProse(esc(line))}</p>`).join('');
+  const blocks = sections.map((section) => `<section><h2>${esc(section.h)}</h2>${sectionParas(section).map((line) => `<p>${linkProse(esc(line))}</p>`).join('')}</section>`).join('');
   const questions = faqs?.length
     ? `<section><h2>Câu hỏi thường gặp</h2>${faqs.map((item) => `<details class="land__faq"><summary>${esc(item.q)}</summary><p>${esc(item.a)}</p></details>`).join('')}</section>`
     : '';
@@ -917,11 +936,13 @@ export function sanitizeVoice(raw) {
   })).filter((section) => section.h && section.body);
   if (!meta) throw problem(400, 'Điền mô tả ngắn cho trang.');
   if (!sections.length) throw problem(400, 'Cần ít nhất một mục.');
-  const faqs = (Array.isArray(raw?.faqs) ? raw.faqs : []).slice(0, 8).map((item) => ({
+  const given = (Array.isArray(raw?.faqs) ? raw.faqs : []).slice(0, 8).map((item) => ({
     q: plainVoice(item?.q, 180).replace(/\s+/g, ' ').trim(),
     a: plainVoice(item?.a, 800),
-  })).filter((item) => item.q && item.a && !/phí giao/i.test(item.q));
-  faqs.push({ q: 'Phí giao hàng thế nào?', a: SHIP_ANSWER });
+  })).filter((item) => item.q && item.a);
+  const ship = given.find((item) => /phí giao/i.test(item.q));
+  const faqs = given.filter((item) => !/phí giao/i.test(item.q));
+  faqs.push({ q: ship?.q || 'Phí giao hàng thế nào?', a: SHIP_ANSWER });
   const blob = [meta, intro, ...sections.flatMap((section) => [section.h, section.body]), ...faqs.flatMap((item) => [item.q, item.a])].join('\n');
   if (/thần thánh|số 1|\bri\s*6\b/i.test(blob)) throw problem(400, 'Chữ còn từ không dùng.');
   return { meta, intro, sections, faqs };
