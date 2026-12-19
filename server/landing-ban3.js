@@ -84,7 +84,7 @@ const BAN3 = {
       'Cheers+ của Viza Food, sầu riêng sấy thăng hoa. Mở gói nào ăn gói đó.',
       [
         `Giòn xốp, béo và ngọt đậm của sầu riêng chín. Mùi vừa, không phải trái tươi bổ giữa phòng. Nhãn gợi ý ăn trực tiếp, hoặc dùng cho kem và bánh trái cây.\nMuốn thử, thêm một túi vào giỏ hoặc nhắn Zalo.`,
-        `Túi ${w}, trắng viền đỏ, ghi Vacuum Freeze Dried Durian và “3 pack inside”. Nhãn ghi thành phần 100% sầu riêng tươi, sản phẩm của Công ty Cổ phần Vi Za Food. Còn có dấu Natural Guaranteed 100%. Đó là chữ trên túi, không phải vườn ở nơi khác.\nHợp thì bấm thêm vào giỏ.`,
+        `Túi ${w}, trắng viền đỏ, ghi Vacuum Freeze Dried Durian và “3 pack inside”. Nhãn ghi thành phần 100% sầu riêng tươi, sản phẩm của Công ty Cổ phần Vi Za Food. Còn có dấu Natural Guaranteed 100% và Halal.\nHợp thì bấm thêm vào giỏ.`,
         `${keep()} Hai gói chưa bóc thì để nguyên trong túi lớn.`,
       ],
       [
@@ -105,15 +105,15 @@ const BAN3 = {
       'Lát xoài chín, dẻo, chua ngọt. Không phải miếng thăng hoa giòn xốp.',
       'Xoài sấy dẻo Fresh & Healthy của Viza Food. Đổi màu túi, không đổi vị.',
       [
-        `Dẻo mềm, ngọt trước, chua nhẹ sau. Danh mục gọi là lát xoài chín vàng óng, chua ngọt hài hoà. Ai muốn miếng tan trong miệng thì đây không phải túi đó.\nMuốn thử, thêm một túi vào giỏ hoặc nhắn Zalo.`,
-        `Xoài chín thái lát, sấy dẻo. Túi trên trang này là ${w}. Cùng khối lượng thì cùng giá, dù túi xanh, đáy xanh, kem đáy vàng, trắng trong hay hồng cam. Danh mục không in tỷ lệ xoài và đường. Đừng lẫn với Cheers+, nơi nhãn ghi 95% xoài. ${mark('thành phần in trên túi xoài Fresh & Healthy')}\nHợp thì bấm thêm vào giỏ.`,
+        `Dẻo mềm, ngọt trước, chua nhẹ sau. Lát xoài chín vàng óng, chua ngọt hài hòa. Đây là sấy dẻo, không phải miếng thăng hoa.\nMuốn thử, thêm một túi vào giỏ hoặc nhắn Zalo.`,
+        `Xoài chín thái lát, sấy dẻo. Túi trên trang này là ${w}. Cùng khối lượng thì cùng giá, dù túi xanh, đáy xanh, kem đáy vàng, trắng trong hay hồng cam. Thành phần in trên bao bì. Đừng lẫn với Cheers+, nơi nhãn ghi 95% xoài.\nHợp thì bấm thêm vào giỏ.`,
         keep(),
       ],
       [
-        { q: `${name} có tốt không?`, a: 'Danh mục ghi lát dẻo, chua ngọt hài hoà. Không giòn xốp. Nếm một lát là biết có hợp không.' },
+        { q: `${name} có tốt không?`, a: 'Lát dẻo, chua ngọt hài hòa. Không giòn xốp. Nếm một lát là biết có hợp không.' },
         { q: `Cách bảo quản ${name}?`, a: 'Túi hàn kín. Mở ra ăn ngay, muộn nhất trong ba ngày, kẻo lát dai. Còn dư cho vào hộp đậy kín, để khô mát.' },
         { q: `Mua ${name} ở đâu?`, a: `Mua tại Mộc Quả, gửi từ TP.HCM. ${mark(PROMPTS.ship)}` },
-        { q: 'Đổi màu túi có đổi xoài không?', a: 'Không. Danh mục nói nhiều mẫu bao bì, bên trong cùng một loại xoài sấy dẻo.' },
+        { q: 'Đổi màu túi có đổi xoài không?', a: 'Không. Nhiều mẫu bao bì, bên trong cùng một loại xoài sấy dẻo.' },
         { q: 'Bao bì thế nào?', a: `Nguyên túi Fresh & Healthy. ${mark(PROMPTS.pack)}` },
         { q: 'Túi mềm hoặc móp khi nhận thì sao?', a: `Chụp ảnh nhắn Zalo. ${mark(PROMPTS.damage)} ${mark(PROMPTS.returns)}` },
       ],
@@ -212,12 +212,12 @@ const BAN3 = {
       'Khoanh thơm sấy dẻo, chua ngọt thanh. Gói nhỏ, vừa một lần.',
       'Thơm sấy dẻo, còn gọi là dứa, dòng GoodGood của Viza Food.',
       [
-        `Chua ngọt thanh mát, dẻo. Danh mục không kể độ chua bằng số. Một khoanh là biết có hợp nước mình không.\nMuốn thử, thêm một túi vào giỏ hoặc nhắn Zalo.`,
-        `Thơm chín cắt khoanh, sấy dẻo. Túi trên trang này là ${w}. ${mark('thành phần in trên túi thơm')}\nHợp thì bấm thêm vào giỏ.`,
+        `Chua ngọt thanh mát, dẻo. Một khoanh là biết có hợp miệng không.\nMuốn thử, thêm một túi vào giỏ hoặc nhắn Zalo.`,
+        `Thơm chín cắt khoanh, sấy dẻo. Túi trên trang này là ${w}. Thành phần in trên bao bì.\nHợp thì bấm thêm vào giỏ.`,
         keep(),
       ],
       [
-        { q: `${name} có tốt không?`, a: 'Danh mục ghi khoanh thơm chua ngọt thanh mát. Gói nhỏ để nếm thử, không phải túi lớn cả nhà.' },
+        { q: `${name} có tốt không?`, a: 'Khoanh thơm chua ngọt thanh mát. Gói nhỏ để nếm thử, không phải túi lớn cả nhà.' },
         { q: `Cách bảo quản ${name}?`, a: 'Túi hàn kín. Mở ra ăn ngay, muộn nhất trong ba ngày. Còn dư cho vào hộp đậy kín, để khô mát.' },
         { q: `Mua ${name} ở đâu?`, a: `Mua tại Mộc Quả, gửi từ TP.HCM. ${mark(PROMPTS.ship)}` },
         { q: 'Bao bì thế nào?', a: `Gói GoodGood nguyên túi. ${mark(PROMPTS.pack)}` },
@@ -233,7 +233,7 @@ const BAN3 = {
       'Phần này là hai túi để riêng. Không phải một vị trộn.',
       [
         `Sầu riêng Cheers+ giòn xốp, béo ngọt, nhãn ghi 100% sầu riêng tươi, bên trong 3 gói nhỏ. Mít sấy Thái giòn rụm, vàng, thơm mít chín. Ăn sầu riêng trước thì mít sau là một nhịp nghỉ. Ai ngại mùi sầu riêng thì túi mít vẫn nguyên.\nMuốn thử, thêm một phần vào giỏ hoặc nhắn Zalo.`,
-        `Quy cách ${w}: một túi Cheers+ 105g và một túi mít sấy Thái Fresh & Healthy 300g. Mít giao túi mới, mẫu vàng cũ đã hết. Sầu riêng sấy thăng hoa. Mít sấy giòn, không phải thăng hoa. ${mark('thành phần in trên túi mít sấy Thái')}\nHợp thì bấm thêm vào giỏ.`,
+        `Quy cách ${w}: một túi Cheers+ 105g và một túi Mít Thái sấy giòn Fresh & Healthy 300g. Mít giao túi mới, mẫu vàng cũ đã hết. Sầu riêng sấy thăng hoa. Mít sấy giòn, không phải thăng hoa. Thành phần xem trên từng túi.\nHợp thì bấm thêm vào giỏ.`,
         `${keep()} Mỗi túi mở riêng. Túi kia chưa bóc thì để nguyên.`,
       ],
       [
@@ -253,7 +253,7 @@ const BAN3 = {
       'Hai túi Fresh & Healthy của Viza Food, để riêng.',
       [
         `Mít sấy Thái giòn rụm, vàng, thơm mít chín. Xoài dẻo, chua ngọt, không muối ớt. Đổi thứ tự cũng nhận ra từng món.\nMuốn thử, thêm một phần vào giỏ hoặc nhắn Zalo.`,
-        `Quy cách ${w}: một túi mít sấy Thái 300g và một túi xoài sấy dẻo 200g, ảnh danh mục là túi vàng. Mít giao túi mới, mẫu vàng cũ đã hết. ${mark('thành phần in trên túi mít và túi xoài')}\nHợp thì bấm thêm vào giỏ.`,
+        `Quy cách ${w}: một túi Mít Thái sấy giòn Fresh & Healthy 300g và một túi xoài sấy dẻo 200g, túi vàng. Mít giao túi mới, mẫu vàng cũ đã hết. Thành phần xem trên từng túi.\nHợp thì bấm thêm vào giỏ.`,
         `${keep()} Mở một túi, để túi kia chưa bóc.`,
       ],
       [

@@ -496,7 +496,305 @@ const BAN4 = {
       },
     };
   },
+  'sau-rieng-say-thang-hoa-cheers'(facts) {
+    const address = shopContact.address;
+    const zalo = shopContact.phones[0]?.display || '';
+    const weight = String(facts?.weight || '105g').trim() || '105g';
+    return {
+      title: `Sầu Riêng Sấy Thăng Hoa Cheers+ ${weight} | Giòn Xốp, 3 Gói Nhỏ - Mộc Quả`,
+      meta: 'Sầu riêng sấy thăng hoa Cheers+ (Viza Food) túi {weight}, 100% sầu riêng tươi, bên trong 3 gói nhỏ. Freeship đơn từ {freeShipK}, giao nhanh TP.HCM.',
+      hero: {
+        eyebrow: 'MỘC QUẢ · ĐỒ ĂN VẶT TRÁI CÂY SẤY',
+        title: `Sầu riêng sấy thăng hoa Cheers+ – Túi ${weight}`,
+        priceLine: '/ túi {weight} | Giao từ TP.HCM',
+        note: '',
+        bullets: [
+          'Giòn xốp, béo ngọt: Múi sầu riêng chín sấy thăng hoa, cắn vào xốp và tan, vị béo rõ.',
+          'Chia sẵn 3 gói nhỏ: Nhãn ghi 3 pack inside, mở gói nào ăn gói đó, phần còn lại vẫn kín.',
+          'Nguyên túi chính hãng: Nhãn ghi 100% sầu riêng tươi, Natural Guaranteed 100% và Halal. Mộc Quả không sang chiết.',
+          'Ghép đơn cho gần mốc freeship: {freeshipComboLine}',
+        ],
+      },
+      sections: [
+        offerSection(),
+        {
+          h: 'Hương vị & trải nghiệm',
+          body: 'Mở một gói nhỏ là thấy múi vàng khô, giòn xốp và béo ngọt của sầu riêng chín. Mùi thơm vừa phải, không phải trái tươi bổ giữa phòng. Ăn trực tiếp được; nhãn còn gợi ý dùng làm nguyên liệu cho kem và bánh trái cây.',
+        },
+        {
+          h: 'Quy cách & thành phần',
+          body: [
+            'Quy cách: Túi {weight}, bên trong 3 gói nhỏ. Mặt trước ghi Vacuum Freeze Dried Durian, Sầu riêng sấy thăng hoa.',
+            'Thành phần trên nhãn: 100% sầu riêng tươi. Bao bì còn ghi Natural Guaranteed 100%, Production technology Japan và Halal. Nhà sản xuất: Công ty Cổ phần Vi Za Food, TP. Thủ Đức, TP. Hồ Chí Minh. Hạn dùng in trên bao bì.',
+          ].join('\n\n'),
+        },
+        keepSection(true),
+        {
+          h: 'Hợp với ai',
+          body: 'Hợp người muốn sầu riêng thăng hoa đọc được thành phần một dòng, và thích chia gói nhỏ để khỏi mở cả túi một lần.',
+        },
+      ],
+      faqs: [
+        { q: 'Trong túi có mấy gói?', a: 'Nhãn ghi 3 pack inside: một túi lớn, bên trong 3 gói nhỏ.' },
+        { q: 'Thành phần có gì ngoài sầu riêng?', a: 'Nhãn ghi 100% sầu riêng tươi. Mộc Quả bán nguyên túi, không tẩm thêm tại shop.' },
+        shipFaq(),
+      ],
+      close: closeBlock('Đặt sầu riêng sấy thăng hoa Cheers+', address, zalo),
+    };
+  },
+  'xoai-say-deo'(facts) {
+    const address = shopContact.address;
+    const zalo = shopContact.phones[0]?.display || '';
+    const weight = String(facts?.weight || '200g').trim() || '200g';
+    return {
+      title: `Xoài Sấy Dẻo Fresh & Healthy ${weight} | Chua Ngọt, Dẻo Mềm - Mộc Quả`,
+      meta: 'Xoài sấy dẻo Fresh & Healthy (Viza Food) túi {weight}, lát vàng dẻo, chua ngọt hài hòa. Freeship đơn từ {freeShipK}, giao nhanh TP.HCM.',
+      hero: {
+        eyebrow: 'MỘC QUẢ · ĐỒ ĂN VẶT TRÁI CÂY SẤY',
+        title: `Xoài sấy dẻo Fresh & Healthy – Túi ${weight}`,
+        priceLine: '/ túi {weight} | Giao từ TP.HCM',
+        note: '',
+        bullets: [
+          'Dẻo mềm, không phải thăng hoa: Lát xoài chín sấy dẻo, cầm thấy dai nhẹ, không giòn xốp.',
+          'Chua ngọt hài hòa: Ngọt trước, chua nhẹ sau, ăn từng lát thì rõ vị xoài chín.',
+          'Nguyên túi chính hãng: Dòng Fresh & Healthy của Viza Food. Nhiều mẫu bao bì, cùng một loại xoài, cùng khối lượng thì cùng giá.',
+          'Ghép đơn cho gần mốc freeship: {freeshipComboLine}',
+        ],
+      },
+      sections: [
+        offerSection(),
+        {
+          h: 'Hương vị & trải nghiệm',
+          body: 'Lát xoài vàng, dẻo mềm, chua ngọt nằm cân. Đây là sấy dẻo nên không giòn tan như trái thăng hoa. Ăn từng lát với trà, hoặc để dành nhâm nhi giữa giờ.',
+        },
+        {
+          h: 'Quy cách & thành phần',
+          body: [
+            'Quy cách: Túi {weight}. Dòng này có các cỡ 100g, 200g, 300g và 500g. Bao bì có thể là xanh lá, đáy xanh, kem đáy vàng, trắng trong hoặc hồng cam tùy mẫu; bên trong cùng một loại xoài sấy dẻo.',
+            'Thành phần chi tiết in trên bao bì từng túi. Mộc Quả bán nguyên túi, không sang chiết và không trộn lát từ túi khác.',
+          ].join('\n\n'),
+        },
+        keepSection(false),
+        {
+          h: 'Hợp với ai',
+          body: 'Hợp người thích xoài dẻo chua ngọt, chưa cần vị muối ớt. Túi nhỏ vừa ăn vặt; túi lớn hơn để cả nhà cùng ăn.',
+        },
+      ],
+      faqs: [
+        { q: 'Đổi màu túi có đổi vị không?', a: 'Không. Cùng khối lượng thì cùng giá, bên trong cùng một loại xoài sấy dẻo. Khác nhau ở mẫu bao bì.' },
+        { q: 'Đây có phải xoài thăng hoa không?', a: 'Không. Đây là xoài sấy dẻo, lát mềm. Xoài thăng hoa là món khác, giòn xốp.' },
+        shipFaq(),
+      ],
+      close: closeBlock('Đặt xoài sấy dẻo Fresh & Healthy', address, zalo),
+    };
+  },
+  'thom-say-deo'(facts) {
+    const address = shopContact.address;
+    const zalo = shopContact.phones[0]?.display || '';
+    const weight = String(facts?.weight || '80g').trim() || '80g';
+    return {
+      title: `Thơm Sấy Dẻo ${weight} | Chua Ngọt Thanh, Gói Nhỏ - Mộc Quả`,
+      meta: 'Thơm (dứa) sấy dẻo túi {weight}, khoanh chua ngọt thanh, gói nhỏ dễ bỏ túi. Freeship đơn từ {freeShipK}, giao nhanh TP.HCM.',
+      hero: {
+        eyebrow: 'MỘC QUẢ · ĐỒ ĂN VẶT TRÁI CÂY SẤY',
+        title: `Thơm (dứa) sấy dẻo – Gói ${weight}`,
+        priceLine: '/ gói {weight} | Giao từ TP.HCM',
+        note: '',
+        bullets: [
+          'Khoanh dẻo, chua ngọt thanh: Thơm chín cắt khoanh rồi sấy dẻo, vị thanh hơn xoài dẻo thường.',
+          'Không muối ớt: Vị chua ngọt của thơm, không mặn cay.',
+          'Nguyên gói: Gói nhỏ, Mộc Quả giao nguyên bao bì, không xắt lại.',
+          'Ghép đơn cho gần mốc freeship: {freeshipComboLine}',
+        ],
+      },
+      sections: [
+        offerSection(),
+        {
+          h: 'Hương vị & trải nghiệm',
+          body: 'Khoanh thơm dẻo, chua ngọt thanh, thơm mùi dứa chín. Không giòn rụm và không xốp tan như sấy thăng hoa. Một khoanh là đủ để biết miệng mình có hợp không.',
+        },
+        {
+          h: 'Quy cách & thành phần',
+          body: [
+            'Quy cách: Gói {weight}. Trang gọi thơm, tức dứa. Nhãn danh mục gắn dòng GoodGood của Viza Food.',
+            'Thành phần và hạn dùng in trên bao bì. Khi nhận hàng, bạn đọc mặt sau gói để đối chiếu.',
+          ].join('\n\n'),
+        },
+        keepSection(false),
+        {
+          h: 'Hợp với ai',
+          body: 'Hợp người muốn thử thơm sấy dẻo bằng một gói nhỏ, bỏ túi đi học đi làm, hoặc làm quà vặt chua ngọt thanh.',
+        },
+      ],
+      faqs: [
+        { q: 'Thơm hay dứa?', a: 'Cùng một trái. Trang gọi thơm (dứa) sấy dẻo.' },
+        { q: 'Gói này có muối ớt không?', a: 'Không. Đây là thơm sấy dẻo nguyên vị, chua ngọt thanh.' },
+        shipFaq(),
+      ],
+      close: closeBlock('Đặt thơm sấy dẻo', address, zalo),
+    };
+  },
+  'vz-mix-cb-xmi'(facts) {
+    const address = shopContact.address;
+    const zalo = shopContact.phones[0]?.display || '';
+    const weight = String(facts?.weight || '300g + 200g').trim() || '300g + 200g';
+    return {
+      title: 'Combo Mít Thái Sấy Giòn + Xoài Dẻo Fresh & Healthy | Giòn Gặp Dẻo - Mộc Quả',
+      meta: 'Combo mít Thái sấy giòn Fresh & Healthy 300g và xoài sấy dẻo Fresh & Healthy 200g, hai túi riêng. Freeship đơn từ {freeShipK}, giao nhanh TP.HCM.',
+      hero: {
+        eyebrow: 'MỘC QUẢ · ĐỒ ĂN VẶT TRÁI CÂY SẤY',
+        title: 'Combo mít Thái sấy giòn + xoài sấy dẻo Fresh & Healthy',
+        priceLine: `/ ${weight} | Giao từ TP.HCM`,
+        note: 'Hai túi riêng, không trộn chung',
+        bullets: [
+          'Giòn một túi, dẻo một túi: Mít Thái sấy giòn Fresh & Healthy và xoài sấy dẻo nguyên vị.',
+          'Hai cách sấy khác nhau: Mít giòn rụm, xoài dẻo chua ngọt, không muối ớt.',
+          'Nguyên túi Fresh & Healthy: Mỗi túi đóng riêng từ nhà sản xuất. Mít giao mẫu bao bì mới.',
+          'Mốc freeship: {freeshipComboLine}',
+        ],
+      },
+      sections: [
+        offerSection('Combo đóng thành từng túi riêng. Mức tiết kiệm tính từ giá lẻ đang bán. Muốn ăn thử trước, mở túi lẻ bên dưới.'),
+        {
+          h: 'Hương vị & trải nghiệm',
+          body: 'Mít Thái sấy giòn vàng, thơm mít chín, cắn có tiếng nhẹ. Xoài dẻo mềm, chua ngọt, không muối ớt. Đổi thứ tự cũng nhận ra từng món, vì hai túi để riêng.',
+        },
+        {
+          h: 'Quy cách & thành phần',
+          body: [
+            'Quy cách: {weight}. Một túi Mít Thái sấy giòn Fresh & Healthy 300g và một túi xoài sấy dẻo Fresh & Healthy 200g, túi vàng.',
+            'Hai túi nguyên bản, không sang chiết chung. Thành phần và hạn dùng xem trên từng túi.',
+          ].join('\n\n'),
+        },
+        keepSection(false),
+        {
+          h: 'Hợp với ai',
+          body: 'Hợp người muốn cả miếng giòn và lát dẻo trong một lần mua, chưa cần muối ớt hay sầu riêng.',
+        },
+      ],
+      faqs: [
+        { q: 'Xoài trong combo có muối ớt không?', a: 'Không. Đây là xoài sấy dẻo Fresh & Healthy nguyên vị, đi với mít Thái sấy giòn.' },
+        { q: 'Hai món có trộn một túi không?', a: 'Không. Combo là hai túi nguyên, mỗi túi một vị.' },
+        shipFaq(),
+      ],
+      close: closeBlock('Đặt combo mít và xoài Fresh & Healthy', address, zalo),
+    };
+  },
+  'vz-mix-cb-ymmc'(facts) {
+    const address = shopContact.address;
+    const zalo = shopContact.phones[0]?.display || '';
+    const weight = String(facts?.weight || '105g + 100g').trim() || '105g + 100g';
+    return {
+      title: 'Combo Sầu Riêng Yummy + Măng Cụt GoodGood | Hai Túi Thăng Hoa - Mộc Quả',
+      meta: 'Combo sầu riêng thăng hoa Yummy 105g và măng cụt thăng hoa GoodGood 100g, hai túi riêng. Freeship đơn từ {freeShipK}, giao nhanh TP.HCM.',
+      hero: {
+        eyebrow: 'MỘC QUẢ · ĐỒ ĂN VẶT TRÁI CÂY SẤY',
+        title: 'Combo sầu riêng thăng hoa Yummy + măng cụt thăng hoa GoodGood',
+        priceLine: `/ ${weight} | Giao từ TP.HCM`,
+        note: 'Hai túi riêng, không trộn múi',
+        bullets: [
+          'Béo một túi, thanh một túi: Yummy là sầu riêng béo ngọt. GoodGood là măng cụt chua ngọt thanh.',
+          'Cùng sấy thăng hoa, khác vị: Múi vàng và múi trắng để riêng, không trộn.',
+          'Nguyên túi chính hãng: Hai túi hàn kín từ nhà sản xuất, không sang chiết.',
+          'Mốc freeship: {freeshipComboLine}',
+        ],
+      },
+      sections: [
+        offerSection('Combo đã gồm hai túi. Mức tiết kiệm tính từ giá lẻ đang bán.'),
+        {
+          h: 'Hương vị & trải nghiệm',
+          body: 'Sầu riêng Yummy giòn xốp, béo ngọt, vàng, mùi dịu hơn trái tươi. Măng cụt GoodGood trắng, xốp, chua ngọt thanh, không béo. Ăn xen thì đỡ ngấy, nhưng không phải một mùi chung.',
+        },
+        {
+          h: 'Quy cách & thành phần',
+          body: [
+            'Quy cách {weight} gồm hai túi nguyên bản đóng gói riêng: một túi sầu riêng sấy thăng hoa Yummy 105g và một túi măng cụt sấy thăng hoa GoodGood 100g. Cả hai đều sấy thăng hoa từ nhà sản xuất, không trộn múi vàng với múi trắng.',
+            'Mỗi túi trong combo có bao bì và thông tin riêng của từng dòng. Măng cụt sấy thăng hoa GoodGood theo thông tin nhãn sản phẩm được ghi nhận có 100% Natural, No Additives, Cholesterol Free, 100% Fresh Fruit và Halal. Sầu riêng sấy thăng hoa Yummy công bố chi tiết thành phần và thông số dinh dưỡng trực tiếp trên bao bì túi. Combo không gộp chung thành bảng dinh dưỡng tổng hợp. Khi nhận hàng, bạn chỉ cần đối chiếu trực tiếp trên từng túi để yên tâm sử dụng hoặc làm quà biếu.',
+            'Nếu còn phân vân, anh/chị có thể [[Thử túi lẻ Sầu riêng sấy thăng hoa Yummy|/san-pham/sau-rieng-say-thang-hoa-yummy]] hoặc nhắn Zalo [[zalo]].',
+          ].join('\n\n'),
+        },
+        keepSection(true),
+        {
+          h: 'Hợp với ai',
+          body: 'Hợp người muốn thử sầu riêng thăng hoa lẫn măng cụt mà chưa muốn lấy nhiều túi lẻ.',
+        },
+      ],
+      faqs: [
+        { q: 'Hai túi có trộn chung hay đóng gói riêng?', a: 'Đóng gói riêng 2 túi nguyên bản (Yummy 105g và GoodGood 100g), không trộn múi vàng với múi trắng.' },
+        { q: 'Hạn dùng của hai túi có giống nhau không?', a: 'Mỗi túi in hạn sử dụng riêng trên bao bì tùy theo từng lô. Mộc Quả luôn ưu tiên giao lô mới.' },
+        shipFaq(),
+      ],
+      close: closeBlock('Đặt combo Yummy và măng cụt', address, zalo),
+    };
+  },
+  'vz-mix-cb-ch-mit'(facts) {
+    const address = shopContact.address;
+    const zalo = shopContact.phones[0]?.display || '';
+    const weight = String(facts?.weight || '105g + 300g').trim() || '105g + 300g';
+    return {
+      title: 'Combo Sầu Riêng Cheers+ + Mít Thái Sấy Giòn | Béo Gặp Giòn - Mộc Quả',
+      meta: 'Combo sầu riêng thăng hoa Cheers+ 105g và mít Thái sấy giòn Fresh & Healthy 300g, hai túi riêng. Freeship đơn từ {freeShipK}, giao nhanh TP.HCM.',
+      hero: {
+        eyebrow: 'MỘC QUẢ · ĐỒ ĂN VẶT TRÁI CÂY SẤY',
+        title: 'Combo sầu riêng thăng hoa Cheers+ + mít Thái sấy giòn',
+        priceLine: `/ ${weight} | Giao từ TP.HCM`,
+        note: 'Hai túi riêng, không trộn chung',
+        bullets: [
+          'Béo tan gặp giòn thơm: Cheers+ sấy thăng hoa, mít Thái sấy giòn Fresh & Healthy.',
+          'Hai cách làm khác nhau: Sầu riêng xốp tan. Mít giòn rụm, không phải sấy thăng hoa.',
+          'Nguyên túi: Cheers+ 105g có 3 gói nhỏ. Mít giao mẫu bao bì mới 300g.',
+          'Mốc freeship: {freeshipComboLine}',
+        ],
+      },
+      sections: [
+        offerSection('Combo đóng thành từng túi riêng. Mức tiết kiệm tính từ giá lẻ đang bán. Muốn ăn thử trước, mở túi lẻ bên dưới.'),
+        {
+          h: 'Hương vị & trải nghiệm',
+          body: 'Sầu riêng Cheers+ giòn xốp, béo ngọt, nhãn ghi 100% sầu riêng tươi. Mít Thái sấy giòn vàng, thơm mít chín. Ăn sầu riêng trước thì mít sau như một nhịp nghỉ. Túi mít vẫn đứng riêng.',
+        },
+        {
+          h: 'Quy cách & thành phần',
+          body: [
+            'Quy cách: {weight}. Một túi sầu riêng sấy thăng hoa Cheers+ 105g và một túi Mít Thái sấy giòn Fresh & Healthy 300g.',
+            'Thành phần sầu riêng Cheers+ trên nhãn là 100% sầu riêng tươi. Túi mít xem thành phần trên bao bì của túi đó. Hai túi nguyên bản, không sang chiết chung. Hạn dùng in trên từng túi.',
+          ].join('\n\n'),
+        },
+        keepSection(true),
+        {
+          h: 'Hợp với ai',
+          body: 'Hợp người muốn thử cả sầu riêng thăng hoa và mít Thái sấy giòn mà chưa chắc túi nào hợp hơn.',
+        },
+      ],
+      faqs: [
+        { q: 'Hai món có trộn một túi không?', a: 'Không. Combo là hai túi nguyên: Cheers+ 105g và mít Thái sấy giòn 300g.' },
+        { q: 'Mít có phải sấy thăng hoa không?', a: 'Không. Mít là sấy giòn. Sầu riêng Cheers+ mới là sấy thăng hoa.' },
+        shipFaq(),
+      ],
+      close: closeBlock('Đặt combo Cheers+ và mít', address, zalo),
+    };
+  },
 };
+
+function offerSection(body = 'Giá lấy theo danh mục đang bán. Phí giao, mức miễn phí và chiết khấu theo đơn tính từ cài đặt của shop. Combo gợi ý lấy tên, đường dẫn và mức tiết kiệm từ danh mục đang bán.') {
+  return { h: 'Ưu đãi & phí giao', offers: true, combos: true, body };
+}
+
+function keepSection(freezeDry) {
+  return {
+    h: 'Bảo quản',
+    body: freezeDry
+      ? 'Để túi chưa mở ở nơi khô mát, tránh nắng. Túi hàn kín. Sau khi mở, nên dùng ngay hoặc hết trong 3 ngày. Sấy thăng hoa hút ẩm nhanh nên đừng để hở lâu.'
+      : 'Để túi chưa mở ở nơi khô mát, tránh nắng. Túi hàn kín. Sau khi mở, nên dùng ngay hoặc hết trong 3 ngày.',
+  };
+}
+
+function shipFaq() {
+  return { q: 'Phí giao thế nào?', a: '{shipFaq}' };
+}
+
+function closeBlock(h, address, zalo) {
+  return { h, body: `Mộc Quả trái cây sấy · ${address} · Zalo ${zalo}` };
+}
 
 function gramOf(weight) {
   const match = String(weight || '').match(/(\d+)\s*g/i);
@@ -581,7 +879,8 @@ export function renderBan4(doc, ctx) {
   const bullets = (hero.bullets || []).map((line) => `<li>${esc(fill(line, ctx))}</li>`).join('');
   const blocks = (doc.sections || []).map((section) => {
     const items = (section.items || []).map((line) => `<li>${esc(fill(line, ctx))}</li>`).join('');
-    const body = paras(fill(section.body, ctx)).map((line) => `<p>${esc(line)}</p>`).join('');
+    const prose = (line) => (ctx.link ? ctx.link(esc(line)) : esc(line));
+    const body = paras(fill(section.body, ctx)).map((line) => `<p>${prose(line)}</p>`).join('');
     const ship = section.ship && ctx.shipText ? `<p>${esc(ctx.shipText)}</p>` : '';
     const offers = section.offers && ctx.offerHtml ? ctx.offerHtml : '';
     const combos = section.combos && ctx.comboHtml ? ctx.comboHtml : '';

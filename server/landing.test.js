@@ -697,7 +697,7 @@ test('bản 4: chỉ combo xoài cóc, chỗ điền không ra trang khách', as
   const { vnd } = await import('./format.js');
   const { getSettings } = await import('./db.js');
   const { getShopCatalog } = await import('./catalog.js');
-  assert.deepEqual(ban4Ids(), ['vz-gg-cb-xc', 'sau-rieng-say-goodgood', 'mit-say-gion', 'mang-cut-say-thang-hoa-goodgood', 'xoai-say-deo-muoi-ot', 'coc-say-deo-muoi-ot-goodgood', 'sau-rieng-say-thang-hoa-yummy']);
+  assert.deepEqual(ban4Ids(), ['vz-gg-cb-xc', 'sau-rieng-say-goodgood', 'mit-say-gion', 'mang-cut-say-thang-hoa-goodgood', 'xoai-say-deo-muoi-ot', 'coc-say-deo-muoi-ot-goodgood', 'sau-rieng-say-thang-hoa-yummy', 'sau-rieng-say-thang-hoa-cheers', 'xoai-say-deo', 'thom-say-deo', 'vz-mix-cb-xmi', 'vz-mix-cb-ymmc', 'vz-mix-cb-ch-mit']);
   const src = fs.readFileSync(new URL('./landing-ban4.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /95000|95\.000|110000|110\.000|30\.000|300\.000|173000|271000|Thập cẩm|luôn gửi lô mới|luôn xuất lô mới|zip|kéo khóa|Ri6/);
   const shell = renderBan4({
@@ -1381,6 +1381,90 @@ test('bản 4 sầu riêng Yummy: giá, freeship và combo lấy từ danh mục
     assert.match(preview, /FAQPage/);
     assert.doesNotMatch(preview.slice(preview.indexOf('<main'), preview.indexOf('</main>')), /zip|kéo khóa|Thập cẩm|Ri6|Danh mục shop ghi|Không bịa vùng|không chép dòng thành phần|Shop không bịa/);
     await fetch(base + `/api/admin/landings/${id}`, { method: 'DELETE', headers });
+    await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: false }) });
+  } finally {
+    server.close();
+  }
+});
+
+test('bản 4 sáu trang còn lại: giá, freeship và combo lấy từ danh mục', async () => {
+  const { createApp } = await import('./index.js');
+  const { getShopCatalog } = await import('./catalog.js');
+  const { comboDeals } = await import('./deals.js');
+  const { vnd } = await import('./format.js');
+  const app = createApp();
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const shop = getShopCatalog();
+  const pages = [
+    { id: 'sau-rieng-say-thang-hoa-cheers', sku: 'MQ-THSR-110-CH', title: /Sầu Riêng Sấy Thăng Hoa Cheers\+ 105g/, comboIds: ['vz-mix-cb-ch-mit'] },
+    { id: 'xoai-say-deo', sku: 'MQ-DXO-200-FHX', title: /Xoài Sấy Dẻo Fresh &amp; Healthy 200g/, comboIds: ['vz-mix-cb-xmi', 'combo-xoai-mangcut-saurieng', 'vz-mix-cb3-an-vat'] },
+    { id: 'thom-say-deo', sku: 'MQ-DTH-080-GG', title: /Thơm Sấy Dẻo 80g/, comboIds: ['vz-mix-cb-xth', 'vz-gg-cb3-deo'] },
+    { id: 'vz-mix-cb-xmi', sku: 'VZ-MIX-CB2XMI-500', title: /Combo Mít Thái Sấy Giòn/, comboIds: [] },
+    { id: 'vz-mix-cb-ymmc', sku: 'VZ-MIX-CB2YMC-205', title: /Combo Sầu Riêng Yummy/, comboIds: [] },
+    { id: 'vz-mix-cb-ch-mit', sku: 'VZ-MIX-CB2CM-305', title: /Combo Sầu Riêng Cheers\+/, comboIds: [] },
+  ];
+  try {
+    const login = await fetch(base + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'landing-test-pass' }),
+    });
+    const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
+    const headers = { cookie, 'content-type': 'application/json' };
+    await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: true }) });
+    for (const spec of pages) {
+      const product = shop.products.find((item) => item.id === spec.id);
+      const variant = product.variants.find((item) => item.sku === spec.sku);
+      const made = await fetch(base + '/api/admin/landings', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ productId: spec.id, sku: spec.sku, tone: 'qua' }),
+      });
+      const created = await made.json();
+      assert.equal(made.status, 201, JSON.stringify(created));
+      assert.ok(created.page.editions.includes('v4'), spec.id);
+      await fetch(base + `/api/admin/landings/${created.page.id}`, { method: 'POST', headers, body: JSON.stringify({ edition: 'v4' }) });
+      await fetch(base + `/api/admin/landings/${created.page.id}/publish`, { method: 'POST', headers, body: JSON.stringify({ published: true }) });
+      const hidden = await (await fetch(base + created.page.path)).text();
+      assert.doesNotMatch(hidden, spec.title);
+      const preview = await (await fetch(base + created.page.path + '?xem=v2', { headers: { cookie } })).text();
+      const main = preview.slice(preview.indexOf('<main'), preview.indexOf('</main>'));
+      assert.match(preview, spec.title);
+      assert.match(preview, new RegExp(vnd(variant.price).replace(/\./g, '\\.')));
+      assert.match(main, /Ưu đãi &amp; phí giao/);
+      assert.match(main, /Hương vị &amp; trải nghiệm/);
+      assert.match(main, /Quy cách &amp; thành phần/);
+      assert.match(main, /Bảo quản/);
+      assert.match(main, /Hợp với ai/);
+      assert.match(main, /giảm 3%/);
+      assert.match(main, /giảm 12%/);
+      assert.match(preview, /FAQPage/);
+      assert.match(preview, /0919 997 283/);
+      assert.match(preview, /376\/15 Nguyễn Đình Chiểu/);
+      assert.doesNotMatch(main, /zip|kéo khóa|Thập cẩm|Ri6|Danh mục không chép|Không bịa|Shop không bịa|Danh mục ghi đúng/);
+      if (spec.comboIds.length) {
+        for (const comboId of spec.comboIds) {
+          const hits = comboDeals(shop).filter((deal) => deal.id === comboId && deal.slots.some((slot) => slot.accept.has(spec.sku)));
+          const deal = hits.find((item) => item.isDefault) || hits[0];
+          assert.ok(deal, `${spec.id} ${comboId}`);
+          assert.match(main, new RegExp(deal.href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+          assert.match(main, new RegExp(`tiết kiệm ${vnd(deal.save).replace(/\./g, '\\.')}`));
+        }
+      } else {
+        const deal = comboDeals(shop).find((item) => item.id === spec.id && item.sku === spec.sku);
+        assert.ok(deal?.save > 0, spec.id);
+        assert.match(main, new RegExp(`Combo này tiết kiệm ${vnd(deal.save).replace(/\./g, '\\.')}`));
+        assert.match(main, /Thử túi lẻ/);
+      }
+      if (spec.id === 'vz-mix-cb-ymmc') {
+        assert.match(main, /hai túi nguyên bản đóng gói riêng/);
+        assert.match(main, /<a href="\/san-pham\/sau-rieng-say-thang-hoa-yummy">Thử túi lẻ Sầu riêng sấy thăng hoa Yummy<\/a>/);
+        assert.match(main, /zalo\.me\/0919997283/);
+        assert.doesNotMatch(main, /\[\[/);
+      }
+      await fetch(base + `/api/admin/landings/${created.page.id}`, { method: 'DELETE', headers });
+    }
     await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: false }) });
   } finally {
     server.close();
