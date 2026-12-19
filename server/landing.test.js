@@ -1000,3 +1000,56 @@ test('bản 4 mít sấy Thái: giá, freeship và bốn combo lấy từ danh m
     server.close();
   }
 });
+
+test('combo Yummy măng cụt: chữ sạch, link túi lẻ và phí giao động', async () => {
+  const { createApp } = await import('./index.js');
+  const { getShopCatalog } = await import('./catalog.js');
+  const { getSettings } = await import('./db.js');
+  const { vnd } = await import('./format.js');
+  const { shopContact } = await import('./contact.js');
+  const app = createApp();
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const shop = getShopCatalog();
+  const combo = shop.products.find((item) => item.id === 'vz-mix-cb-ymmc');
+  const yummy = shop.products.find((item) => item.id === 'sau-rieng-say-thang-hoa-yummy');
+  const settings = getSettings();
+  try {
+    assert.ok(yummy.variants.some((item) => item.sku === 'MQ-THSR-105-YM' && item.w === '105g'));
+    const login = await fetch(base + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'landing-test-pass' }),
+    });
+    const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
+    const headers = { cookie, 'content-type': 'application/json' };
+    const made = await fetch(base + '/api/admin/landings', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ productId: combo.id, sku: combo.variants[0].sku, tone: 'anvat' }),
+    });
+    const created = await made.json();
+    assert.equal(made.status, 201, JSON.stringify(created));
+    const id = created.page.id;
+    const path = created.page.path;
+    await fetch(base + `/api/admin/landings/${id}/publish`, { method: 'POST', headers, body: JSON.stringify({ published: true }) });
+    await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: true }) });
+    const preview = await (await fetch(base + path + '?xem=v2', { headers: { cookie } })).text();
+    const main = preview.slice(preview.indexOf('<main'), preview.indexOf('</main>'));
+    assert.match(main, /hai túi nguyên bản đóng gói riêng/);
+    assert.match(main, /100% Natural, No Additives, Cholesterol Free, 100% Fresh Fruit và Halal/);
+    assert.match(main, /Hai túi có trộn chung hay đóng gói riêng\?/);
+    assert.match(main, /Hạn dùng của hai túi có giống nhau không\?/);
+    assert.match(main, /Phí giao hàng tính thế nào\?/);
+    assert.match(main, new RegExp(`Đơn từ ${vnd(settings.giftMin).replace(/\./g, '\\.')} phí ship ${vnd(settings.shipFee).replace(/\./g, '\\.')}`));
+    assert.match(main, new RegExp(`Đơn từ ${vnd(settings.freeShip).replace(/\./g, '\\.')} được miễn phí giao hàng`));
+    assert.match(main, /<a href="\/san-pham\/sau-rieng-say-thang-hoa-yummy">Thử túi lẻ Sầu riêng sấy thăng hoa Yummy<\/a>/);
+    assert.match(main, new RegExp(`zalo\\.me/${shopContact.phones[0].tel}`));
+    assert.doesNotMatch(main, /\[\[|không bịa 100%|không chép thành phần|Danh mục Yummy không/);
+    assert.doesNotMatch(main, /<a href="\/san-pham\/sau-rieng-say-thang-hoa-yummy">[^<]*<\/a>[^<]*\[\[/);
+    await fetch(base + `/api/admin/landings/${id}`, { method: 'DELETE', headers });
+    await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: false }) });
+  } finally {
+    server.close();
+  }
+});

@@ -76,8 +76,10 @@ export function voiceDocument(facts, tone = 'anvat') {
     sections: genericSections(facts, tone).map((section) => ({ h: section.h, body: section.p.join('\n\n') })),
     faqs: [{ q: 'Hạn dùng xem ở đâu?', a: 'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới.' }],
   };
-  const faqs = (doc.faqs || []).filter((item) => item?.q && !/phí giao/i.test(item.q));
-  faqs.push({ q: 'Phí giao hàng thế nào?', a: SHIP_ANSWER });
+  const given = (doc.faqs || []).filter((item) => item?.q);
+  const ship = given.find((item) => /phí giao/i.test(item.q));
+  const faqs = given.filter((item) => !/phí giao/i.test(item.q));
+  faqs.push({ q: ship?.q || 'Phí giao hàng thế nào?', a: SHIP_ANSWER });
   return { meta: doc.meta, intro: doc.intro || '', sections: doc.sections, faqs };
 }
 
