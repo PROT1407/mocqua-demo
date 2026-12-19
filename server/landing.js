@@ -342,6 +342,12 @@ const BAN4_COMBOS = {
   'xoai-say-deo-muoi-ot': ['vz-mix-cb4-kita-fh'],
   'coc-say-deo-muoi-ot-goodgood': ['vz-gg-cb-xc'],
   'sau-rieng-say-thang-hoa-yummy': ['vz-mix-cb-ymo', 'vz-mix-cb-ymmc', 'vz-mix-cb-ymmcmo', 'vz-mix-cb3-thang-hoa', 'vz-ym-cb-sr'],
+  'sau-rieng-say-thang-hoa-cheers': ['vz-mix-cb-ch-mit'],
+  'xoai-say-deo': ['vz-mix-cb-xmi', 'combo-xoai-mangcut-saurieng', 'vz-mix-cb3-an-vat', 'vz-mix-cb4-kita-fh', 'vz-mix-cb-xth', 'vz-fh-cb350', 'combo-xoai-say-deo-100g'],
+  'thom-say-deo': ['vz-mix-cb-xth', 'vz-gg-cb3-deo'],
+  'vz-mix-cb-xmi': [],
+  'vz-mix-cb-ymmc': [],
+  'vz-mix-cb-ch-mit': [],
 };
 
 function ban4Deals(offer, ids) {
@@ -360,6 +366,18 @@ function ban4ComboHtml(offer, ids) {
   if (!deals.length) return '';
   const combos = deals.map((deal) => `<li><a href="${esc(deal.href)}">${esc(deal.name)}</a> tiết kiệm ${esc(vnd(deal.save))} so với mua từng món.</li>`).join('');
   return `<ul>${combos}</ul>`;
+}
+
+function ban4ComboSelfHtml(offer, product) {
+  const save = offer.retailSum > offer.price ? offer.retailSum - offer.price : 0;
+  const saveLine = save > 0 ? `<p>Combo này tiết kiệm ${esc(vnd(save))} so với mua từng túi.</p>` : '';
+  const tries = (product?.related || []).map((id) => productById(id)).filter(Boolean).map((item) => {
+    const label = item.id === 'sau-rieng-say-thang-hoa-yummy'
+      ? 'Thử túi lẻ Sầu riêng sấy thăng hoa Yummy'
+      : `Thử túi lẻ ${item.name}`;
+    return `<li><a href="/san-pham/${esc(item.id)}">${esc(label)}</a></li>`;
+  }).join('');
+  return `${saveLine}${tries ? `<p>Muốn ăn thử trước:</p><ul>${tries}</ul>` : ''}`;
 }
 
 function ban4OfferHtml(offer, { combos = true } = {}) {
@@ -794,7 +812,8 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
     oos: offer.oos,
     shipText: liveShipText(),
     offerHtml: ban4OfferHtml(offer, { combos: !BAN4_COMBOS[facts.id] }),
-    comboHtml: ban4ComboHtml(offer, BAN4_COMBOS[facts.id] || []),
+    comboHtml: facts.form === 'combo' ? ban4ComboSelfHtml(offer, product) : ban4ComboHtml(offer, BAN4_COMBOS[facts.id] || []),
+    link: linkProse,
     image,
     thumbs: thumbs ? `<div class="land__thumbs">${thumbs}</div>` : '',
   }) : '';

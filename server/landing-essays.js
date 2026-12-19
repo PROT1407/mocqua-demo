@@ -49,10 +49,10 @@ const ESSAYS = {
       'Sầu riêng sấy thăng hoa Cheers+, túi 100% sầu riêng tươi, bên trong 3 gói nhỏ. Mộc Quả gửi nguyên túi.',
       'Cheers+ ghi trên nhãn một dòng thành phần: 100% sầu riêng tươi. Túi sấy thăng hoa, bên trong chia sẵn 3 gói nhỏ. Mộc Quả bán nguyên túi trắng viền đỏ.',
       [
-        'Múi sấy thăng hoa giòn xốp, béo và ngọt đậm của sầu riêng chín. Mùi thơm vừa phải, không phải trái tươi bổ ra giữa phòng. Ăn trực tiếp được. Nhãn còn gợi ý dùng làm nguyên liệu cho kem và bánh trái cây. Mộc Quả không bịa thêm vị muối hay vị sữa. Một gói nhỏ ăn chậm là thấy béo.',
-        `Túi trên trang này là ${w}. Mặt trước ghi Vacuum Freeze Dried Durian, Sầu riêng sấy thăng hoa, và “3 pack inside”. Mặt sau ghi thành phần 100% sầu riêng tươi, sản phẩm của Công ty Cổ phần Vi Za Food, TP. Thủ Đức, TP. Hồ Chí Minh. Nhãn còn có Natural Guaranteed 100%, Production technology Japan và Halal. Đó là chữ in trên túi, Mộc Quả chép lại, không suy ra vườn trồng ở Nhật. Sầu riêng là trái trong túi, cách làm ghi theo công nghệ trên nhãn.`,
-        'Thành phần nhãn ghi đúng một món: 100% sầu riêng tươi. Shop không thêm đường, không tẩm trong cửa hàng, không sang chiết từng múi ra túi nilon. Muốn đối chiếu, xem mặt sau túi khi nhận. Chữ trên trang chỉ nhắc những gì danh mục đã đọc trên bao bì.',
-        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Danh mục không ghi số tháng. Nhãn dặn để nơi khô ráo, thoáng mát, tránh nắng khi túi còn nguyên. Túi và gói nhỏ bên trong đều hàn kín, không đậy lại. Mở gói nào ăn ngay, muộn nhất trong ba ngày. Hai gói chưa bóc thì để nguyên trong túi lớn.',
+        'Múi sấy thăng hoa giòn xốp, béo và ngọt đậm của sầu riêng chín. Mùi thơm vừa phải, không phải trái tươi bổ ra giữa phòng. Ăn trực tiếp được. Nhãn còn gợi ý dùng làm nguyên liệu cho kem và bánh trái cây. Một gói nhỏ ăn chậm là thấy béo.',
+        `Túi trên trang này là ${w}. Mặt trước ghi Vacuum Freeze Dried Durian, Sầu riêng sấy thăng hoa, và “3 pack inside”. Mặt sau ghi thành phần 100% sầu riêng tươi, sản phẩm của Công ty Cổ phần Vi Za Food, TP. Thủ Đức, TP. Hồ Chí Minh. Nhãn còn có Natural Guaranteed 100%, Production technology Japan và Halal.`,
+        'Thành phần nhãn ghi đúng một món: 100% sầu riêng tươi. Mộc Quả bán nguyên túi, không sang chiết từng múi. Muốn đối chiếu, xem mặt sau túi khi nhận hàng.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Nhãn dặn để nơi khô ráo, thoáng mát, tránh nắng khi túi còn nguyên. Túi và gói nhỏ bên trong đều hàn kín. Mở gói nào ăn ngay, muộn nhất trong ba ngày. Hai gói chưa bóc thì để nguyên trong túi lớn.',
         `Ba gói nhỏ tiện chia nhà, hoặc mang một gói đi làm và để hai gói kín ở nhà. ${toneLine(tone, {
           tet: 'Mâm trà Tết chỉ cần bóc một gói. Hết khách thì hai gói kia vẫn kín.',
           anvat: 'Một gói là phần ăn vặt của một buổi. Không cần mở cả túi 105g một lần.',
@@ -62,7 +62,7 @@ const ESSAYS = {
       ],
       [
         { q: 'Trong túi có mấy gói?', a: 'Nhãn ghi 3 pack inside: túi lớn, bên trong 3 gói nhỏ.' },
-        { q: 'Có đường thêm không?', a: 'Nhãn ghi thành phần 100% sầu riêng tươi. Shop không thấy dòng đường trên mô tả danh mục của túi này.' },
+        { q: 'Thành phần có gì ngoài sầu riêng?', a: 'Nhãn ghi 100% sầu riêng tươi. Mộc Quả bán nguyên túi, không tẩm thêm tại shop.' },
       ],
     );
   },
@@ -72,10 +72,10 @@ const ESSAYS = {
       'Xoài sấy dẻo Fresh & Healthy, lát dẻo chua ngọt, cùng vị dù đổi màu túi. Mộc Quả gửi nguyên túi.',
       'Xoài chín thái lát, sấy dẻo, vàng óng, chua ngọt hài hoà. Fresh & Healthy là dòng của Viza Food. Nhiều mẫu bao bì, bên trong cùng một loại xoài.',
       [
-        'Lát xoài dẻo, mềm, không phải miếng thăng hoa giòn xốp. Vị chua ngọt nằm cân, ngọt trước, chua nhẹ sau, ăn từng lát thì rõ hơn là nhai một nắm. Danh mục gọi là lát xoài chín vàng óng. Mộc Quả không hứa giòn tan, vì cách làm của túi này là sấy dẻo. Cầm lát thấy dai nhẹ, không dính siro.',
-        `Túi đang bán trên trang này là ${w}. Cùng dòng còn túi 100g, 200g, 300g và 500g. Cùng khối lượng thì cùng giá, dù túi xanh lá, đáy xanh, kem đáy vàng, trắng trong hay hồng cam. Danh mục nói rõ nhiều mẫu màu, bên trong cùng một loại xoài sấy dẻo. Shop không tách “xoài túi vàng ngon hơn túi trắng”. Mộc Quả không ghi vườn. Xuất xứ vùng trồng không có trong mô tả, nên không bịa.`,
-        'Trang danh mục của dòng Fresh & Healthy này không in tỷ lệ xoài và đường. Đừng lẫn với túi Cheers+, nơi nhãn ghi 95% xoài và 5% đường. Túi này shop chỉ nói lát xoài sấy dẻo. Thành phần chi tiết anh/chị đọc trên bao bì khi nhận. Mộc Quả không sang chiết, không trộn lát túi khác vào.',
-        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng trong danh mục. Túi Fresh & Healthy hàn miệng, không đậy lại được. Mở rồi ăn ngay, muộn nhất trong ba ngày, kẻo lát dai. Túi chưa mở để khô mát, tránh nắng. Ăn một mình thì chọn túi nhỏ; nhà đông thì túi lớn, ăn một lần cho hết.',
+        'Lát xoài dẻo, mềm, không phải miếng thăng hoa giòn xốp. Vị chua ngọt nằm cân, ngọt trước, chua nhẹ sau, ăn từng lát thì rõ hơn là nhai một nắm. Cầm lát thấy dai nhẹ. Đây là sấy dẻo nên không giòn tan.',
+        `Túi đang bán trên trang này là ${w}. Cùng dòng còn túi 100g, 200g, 300g và 500g. Cùng khối lượng thì cùng giá, dù túi xanh lá, đáy xanh, kem đáy vàng, trắng trong hay hồng cam. Nhiều mẫu màu, bên trong cùng một loại xoài sấy dẻo. Mộc Quả giao nguyên túi Fresh & Healthy của Viza Food.`,
+        'Thành phần chi tiết anh/chị đọc trên bao bì khi nhận. Đừng lẫn với túi Cheers+, nơi nhãn ghi 95% xoài và 5% đường. Mộc Quả không sang chiết, không trộn lát túi khác vào.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Túi Fresh & Healthy hàn kín. Mở rồi ăn ngay, muộn nhất trong ba ngày, kẻo lát dai. Túi chưa mở để khô mát, tránh nắng. Ăn một mình thì chọn túi nhỏ; nhà đông thì túi lớn.',
         `Một túi nhỏ là phần ăn vặt. Túi lớn hơn để cả nhà. ${toneLine(tone, {
           tet: 'Tết để vài túi khác màu trên đĩa, khách lấy lát xoài với trà. Không cần trái tươi.',
           anvat: 'Bỏ túi vào ngăn bàn. Một lát giữa giờ là đủ, vị chua ngọt không cần thêm muối.',
@@ -84,8 +84,8 @@ const ESSAYS = {
         'Hợp người thích xoài dẻo chua ngọt, chưa cần vị muối ớt. Nên ăn một túi đúng khối lượng mình hay ăn, rồi hẵng lấy combo sáu túi hoặc ghép món khác. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
       ],
       [
-        { q: 'Túi vàng và túi trắng có khác vị không?', a: 'Danh mục ghi cùng khối lượng thì cùng giá, bên trong cùng một loại xoài sấy dẻo. Khác màu bao bì.' },
-        { q: 'Đây có phải xoài 95% như Cheers+ không?', a: 'Không. Tỷ lệ 95% xoài và 5% đường là nhãn Cheers+. Túi Fresh & Healthy này không ghi tỷ lệ đó trong danh mục.' },
+        { q: 'Túi vàng và túi trắng có khác vị không?', a: 'Cùng khối lượng thì cùng giá, bên trong cùng một loại xoài sấy dẻo. Khác màu bao bì.' },
+        { q: 'Đây có phải xoài 95% như Cheers+ không?', a: 'Không. Tỷ lệ 95% xoài và 5% đường là nhãn Cheers+. Túi Fresh & Healthy này đọc thành phần trên bao bì.' },
       ],
     );
   },
@@ -165,20 +165,20 @@ const ESSAYS = {
       'Thơm sấy dẻo, khoanh chua ngọt thanh, gói nhỏ dễ bỏ túi. Mộc Quả gửi nguyên gói.',
       'Thơm chín cắt khoanh, sấy dẻo, chua ngọt thanh. Gói nhỏ, làm quà vặt hơn là túi lớn ăn cả tuần.',
       [
-        'Khoanh thơm dẻo, không giòn rụm và không xốp tan như sấy thăng hoa. Vị chua ngọt thanh, mát, thơm mùi dứa chín chứ không phải kẹo. Danh mục ghi đúng từng đó. Mộc Quả không tả “chua như dứa Tây” hay đo độ đường. Ăn một khoanh là biết. Ngọt dịu, chua rõ hơn xoài dẻo thường, không có muối ớt.',
-        `Gói trên trang này là ${w}. Nhãn trong danh mục gắn dòng ${brand}, nhà Viza Food. Shop không thấy bài mô tả dài về nhà máy hay vùng trồng thơm. Không bịa Đà Lạt hay miền Tây. Gói nhỏ, tiện bỏ túi, hợp quà nhỏ. Ảnh và tên trang gọi thơm, tức dứa. Mộc Quả bán nguyên gói, không xắt lại.`,
-        'Danh mục không chép thành phần, không ghi tỷ lệ thơm và đường, không ghi chứng nhận. Mộc Quả không điền giúp. Anh/chị đọc bao bì khi nhận. Nếu bao bì chỉ có tên món và khối lượng, shop cũng chỉ nói đến vậy. Không có calo trên trang. Gói nhỏ nên shop không kể chuyện nhà máy. Thiếu dòng nào thì thiếu, không lấy chữ từ túi xoài để dán sang thơm.',
-        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng trong danh mục gói này. Gói thơm hàn kín. Mở rồi ăn ngay, muộn nhất trong ba ngày, khoanh để lâu sẽ khô cứng. Gói chưa mở để khô mát, tránh nắng. Gói 80g vốn vừa một lần, khỏi phải để dành.',
+        'Khoanh thơm dẻo, không giòn rụm và không xốp tan như sấy thăng hoa. Vị chua ngọt thanh, mát, thơm mùi dứa chín. Ăn một khoanh là biết miệng mình hợp hay không. Ngọt dịu, chua rõ hơn xoài dẻo thường, không có muối ớt. Hợp nhâm nhi giữa giờ, không cần thêm đường hay muối.',
+        `Gói trên trang này là ${w}. Nhãn gắn dòng ${brand}, nhà Viza Food. Gói nhỏ, tiện bỏ túi áo hoặc balo, hợp làm quà nhỏ cho người thích vị chua thanh. Ảnh và tên trang gọi thơm, tức dứa. Mộc Quả bán nguyên gói, không xắt lại và không san sang hộp khác.`,
+        'Thành phần và hạn dùng in trên bao bì. Anh/chị đọc mặt sau gói khi nhận hàng, đối chiếu tên món và khối lượng. Mộc Quả giao nguyên gói từ nhà sản xuất, không lấy chữ từ túi xoài hay túi khác để ghi sang thơm.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Gói thơm hàn kín. Mở rồi ăn ngay, muộn nhất trong ba ngày, khoanh để lâu sẽ khô cứng và mất độ dẻo. Gói chưa mở để khô mát, tránh nắng. Gói 80g vốn vừa một lần ngồi, khỏi phải để dành qua ngày.',
         `Một gói là quà bỏ túi, không phải phần ăn cả nhà. ${toneLine(tone, {
           tet: 'Tết, vài gói thơm kẹp trong giỏ quà cho có vị chua thanh bên cạnh món béo.',
           anvat: 'Bỏ balo đi học, đi làm. Một khoanh giữa giờ, vị thanh, không cần thìa.',
           qua: 'Quà nhỏ, dễ thương, không cần hộp lớn. Đưa tay là có món ăn được.',
         })}`,
-        'Hợp người muốn thử thơm sấy dẻo mà chưa cần túi to, và ai thích chua ngọt thanh hơn béo. Một gói là đủ biết. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+        'Hợp người muốn thử thơm sấy dẻo mà chưa cần túi to, và ai thích chua ngọt thanh hơn béo. Một gói là đủ biết vị có hợp không, rồi mới lấy thêm cho cả nhà cùng ăn. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
       ],
       [
         { q: 'Thơm hay dứa?', a: 'Cùng một trái. Trang gọi thơm (dứa) sấy dẻo.' },
-        { q: 'Có bảng thành phần không?', a: 'Danh mục gói này không chép thành phần. Anh/chị xem trên bao bì. Shop không bịa tỷ lệ.' },
+        { q: 'Xem thành phần ở đâu?', a: 'Thành phần in trên bao bì. Anh/chị xem mặt sau gói khi nhận hàng.' },
       ],
     );
   },
@@ -190,7 +190,7 @@ const ESSAYS = {
       [
         'Hai túi, hai tính. Sầu riêng Cheers+ giòn xốp, béo ngọt, nhãn ghi 100% sầu riêng tươi, bên trong 3 gói nhỏ. Mít sấy Thái giòn rụm, vàng, thơm mít chín, không dẻo. Ăn sầu riêng trước thì mít sau như một nhịp nghỉ. Ai ngại mùi sầu riêng thì túi mít vẫn đứng riêng, không bị lây.',
         `Quy cách trên trang này là ${w}: một túi Cheers+ 105g và một túi mít sấy Thái Fresh & Healthy 300g. Mít giao túi mới, vì mẫu bao bì vàng cũ đã hết. Sầu riêng sấy thăng hoa. Mít sấy giòn. Đừng gọi mít là thăng hoa. Hai túi nằm riêng, không sang chiết chung.`,
-        'Thành phần sầu riêng Cheers+ trên nhãn là 100% sầu riêng tươi. Túi mít, danh mục không chép dòng thành phần, nên trang combo cũng không bịa. Mỗi túi đọc bao bì của túi đó. Không có một nhãn “combo” thay cho hai nhãn gốc. Chứng nhận Halal và Natural Guaranteed 100% là chữ trên túi Cheers+, không tự động ghi sang túi mít.',
+        'Thành phần sầu riêng Cheers+ trên nhãn là 100% sầu riêng tươi. Túi mít xem thành phần trên bao bì của túi đó. Mỗi túi đọc bao bì riêng. Chứng nhận Halal và Natural Guaranteed 100% là chữ trên túi Cheers+, không ghi sang túi mít.',
         'Hạn dùng in trên bao bì từng túi, Mộc Quả luôn gửi lô mới. Hai túi có thể khác ngày. Cả hai đều túi Viza Food hàn kín. Mở túi nào ăn ngay, muộn nhất trong ba ngày. Túi chưa mở để khô mát, tránh nắng. Gói nhỏ sầu riêng là phần một lần; túi mít thì chia nhà cùng ăn.',
         `Phần này là quà hai món, không phải một bữa ăn hết. ${toneLine(tone, {
           tet: 'Tết đưa cả hai túi. Khách chọn béo hoặc giòn, khỏi phải giải thích lâu.',
@@ -213,7 +213,7 @@ const ESSAYS = {
       [
         'Mít sấy Thái giòn rụm, vàng, thơm mít chín, cắn có tiếng nhẹ. Xoài dẻo mềm, chua ngọt, không muối ớt. Giòn một túi, dẻo túi kia. Đổi thứ tự cũng được, miệng vẫn nhận ra từng món. Không có me, không có cóc, không có một bao trộn.',
         `Quy cách trang này là ${w}: một túi mít sấy Thái Fresh & Healthy 300g và một túi xoài sấy dẻo Fresh & Healthy 200g, ảnh danh mục là túi vàng. Mít giao túi mới, mẫu vàng cũ đã hết. Mít sấy giòn. Xoài sấy dẻo, không phải thăng hoa. Cả hai nguyên túi Viza Food.`,
-        'Danh mục không chép thành phần chi tiết của túi mít, cũng không ghi tỷ lệ xoài và đường của túi dẻo Fresh & Healthy này. Tỷ lệ 95% xoài là nhãn Cheers+, không dùng cho combo. Anh/chị đọc từng túi. Shop không in một bảng thành phần gộp. Không có calo trên trang.',
+        'Thành phần và hạn dùng xem trên từng túi. Tỷ lệ 95% xoài là nhãn Cheers+, không dùng cho combo này. Anh/chị đọc từng túi khi nhận hàng. Mộc Quả không gộp hai túi thành một bảng thành phần.',
         'Hạn dùng in trên bao bì từng túi, Mộc Quả luôn gửi lô mới. Ngày trên mít và trên xoài có thể khác nhau. Hai túi hàn kín. Mở rồi ăn ngay, muộn nhất trong ba ngày: mít hết giòn, xoài dai nếu để lâu. Túi chưa mở để khô mát, tránh nắng. Gửi đi, hai túi xếp nằm, không ép mít vỡ.',
         `Nhà ăn mít hôm nay, xoài hôm sau. ${toneLine(tone, {
           tet: 'Đĩa Tết có cả miếng giòn và lát dẻo, khách tự gắp, khỏi một món duy nhất.',
