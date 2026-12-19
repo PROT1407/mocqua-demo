@@ -470,6 +470,7 @@ export function landingAdminView() {
         productId: row.productId,
         on: row.on !== false,
         name: product?.name || row.productId,
+        hasBan4: hasBan4(row.productId),
         forms: formsFor(row.productId),
       };
     }),

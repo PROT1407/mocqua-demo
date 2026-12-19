@@ -52,6 +52,10 @@ function paint() {
   const badge = (page) => page.status === 'published'
     ? '<span class="lb__badge lb__badge--live">Đã đăng</span>'
     : '<span class="lb__badge lb__badge--draft">Nháp · chưa đăng</span>';
+  const fresh = (page) => (page.editions || []).includes('v4')
+    ? ' <span class="lb__badge lb__badge--new">★ Bản mới</span>'
+    : '';
+  const starName = (name, on) => `${esc(name)}${on ? ' ★' : ''}`;
   const linkBtns = (page) => {
     const live = page.status === 'published';
     const dis = live ? '' : ' disabled';
@@ -65,7 +69,7 @@ function paint() {
       return `<button type="button" class="btn btn--small btn--ghost" data-copy="${url}" data-source="${esc(link.source)}" data-label="${label}" data-title="${title}"${dis}${hintAttr}>${label}</button>`;
     }).join('');
     const hint = live ? '' : '<span class="lb__hint">Bấm Đăng trước khi chép link</span>';
-    const labels = { cu: 'Bản cũ', v3: 'Bản 3', cuon: 'Bản cuốn', v4: 'Bản 4' };
+    const labels = { cu: 'Bản cũ', v3: 'Bản 3', cuon: 'Bản cuốn', v4: '★ Bản 4 (mới)' };
     const editions = Array.isArray(page.editions) && page.editions.length ? page.editions : ['cu', 'v3', 'cuon'];
     const edition = editions.includes(page.edition) ? page.edition : 'cuon';
     const pick = `<label class="lb__field lb__voice">Bản chữ <select data-edition="${esc(page.id)}">${editions.map((value) => `<option value="${esc(value)}" ${edition === value ? 'selected' : ''}>${labels[value] || value}</option>`).join('')}</select></label>`;
@@ -75,7 +79,7 @@ function paint() {
   const shareNow = state.shareMode === 'open' ? 'open' : 'copy';
   const pages = state.pages.map((page) => `<tr>
     <td>${esc(page.sourcePath)}<br><small>${esc(page.createdAt.slice(0, 10))}</small></td>
-    <td>${esc(page.name)}<br>${badge(page)}</td>
+    <td>${esc(page.name)}<br>${badge(page)}${fresh(page)}</td>
     <td>${money(page.priceOverride || page.catalogPrice)}</td>
     <td>${esc(page.path)}</td>
     <td>${page.views}</td>
@@ -85,7 +89,7 @@ function paint() {
   </tr>`).join('');
   const cards = state.pages.map((page) => `<article class="lb__card">
     <div class="lb__line">
-      <span class="lb__name">${esc(page.name)}<br>${badge(page)} <small>${money(page.priceOverride || page.catalogPrice)}</small></span>
+      <span class="lb__name">${esc(page.name)}<br>${badge(page)}${fresh(page)} <small>${money(page.priceOverride || page.catalogPrice)}</small></span>
     </div>
     <p class="fine">${esc(page.sourcePath)}<br>${esc(page.path)}<br>${page.views} xem · ${page.orders} đơn · ${money(page.revenue)}</p>
     <div class="lb__links">${linkBtns(page)}</div>
@@ -118,7 +122,7 @@ function paint() {
     </div>
     <section class="lb__steps" id="lb-create">
       <h3>Tạo trang</h3>
-      <label class="lb__field">Món <select id="lb-item">${state.flagships.filter((item) => item.on).map((item) => `<option value="${esc(item.productId)}">${esc(item.name)}</option>`).join('')}</select></label>
+      <label class="lb__field">Món <select id="lb-item">${state.flagships.filter((item) => item.on).map((item) => `<option value="${esc(item.productId)}">${starName(item.name, item.hasBan4)}</option>`).join('')}</select></label>
       <div id="lb-forms" class="lb__forms"></div>
       <div class="lb__tones">
         <label class="check"><input type="radio" name="lb-tone" value="tet" checked> Tết</label>
