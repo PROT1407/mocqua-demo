@@ -511,20 +511,20 @@ const ESSAYS = {
       'Cóc sấy dẻo muối ớt GoodGood, chua là chính, sần sật, mặn cay nhẹ. Mộc Quả gửi nguyên túi.',
       'Cóc sấy dẻo, áo muối ớt mặn cay vừa. Chua thanh, vẫn còn độ sần của thịt cóc, ngọt rất ít. Túi GoodGood của Viza Food, tên in Dried Ambarella.',
       [
-        'Chua là chính, ngọt rất ít, mặn cay vừa. Miếng dẻo nhưng không nhũn, nhai vẫn sần sật. Danh mục tả đúng vậy. Mộc Quả không gọi là kẹo cóc. Không đo độ cay. Người ăn cay ít vẫn được nhắc là cay nhẹ. Nếm một miếng trước túi lớn.',
-        `Túi trên trang này là ${w}. Có túi xanh 80g và túi đỏ 100g trong cùng món. Tên in Dried Ambarella, Cóc sấy dẻo muối ớt. Khối lượng 80g theo bảng quy cách Viza Food, nhãn trước có thể không in số gram. Có lỗ treo. Không có vườn. Shop bán nguyên túi.`,
-        'Dấu trên nhãn đã chép: Natural Guaranteed 100%, No Cholesterol, Fresh Fruit. Không thấy Halal trong bảng cóc. Không có calo. Không có tỷ lệ muối. Đừng lấy bảng me sang. Anh/chị đọc túi nhận được.',
-        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Túi GoodGood hàn kín, mở ra ăn ngay, muộn nhất trong ba ngày. Túi chưa mở để khô mát, tránh nắng. Gói 80g vừa một lần; túi đỏ 100g cũng nên ăn một hơi hoặc chia ngay.',
-        `Danh mục để cóc cạnh me, vì ai thích chua mặn thường lấy cả hai. ${toneLine(tone, {
+        'Mở túi là dậy vị chua thanh đúng chất cóc, cắn vào dẻo ráo và sần sật chứ không mềm nhũn. Ít ngọt, áo muối ớt mặn cay vừa phải, đủ để tỉnh vị mà không gắt. Hợp để đổi gió giữa những món sấy ngọt, nhâm nhi lúc làm việc, học bài hay đi đường xa. Người ăn cay nhẹ vẫn dùng được, và một túi nhỏ là đủ để biết miệng mình có hợp không.',
+        `Túi trên trang này là ${w}. Dòng cóc muối ớt GoodGood có túi xanh 80g và túi đỏ 100g. Tên in Dried Ambarella, Cóc sấy dẻo muối ớt. Mộc Quả giao nguyên túi hàn kín từ nhà sản xuất, không sang chiết.`,
+        'Bao bì ghi nhận Natural Guaranteed 100%, No Cholesterol, Fresh Fruit. Nhãn cóc không ghi Halal. Chi tiết thành phần và hạn dùng in trực tiếp trên từng túi. Shop không tẩm ướp thêm.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Túi GoodGood hàn kín. Mở ra ăn ngay, muộn nhất trong ba ngày, để giữ độ giòn sần và lớp áo muối ớt. Túi chưa mở để nơi khô mát, tránh nắng. Túi nhỏ vừa một lần ăn vặt.',
+        `Hợp nhâm nhi lúc làm việc hoặc đi đường. ${toneLine(tone, {
           tet: 'Tết, cóc là vị chua cho mâm đỡ ngọt. Nói trước có muối ớt.',
           anvat: 'Bỏ túi đi học, đi làm. Một miếng chua là tỉnh.',
-          qua: 'Quà vui, không phải quà trang trọng. Hợp người đã ăn cóc muối ớt.',
+          qua: 'Quà vui cho người đã thích cóc muối ớt. Túi nhỏ dễ bỏ vào hộp quà hỗn hợp.',
         })}`,
-        'Hợp người nhớ vị cóc cổng trường nhưng muốn túi nguyên, nhãn rõ, ăn liền. Danh mục để cóc cạnh me vì cùng hướng chua mặn, không phải vì cùng một trái. Shop không nấu, không tẩm thêm. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+        'Hợp người mê vị chua mặn cay kiểu ăn vặt tuổi thơ, muốn thử một túi nhỏ trước khi lên size lớn hoặc ghép thêm combo vị chua cay. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
       ],
       [
-        { q: 'Túi xanh và túi đỏ khác vị không?', a: 'Cùng món cóc muối ớt GoodGood. Xanh 80g, đỏ 100g. Trang không ghi khác công thức.' },
-        { q: 'Có Halal trên túi cóc không?', a: 'Bảng danh mục cóc không ghi Halal. Dấu có: Natural Guaranteed 100%, No Cholesterol, Fresh Fruit.' },
+        { q: 'Túi xanh 80g và túi đỏ 100g có khác vị không?', a: 'Cùng dòng cóc muối ớt GoodGood, khác quy cách đóng gói. Thông tin chi tiết xem trên bao bì từng túi.' },
+        { q: 'Bao bì có ghi Halal không?', a: 'Không. Nhãn cóc ghi Natural Guaranteed 100%, No Cholesterol, Fresh Fruit.' },
       ],
     );
   },

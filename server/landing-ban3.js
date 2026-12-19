@@ -140,6 +140,27 @@ const BAN3 = {
       ],
     );
   },
+  'coc-say-deo-muoi-ot-goodgood'(facts) {
+    const w = weight(facts, 'túi');
+    const name = 'cóc sấy dẻo muối ớt GoodGood';
+    return piece(
+      'Cóc sấy dẻo muối ớt GoodGood của Viza Food, chua thanh, sần sật, cay nhẹ. Nhãn ghi Natural Guaranteed 100%, No Cholesterol, Fresh Fruit.',
+      'Chua thanh là chủ đạo, ít ngọt, dẻo vừa mà vẫn giữ độ sần của thịt cóc.',
+      'Cóc sấy dẻo muối ớt GoodGood của Viza Food, tên in Dried Ambarella.',
+      [
+        `Chua thanh, sần sật, áo muối ớt mặn cay vừa phải. Hợp ăn vặt chua cay nhẹ.\nMuốn thử, thêm một túi vào giỏ hoặc nhắn Zalo.`,
+        `Túi trên trang này là ${w}. Dòng này có túi xanh 80g và túi đỏ 100g. Nhãn ghi Natural Guaranteed 100%, No Cholesterol, Fresh Fruit. Không ghi Halal.\nHợp thì bấm thêm vào giỏ.`,
+        keep(),
+      ],
+      [
+        { q: 'Túi xanh 80g và túi đỏ 100g có khác vị không?', a: 'Cùng dòng cóc muối ớt GoodGood, khác quy cách đóng gói. Thông tin chi tiết xem trên bao bì từng túi.' },
+        { q: 'Bao bì có ghi Halal không?', a: 'Không. Nhãn cóc ghi Natural Guaranteed 100%, No Cholesterol, Fresh Fruit.' },
+        { q: `Cách bảo quản ${name}?`, a: 'Túi hàn kín. Mở ra ăn ngay, muộn nhất trong ba ngày. Còn dư cho vào hộp đậy kín.' },
+        { q: `Mua ${name} ở đâu?`, a: `Mua tại Mộc Quả, gửi từ TP.HCM. ${mark(PROMPTS.ship)}` },
+        { q: 'Bao bì thế nào?', a: `Nguyên túi GoodGood. ${mark(PROMPTS.pack)}` },
+      ],
+    );
+  },
   'mit-say-gion'(facts) {
     const w = weight(facts, '300g');
     const name = 'mít sấy Thái';
