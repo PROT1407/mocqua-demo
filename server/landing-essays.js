@@ -26,10 +26,10 @@ const ESSAYS = {
       'Sầu riêng sấy thăng hoa Yummy, túi giòn xốp béo ngọt, ít mùi hơn trái tươi. Mộc Quả gửi nguyên túi.',
       'Túi Yummy này là sầu riêng chín đem sấy thăng hoa. Múi vàng, giòn xốp, béo ngọt, mùi nhẹ hơn trái vừa bổ. Mộc Quả bán nguyên túi, không sang chiết.',
       [
-        `Mở túi ${w} là thấy múi vàng, khô, không dính tay. Cắn vào giòn xốp rồi tan, vị béo ngọt của sầu riêng chín còn đó. Mùi thơm, nhưng dịu hơn trái tươi để trên mâm. Danh mục shop ghi đúng vậy: giòn xốp, béo thơm, ít mùi hơn sầu riêng tươi. Mộc Quả không thêm chữ “béo ngậy số một” hay hứa mùi y như trái vừa hái. Anh/chị ăn một miếng là biết hợp miệng mình hay không.`,
-        `Sầu riêng chín được sấy thăng hoa để giữ vị béo ngọt và màu vàng. Túi đang mở trên trang này là ${w}, nhãn Yummy, dòng của Viza Food. Túi kín, shop giao nguyên bao bì, không trộn thêm múi lạ vào trong. Danh mục không ghi vườn nào, mùa nào. Mộc Quả không bịa vùng trồng. Muốn hỏi lô đang gửi, nhắn Zalo, shop xem túi trên kệ rồi trả lời.`,
-        'Danh mục không chép dòng thành phần của túi Yummy này. Mộc Quả không tự điền “100% sầu riêng” nếu bao bì trang này không ghi câu đó. Khi nhận hàng, anh/chị đọc mặt sau túi. Shop chỉ bán nguyên túi nhà sản xuất, không thêm đường, không tẩm vị tại cửa hàng.',
-        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Danh mục không ghi số tháng. Túi Yummy hàn kín, mở ra không đậy lại được. Ăn ngay cho múi còn xốp, muộn nhất trong ba ngày. Túi chưa mở để nơi khô mát, tránh nắng. Túi một cỡ nhỏ vừa một lần ngồi, hoặc chia vài người cho hết.',
+        `Mở túi ${w} là thấy múi vàng khô ráo, vị béo ngọt lan chậm và tan gọn trên đầu lưỡi. Cắn vào xốp ráo, không dính tay. Hương sầu riêng chín rõ nét nhưng dịu hơn trái tươi, dễ ăn trong phòng máy lạnh. Khác với sầu riêng sấy giòn thường, dòng sấy thăng hoa nhẹ nhàng hơn cho buổi trà chiều.`,
+        `Sầu riêng chín được sấy thăng hoa để giữ vị béo ngọt và màu vàng. Túi đang mở trên trang này là ${w}, nhãn Yummy, dòng của Viza Food. Túi hàn kín, Mộc Quả giao nguyên bao bì, không trộn thêm múi khác và không sang chiết.`,
+        'Chi tiết thành phần và hạn dùng in trực tiếp trên mặt sau túi. Khi nhận hàng, anh/chị đọc bao bì từng túi. Mộc Quả bán nguyên túi nhà sản xuất, không tẩm ướp thêm tại shop.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Túi Yummy hàn kín. Mở ra ăn ngay, muộn nhất trong ba ngày, vì sấy thăng hoa hút ẩm nhanh. Túi chưa mở để nơi khô mát, tránh nắng. Túi một cỡ nhỏ vừa một lần ngồi, hoặc chia vài người cho hết.',
         `Túi ${w} vừa một người ăn vài lần, hoặc để khách nhâm nhi với trà không đường. ${toneLine(tone, {
           tet: 'Ngày Tết, để túi Yummy cạnh ấm trà. Khách thích sầu riêng thì mở, không cần bày múi tươi cho nặng mâm.',
           anvat: 'Trà chiều hay ngăn bàn, một nhúm là đủ. Vị béo nên ăn chậm, không cần ăn hết túi một lúc.',
@@ -38,8 +38,8 @@ const ESSAYS = {
         'Hợp người mê sầu riêng mà ngại mùi nồng của trái tươi, hoặc muốn thử một túi trước khi ghép combo. Chưa ăn bao giờ thì một túi là đủ để biết. Hợp thì lấy thêm. Chưa hợp thì nhắn Zalo, shop còn vị khác. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
       ],
       [
-        { q: 'Túi Yummy có ghi thành phần trên trang không?', a: 'Trang này không chép dòng thành phần vì danh mục không ghi. Anh/chị xem trên bao bì khi nhận túi.' },
-        { q: 'Mùi có nặng như sầu riêng tươi không?', a: 'Danh mục ghi ít mùi hơn trái tươi. Vẫn là mùi sầu riêng, chỉ dịu hơn.' },
+        { q: 'Xem thành phần và hạn dùng ở đâu?', a: 'Có sẵn trên bao bì từng túi khi nhận hàng. Shop luôn ưu tiên lô mới.' },
+        { q: 'Mùi có nồng như sầu riêng tươi không?', a: 'Vẫn là mùi sầu riêng chín nhưng dịu hơn, dễ ăn trong không gian kín.' },
       ],
     );
   },
