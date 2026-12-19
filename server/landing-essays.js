@@ -93,12 +93,12 @@ const ESSAYS = {
     const w = weight(facts, 'túi');
     return doc(
       'Xoài sấy dẻo muối ớt Fresh & Healthy, lát dẻo áo mặn cay. Mộc Quả gửi nguyên túi.',
-      'Vẫn là xoài sấy dẻo, thêm lớp muối ớt mặn cay. Dòng Fresh & Healthy của Viza Food. Ăn một miếng dễ muốn miếng nữa, danh mục nói vậy.',
+      'Vẫn là xoài sấy dẻo, thêm lớp muối ớt mặn ngọt cay dịu. Dòng Fresh & Healthy của Viza Food. Ăn một lát dễ muốn gắp thêm.',
       [
-        'Miếng dẻo, không giòn xốp như sấy thăng hoa. Ngọt xoài chín gặp mặn và cay của muối ớt. Danh mục ghi chua và ngọt vừa, vị muối ớt là phần khiến người ta ăn tiếp. Mộc Quả không gọi là “càng cay càng đã” nếu anh/chị ăn cay ít. Cay ở đây là lớp áo, không phải ớt bột rắc đầy tay. Nếm một lát trước khi quyết túi lớn.',
-        `Túi trên trang này là ${w}. Dòng này có túi 100g, 200g và 500g. Bao bì có mẫu trắng đáy đỏ cam và trắng đáy cam, cùng một vị. Danh mục không ghi tỷ lệ muối, ớt hay đường. Shop không bịa công thức. Xoài là lát sấy dẻo rồi áo gia vị, bán nguyên túi Fresh & Healthy, Viza Food. Không có tên vườn trong mô tả.`,
-        'Thành phần đầy đủ nằm trên bao bì. Trang shop chỉ nói xoài dẻo áo muối ớt, không liệt kê phụ gia nếu nhãn chưa được chép vào danh mục. Khi nhận túi, đọc dòng thành phần. Mộc Quả không mở túi để trộn thêm ớt. Không sang chiết sang hũ.',
-        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Danh mục không ghi số tháng. Túi muối ớt cũng hàn kín. Mở ra ăn ngay, lớp muối còn ráo, muộn nhất trong ba ngày. Túi chưa mở để nơi khô mát, tránh nắng. Túi nhỏ vừa một lần; túi lớn thì rủ thêm người ăn cùng.',
+        'Khác với độ giòn xốp của trái sấy thăng hoa, xoài muối ớt chinh phục bằng độ dẻo dai vừa vặn. Vị chua ngọt của xoài chín mở màn, sau đó lớp muối ớt dậy lên mặn mà và cay dịu. Lớp gia vị bám đều trên lát xoài, không phải kiểu ớt bột rắc dày. Ai ăn cay kém thì nếm một lát trước khi quyết túi lớn.',
+        `Túi trên trang này là ${w}. Dòng xoài muối ớt của Viza Food có các cỡ 100g, 200g và 500g. Mẫu bao bì có thể là trắng đáy đỏ cam hoặc trắng đáy cam tùy lô, cùng một hương vị. Mộc Quả giao nguyên túi hàn kín từ nhà sản xuất, không mở túi phối trộn hay sang chiết sang hũ.`,
+        'Sản phẩm là xoài sấy dẻo áo muối ớt. Chi tiết thành phần và tỷ lệ được công bố trực tiếp trên bao bì từng túi. Khi nhận hàng, anh/chị xem mặt sau túi để đối chiếu đầy đủ. Mộc Quả không mở túi để trộn thêm ớt.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Túi muối ớt hàn kín. Mở ra ăn ngay, lớp muối còn ráo, muộn nhất trong ba ngày. Túi chưa mở để nơi khô mát, tránh nắng. Túi nhỏ vừa một lần; túi lớn thì rủ thêm người ăn cùng.',
         `Hợp nhâm nhi với bạn, hơn là ăn một mình thật nhanh. ${toneLine(tone, {
           tet: 'Tết, túi muối ớt để cạnh xoài nguyên vị cho khách chọn. Ai ăn cay thì lấy túi này.',
           anvat: 'Để bàn, một lát giữa chừng. Vị mặn cay khiến dễ lấy thêm, nên túi nhỏ tiện hơn túi thật to nếu ăn một mình.',
@@ -107,8 +107,8 @@ const ESSAYS = {
         'Dành cho người đã thích xoài muối ớt, hoặc muốn thử khác xoài dẻo thuần. Một túi là đủ để biết độ cay. Rồi hẵng ghép combo. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
       ],
       [
-        { q: 'Cay nhiều không?', a: 'Danh mục ghi mặn mặn cay cay, lớp áo muối ớt. Shop không có thang độ cay. Nên thử túi nhỏ trước.' },
-        { q: 'Khác xoài dẻo thường chỗ nào?', a: 'Cùng cách sấy dẻo, thêm vị muối ớt. Xoài nguyên vị không có lớp mặn cay này.' },
+        { q: 'Độ cay có gắt không?', a: 'Mức cay ở dạng lớp áo mặn ngọt cay dịu, không phủ ớt bột dày. Nếu ăn cay kém, thử một túi 100g trước.' },
+        { q: 'Khác gì xoài sấy dẻo thường?', a: 'Giữ cùng nền xoài sấy dẻo nhưng bổ sung lớp muối ớt đậm đà hơn bản nguyên vị.' },
       ],
     );
   },

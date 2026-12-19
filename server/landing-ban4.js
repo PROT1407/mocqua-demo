@@ -284,6 +284,83 @@ const BAN4 = {
       },
     };
   },
+  'xoai-say-deo-muoi-ot'(facts) {
+    const address = shopContact.address;
+    const zalo = shopContact.phones[0]?.display || '';
+    const weight = String(facts?.weight || '100g').trim() || '100g';
+    return {
+      title: `Xoài Sấy Dẻo Muối Ớt Fresh & Healthy ${weight} | Chua Ngọt Cay Nhẹ - Mộc Quả`,
+      meta: 'Xoài sấy dẻo muối ớt Fresh & Healthy (Viza Food) túi {weight} tại Mộc Quả. Dẻo mềm, mặn ngọt cay dịu, nguyên túi chính hãng. Freeship đơn từ {freeShipK}.',
+      hero: {
+        eyebrow: 'MỘC QUẢ · ĐỒ ĂN VẶT TRÁI CÂY SẤY',
+        title: `Xoài sấy dẻo muối ớt Fresh & Healthy – Túi ${weight}`,
+        priceLine: '/ túi {weight} | Giao nhanh từ TP.HCM',
+        note: '',
+        bullets: [
+          'Vị bắt miệng: Xoài chín dẻo mềm hòa cùng lớp áo muối ớt mặn – ngọt – cay nhẹ, ăn một lát dễ muốn gắp thêm.',
+          'Cay vừa, không đánh úp: Lớp gia vị bám đều trên lát xoài, không phải kiểu ớt bột rắc dày gây sốc vị.',
+          'Nguyên túi Viza Food: Dòng Fresh & Healthy hàn kín, giữ trọn độ dẻo và màu sắc đặc trưng.',
+          'Dễ ghép đơn freeship: {freeshipComboLine}',
+        ],
+      },
+      sections: [
+        {
+          h: 'Ưu đãi & Chính sách giao hàng',
+          offers: true,
+          body: 'Giá túi lấy theo danh mục đang bán. Phí giao, mức miễn phí và chiết khấu theo đơn tính từ cài đặt của shop.',
+        },
+        {
+          h: 'Gợi ý ghép combo',
+          combos: true,
+          body: 'Combo dưới đây lấy tên, đường dẫn và mức tiết kiệm từ danh mục đang bán. Combo 4 túi dùng túi xoài muối ớt Fresh & Healthy 100g.',
+        },
+        {
+          h: 'Hương vị & Trải nghiệm',
+          body: 'Khác với độ giòn xốp của trái sấy thăng hoa, xoài muối ớt chinh phục bằng độ dẻo dai vừa vặn. Vị chua ngọt của xoài chín mở màn, sau đó lớp muối ớt dậy lên mặn mà và cay dịu — đủ đã cho buổi tán gẫu mà vẫn dễ ăn cả với người không quá chịu cay.',
+        },
+        {
+          h: 'Từ trái chín đến túi sấy',
+          body: 'Dòng xoài muối ớt của Viza Food có các cỡ 100g, 200g và 500g; trang này là túi lẻ {weight}. Mẫu bao bì có thể là trắng đáy đỏ cam hoặc trắng đáy cam tùy lô nhưng cùng một hương vị. Mộc Quả giao nguyên túi hàn kín từ nhà sản xuất, không mở túi phối trộn hay sang chiết sang hũ.',
+        },
+        {
+          h: 'Thành phần & Thông tin nhãn',
+          body: 'Sản phẩm là xoài sấy dẻo áo muối ớt. Chi tiết thành phần và tỷ lệ được công bố trực tiếp trên bao bì từng túi — khi nhận hàng bạn chỉ cần xem mặt sau túi để đối chiếu đầy đủ.',
+        },
+        {
+          h: 'Hạn dùng & Bảo quản',
+          body: [
+            'Hạn sử dụng in rõ trên bao bì từng lô. Shop luôn ưu tiên giao lô mới.',
+            'Để túi chưa mở ở nơi khô mát, tránh nắng. Sau khi xé túi, nên dùng ngay hoặc hết trong vòng 3 ngày để lớp muối còn ráo và lát xoài giữ độ dẻo ngon.',
+          ].join('\n\n'),
+        },
+        {
+          h: 'Hợp với ai & Cách thưởng thức',
+          body: [
+            'Hợp nhất với hội mê món chua – mặn – cay nhẹ, nhóm bạn tụ tập xem phim, hoặc làm điểm nhấn vui mắt trong set quà hỗn hợp.',
+            'Nếu chưa rõ khẩu vị cay của mình, hãy bắt đầu với túi 100g trước khi lên size lớn hoặc ghép combo.',
+          ].join('\n\n'),
+        },
+      ],
+      faqs: [
+        {
+          q: 'Độ cay có gắt không?',
+          a: 'Mức cay ở dạng lớp áo mặn ngọt cay dịu, không phủ ớt bột dày. Nếu ăn cay kém, bạn có thể thử 1 túi 100g trước.',
+        },
+        {
+          q: 'Khác gì xoài sấy dẻo thường?',
+          a: 'Giữ cùng nền xoài sấy dẻo nhưng bổ sung lớp muối ớt đậm đà hơn bản nguyên vị.',
+        },
+        {
+          q: 'Phí giao hàng tính thế nào?',
+          a: '{shipPolicy}',
+        },
+      ],
+      close: {
+        h: 'Đặt xoài sấy dẻo muối ớt Fresh & Healthy',
+        body: `Mộc Quả, ${address}. Zalo ${zalo}. Nhắn để được tư vấn vị, hoặc chọn combo.`,
+      },
+    };
+  },
 };
 
 function gramOf(weight) {
@@ -356,7 +433,8 @@ function fill(text, ctx) {
     .replaceAll('{weight}', ctx.weight || '')
     .replaceAll('{freeshipHint}', ctx.freeshipHint || '')
     .replaceAll('{freeshipLine}', ctx.freeshipLine || '')
-    .replaceAll('{shipFaq}', ctx.shipFaq || '');
+    .replaceAll('{shipFaq}', ctx.shipFaq || '')
+    .replaceAll('{freeshipComboLine}', ctx.freeshipComboLine || '');
 }
 
 export function renderBan4(doc, ctx) {

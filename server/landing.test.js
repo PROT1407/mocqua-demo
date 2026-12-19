@@ -697,7 +697,7 @@ test('bản 4: chỉ combo xoài cóc, chỗ điền không ra trang khách', as
   const { vnd } = await import('./format.js');
   const { getSettings } = await import('./db.js');
   const { getShopCatalog } = await import('./catalog.js');
-  assert.deepEqual(ban4Ids(), ['vz-gg-cb-xc', 'sau-rieng-say-goodgood', 'mit-say-gion', 'mang-cut-say-thang-hoa-goodgood']);
+  assert.deepEqual(ban4Ids(), ['vz-gg-cb-xc', 'sau-rieng-say-goodgood', 'mit-say-gion', 'mang-cut-say-thang-hoa-goodgood', 'xoai-say-deo-muoi-ot']);
   const src = fs.readFileSync(new URL('./landing-ban4.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /95000|95\.000|110000|110\.000|30\.000|300\.000|173000|271000|Thập cẩm|luôn gửi lô mới|luôn xuất lô mới|zip|kéo khóa|Ri6/);
   const shell = renderBan4({
@@ -1127,6 +1127,96 @@ test('bản 4 măng cụt GoodGood: giá, freeship và ba combo lấy từ danh 
     assert.match(preview, /FAQPage/);
     assert.doesNotMatch(preview.slice(preview.indexOf('<main'), preview.indexOf('</main>')), /zip|kéo khóa|Thập cẩm|Ri6|Danh mục tả|không ví với kẹo|danh mục đã chép/);
     await fetch(base + `/api/admin/landings/${id}`, { method: 'DELETE', headers });
+    await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: false }) });
+  } finally {
+    server.close();
+  }
+});
+
+test('bản 4 xoài muối ớt Fresh & Healthy: giá, freeship và combo 100g lấy từ danh mục', async () => {
+  const { createApp } = await import('./index.js');
+  const { getShopCatalog } = await import('./catalog.js');
+  const { comboDeals } = await import('./deals.js');
+  const { getSettings } = await import('./db.js');
+  const { vnd } = await import('./format.js');
+  const app = createApp();
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const shop = getShopCatalog();
+  const product = shop.products.find((item) => item.id === 'xoai-say-deo-muoi-ot');
+  const variant = product.variants.find((item) => item.sku === 'MQ-DXM-100-FHR');
+  const other = product.variants.find((item) => item.sku === 'MQ-DXM-200-FHR');
+  const settings = getSettings();
+  const deals = comboDeals(shop).filter((deal) => deal.id === 'vz-mix-cb4-kita-fh' && deal.slots.some((slot) => slot.accept.has(variant.sku)));
+  const deal = deals.find((item) => item.isDefault) || deals[0];
+  try {
+    assert.ok(deal);
+    assert.equal(deal.slots.some((slot) => slot.accept.has(other.sku)), false);
+    const login = await fetch(base + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'landing-test-pass' }),
+    });
+    const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
+    const headers = { cookie, 'content-type': 'application/json' };
+    const admin = await (await fetch(base + '/api/admin/landings', { headers })).json();
+    assert.equal(admin.flagships.find((row) => row.productId === product.id)?.hasBan4 ?? true, true);
+    const made = await fetch(base + '/api/admin/landings', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ productId: product.id, sku: variant.sku, tone: 'anvat' }),
+    });
+    const created = await made.json();
+    assert.equal(made.status, 201, JSON.stringify(created));
+    assert.ok(created.page.editions.includes('v4'));
+    const id = created.page.id;
+    const path = created.page.path;
+    await fetch(base + `/api/admin/landings/${id}`, { method: 'POST', headers, body: JSON.stringify({ edition: 'v4' }) });
+    await fetch(base + `/api/admin/landings/${id}/publish`, { method: 'POST', headers, body: JSON.stringify({ published: true }) });
+    await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: true }) });
+    const hidden = await (await fetch(base + path)).text();
+    assert.doesNotMatch(hidden, /Xoài Sấy Dẻo Muối Ớt Fresh/);
+    const preview = await (await fetch(base + path + '?xem=v2', { headers: { cookie } })).text();
+    assert.match(preview, /<title>Xoài Sấy Dẻo Muối Ớt Fresh &amp; Healthy 100g \| Chua Ngọt Cay Nhẹ - Mộc Quả<\/title>/);
+    assert.match(preview, /Xoài sấy dẻo muối ớt Fresh &amp; Healthy – Túi 100g/);
+    assert.match(preview, new RegExp(vnd(variant.price).replace(/\./g, '\\.')));
+    assert.match(preview, /túi 100g \| Giao nhanh từ TP\.HCM/);
+    const remain = settings.freeShip - variant.price;
+    if (remain > 0) assert.match(preview, new RegExp(`Mua thêm ${vnd(remain).replace(/\./g, '\\.')} \\(hoặc ghép combo\\) để đạt mốc miễn phí giao hàng ${vnd(settings.freeShip).replace(/\./g, '\\.')}`));
+    assert.match(preview, /Ưu đãi &amp; Chính sách giao hàng/);
+    assert.match(preview, /Gợi ý ghép combo/);
+    assert.match(preview, /Hương vị &amp; Trải nghiệm/);
+    assert.match(preview, /Từ trái chín đến túi sấy/);
+    assert.match(preview, /Thành phần &amp; Thông tin nhãn/);
+    assert.match(preview, /Hạn dùng &amp; Bảo quản/);
+    assert.match(preview, /Hợp với ai &amp; Cách thưởng thức/);
+    assert.match(preview, /giảm 3%/);
+    assert.match(preview, /giảm 12%/);
+    assert.match(preview, new RegExp(deal.name.replace(/&/g, '&amp;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.match(preview, new RegExp(`tiết kiệm ${vnd(deal.save).replace(/\./g, '\\.')}`));
+    assert.match(preview, new RegExp(deal.href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.match(preview, /Độ cay có gắt không\?/);
+    assert.match(preview, /Khác gì xoài sấy dẻo thường\?/);
+    assert.match(preview, /Phí giao hàng tính thế nào\?/);
+    assert.match(preview, /0919 997 283/);
+    assert.match(preview, /376\/15 Nguyễn Đình Chiểu/);
+    assert.match(preview, /FAQPage/);
+    assert.doesNotMatch(preview.slice(preview.indexOf('<main'), preview.indexOf('</main>')), /zip|kéo khóa|Thập cẩm|Ri6|Shop không bịa|Không có tên vườn|thang độ cay|Danh mục không chấm/);
+    await fetch(base + `/api/admin/landings/${id}`, { method: 'DELETE', headers });
+
+    const made200 = await fetch(base + '/api/admin/landings', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ productId: product.id, sku: other.sku, tone: 'anvat' }),
+    });
+    const created200 = await made200.json();
+    assert.equal(made200.status, 201, JSON.stringify(created200));
+    await fetch(base + `/api/admin/landings/${created200.page.id}`, { method: 'POST', headers, body: JSON.stringify({ edition: 'v4' }) });
+    const preview200 = await (await fetch(base + created200.page.path + '?xem=v2', { headers: { cookie } })).text();
+    assert.match(preview200, /Túi 200g/);
+    assert.match(preview200, new RegExp(vnd(other.price).replace(/\./g, '\\.')));
+    assert.doesNotMatch(preview200.slice(preview200.indexOf('<main'), preview200.indexOf('</main>')), /Combo 4 túi: sầu riêng KITA/);
+    await fetch(base + `/api/admin/landings/${created200.page.id}`, { method: 'DELETE', headers });
     await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: false }) });
   } finally {
     server.close();
