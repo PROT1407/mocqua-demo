@@ -62,12 +62,12 @@ const BAN3 = {
       'Múi vàng, giòn xốp, béo ngọt. Mùi còn, nhưng dịu hơn trái vừa bổ.',
       'Sầu riêng sấy thăng hoa Yummy của Viza Food. Một túi nhỏ, ăn liền, không phải múi tươi.',
       [
-        `Có hợp không thì nếm một miếng. Danh mục ghi giòn xốp, béo thơm, ít mùi hơn sầu riêng tươi. Mộc Quả không hứa mùi y như trái vừa hái.\nMuốn thử, thêm một túi vào giỏ hoặc nhắn Zalo.`,
-        `Sầu riêng chín đem sấy thăng hoa, giữ màu vàng và vị béo ngọt. Túi trên trang này là ${w}, nhãn Yummy. Danh mục không chép thành phần, nên không ghi 100% sầu riêng. ${mark('thành phần in trên túi Yummy')}\nHợp thì bấm thêm vào giỏ.`,
+        `Múi vàng, giòn xốp, tan nhẹ, béo ngọt. Mùi sầu riêng chín nhưng dịu hơn trái tươi.\nMuốn thử, thêm một túi vào giỏ hoặc nhắn Zalo.`,
+        `Sầu riêng chín đem sấy thăng hoa, giữ màu vàng và vị béo ngọt. Túi trên trang này là ${w}, nhãn Yummy. Thành phần và hạn dùng in trên mặt sau túi. Mộc Quả bán nguyên túi, không tẩm ướp thêm.\nHợp thì bấm thêm vào giỏ.`,
         `${keep()}\nGửi từ TP.HCM. ${mark(PROMPTS.ship)}`,
       ],
       [
-        { q: `${name} có tốt không?`, a: 'Danh mục ghi giòn xốp, béo thơm, ít mùi hơn trái tươi. Hợp miệng hay không thì một miếng là rõ. Shop không chấm điểm.' },
+        { q: `${name} có tốt không?`, a: 'Giòn xốp, béo ngọt, mùi dịu hơn trái tươi. Hợp miệng hay không thì một miếng là rõ.' },
         { q: `Cách bảo quản ${name}?`, a: 'Túi hàn kín. Mở ra ăn ngay, muộn nhất trong ba ngày. Còn dư cho vào hộp đậy kín, để khô mát, tránh nắng.' },
         { q: `Mua ${name} ở đâu?`, a: `Mua tại Mộc Quả, gửi từ TP.HCM. ${mark(PROMPTS.ship)}` },
         { q: 'Bao bì thế nào?', a: `Túi Yummy nguyên bao bì, không sang chiết. ${mark(PROMPTS.pack)}` },

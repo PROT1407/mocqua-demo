@@ -341,6 +341,7 @@ const BAN4_COMBOS = {
   'mang-cut-say-thang-hoa-goodgood': ['vz-mix-cb3-thang-hoa', 'vz-mix-cb-ymmcmo', 'combo-xoai-mangcut-saurieng'],
   'xoai-say-deo-muoi-ot': ['vz-mix-cb4-kita-fh'],
   'coc-say-deo-muoi-ot-goodgood': ['vz-gg-cb-xc'],
+  'sau-rieng-say-thang-hoa-yummy': ['vz-mix-cb-ymo', 'vz-mix-cb-ymmc', 'vz-mix-cb-ymmcmo', 'vz-mix-cb3-thang-hoa', 'vz-ym-cb-sr'],
 };
 
 function ban4Deals(offer, ids) {
@@ -1011,7 +1012,7 @@ export function voiceEditor(id) {
   if (!page) throw problem(404, 'Không thấy trang này.');
   const facts = pageFacts(page);
   const bundle = readBundle();
-  const rawBan4 = ban4Document(facts);
+  const rawBan4 = page.edition === 'v4' ? ban4Document(facts) : null;
   const rawBan3 = ban3Document(facts, page.tone);
   const fills = bundle.fills?.[page.productId] || {};
   const keys = placeholderKeys(rawBan4 || rawBan3);
@@ -1030,7 +1031,7 @@ export function saveFills(id, raw) {
   const page = bundle.pages.find((item) => item.id === id);
   if (!page) throw problem(404, 'Không thấy trang này.');
   const facts = pageFacts(page);
-  const allowed = new Set(placeholderKeys(ban4Document(facts) || ban3Document(facts, page.tone)));
+  const allowed = new Set(placeholderKeys((page.edition === 'v4' ? ban4Document(facts) : null) || ban3Document(facts, page.tone)));
   const incoming = raw?.fills && typeof raw.fills === 'object' ? raw.fills : {};
   const next = {};
   for (const [key, value] of Object.entries(incoming)) {

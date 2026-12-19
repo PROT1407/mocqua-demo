@@ -43,7 +43,7 @@ test('trang bán: tắt mặc định, tạo Yummy, đăng, giỏ và đơn', as
     assert.equal(admin.flagships[1].productId, 'sau-rieng-say-thang-hoa-cheers');
     assert.match(admin.flagships.find((row) => row.productId === 'mit-say-gion').name, /mít thái sấy giòn/i);
     assert.equal(admin.flagships.find((row) => row.productId === 'mit-say-gion').hasBan4, true);
-    assert.equal(admin.flagships.find((row) => row.productId === 'sau-rieng-say-thang-hoa-yummy').hasBan4, false);
+    assert.equal(admin.flagships.find((row) => row.productId === 'sau-rieng-say-thang-hoa-yummy').hasBan4, true);
     const adminPage = await (await fetch(base + '/admin')).text();
     assert.match(adminPage, /\/static\/js\/landing-admin\.js\?v=59/);
     assert.match(adminPage, /\/static\/js\/admin\.js\?v=59/);
@@ -697,7 +697,7 @@ test('bản 4: chỉ combo xoài cóc, chỗ điền không ra trang khách', as
   const { vnd } = await import('./format.js');
   const { getSettings } = await import('./db.js');
   const { getShopCatalog } = await import('./catalog.js');
-  assert.deepEqual(ban4Ids(), ['vz-gg-cb-xc', 'sau-rieng-say-goodgood', 'mit-say-gion', 'mang-cut-say-thang-hoa-goodgood', 'xoai-say-deo-muoi-ot', 'coc-say-deo-muoi-ot-goodgood']);
+  assert.deepEqual(ban4Ids(), ['vz-gg-cb-xc', 'sau-rieng-say-goodgood', 'mit-say-gion', 'mang-cut-say-thang-hoa-goodgood', 'xoai-say-deo-muoi-ot', 'coc-say-deo-muoi-ot-goodgood', 'sau-rieng-say-thang-hoa-yummy']);
   const src = fs.readFileSync(new URL('./landing-ban4.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /95000|95\.000|110000|110\.000|30\.000|300\.000|173000|271000|Thập cẩm|luôn gửi lô mới|luôn xuất lô mới|zip|kéo khóa|Ri6/);
   const shell = renderBan4({
@@ -760,14 +760,14 @@ test('bản 4: chỉ combo xoài cóc, chỗ điền không ra trang khách', as
       body: JSON.stringify({ productId: 'sau-rieng-say-thang-hoa-yummy', sku: 'MQ-THSR-105-YM', tone: 'anvat' }),
     });
     const yummy = await other.json();
-    assert.equal(yummy.page.editions.includes('v4'), false);
+    assert.equal(yummy.page.editions.includes('v4'), true);
     await fetch(base + `/api/admin/landings/${yummy.page.id}`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ edition: 'v4' }),
     });
     const yummyRow = (await (await fetch(base + '/api/admin/landings', { headers })).json()).pages.find((item) => item.id === yummy.page.id);
-    assert.equal(yummyRow.edition, 'cuon');
+    assert.equal(yummyRow.edition, 'v4');
 
     const id = created.page.id;
     const path = created.page.path;
@@ -1304,6 +1304,83 @@ test('bản 4 cóc muối ớt GoodGood: giá, freeship và combo lấy từ dan
     assert.match(preview80, new RegExp(vnd(green.price).replace(/\./g, '\\.')));
     assert.doesNotMatch(preview80.slice(preview80.indexOf('<main'), preview80.indexOf('</main>')), /Combo xoài muối ớt \+ cóc muối ớt/);
     await fetch(base + `/api/admin/landings/${created80.page.id}`, { method: 'DELETE', headers });
+    await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: false }) });
+  } finally {
+    server.close();
+  }
+});
+
+test('bản 4 sầu riêng Yummy: giá, freeship và combo lấy từ danh mục', async () => {
+  const { createApp } = await import('./index.js');
+  const { getShopCatalog } = await import('./catalog.js');
+  const { comboDeals } = await import('./deals.js');
+  const { getSettings } = await import('./db.js');
+  const { vnd } = await import('./format.js');
+  const app = createApp();
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const shop = getShopCatalog();
+  const product = shop.products.find((item) => item.id === 'sau-rieng-say-thang-hoa-yummy');
+  const variant = product.variants.find((item) => item.sku === 'MQ-THSR-105-YM');
+  const settings = getSettings();
+  const ids = ['vz-mix-cb-ymo', 'vz-mix-cb-ymmc', 'vz-mix-cb-ymmcmo', 'vz-mix-cb3-thang-hoa', 'vz-ym-cb-sr'];
+  const deals = ids.map((id) => {
+    const hits = comboDeals(shop).filter((deal) => deal.id === id && deal.slots.some((slot) => slot.accept.has(variant.sku)));
+    return hits.find((deal) => deal.isDefault) || hits[0];
+  });
+  try {
+    assert.equal(deals.filter(Boolean).length, 5);
+    const login = await fetch(base + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'landing-test-pass' }),
+    });
+    const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
+    const headers = { cookie, 'content-type': 'application/json' };
+    const admin = await (await fetch(base + '/api/admin/landings', { headers })).json();
+    assert.equal(admin.flagships.find((row) => row.productId === product.id)?.hasBan4, true);
+    const made = await fetch(base + '/api/admin/landings', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ productId: product.id, sku: variant.sku, tone: 'qua' }),
+    });
+    const created = await made.json();
+    assert.equal(made.status, 201, JSON.stringify(created));
+    assert.ok(created.page.editions.includes('v4'));
+    const id = created.page.id;
+    const path = created.page.path;
+    await fetch(base + `/api/admin/landings/${id}`, { method: 'POST', headers, body: JSON.stringify({ edition: 'v4' }) });
+    await fetch(base + `/api/admin/landings/${id}/publish`, { method: 'POST', headers, body: JSON.stringify({ published: true }) });
+    await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: true }) });
+    const hidden = await (await fetch(base + path)).text();
+    assert.doesNotMatch(hidden, /Sầu Riêng Sấy Thăng Hoa Yummy 105g/);
+    const preview = await (await fetch(base + path + '?xem=v2', { headers: { cookie } })).text();
+    assert.match(preview, /<title>Sầu Riêng Sấy Thăng Hoa Yummy 105g \| Giòn Xốp Tan Nhẹ - Mộc Quả<\/title>/);
+    assert.match(preview, /Sầu riêng sấy thăng hoa Yummy – Túi 105g/);
+    assert.match(preview, new RegExp(vnd(variant.price).replace(/\./g, '\\.')));
+    assert.match(preview, /túi 105g \| Giao từ TP\.HCM/);
+    const remain = settings.freeShip - variant.price;
+    if (remain > 0) assert.match(preview, new RegExp(`Thêm ${vnd(remain).replace(/\./g, '\\.')} \\(hoặc ghép combo\\) là đạt đơn ${vnd(settings.freeShip).replace(/\./g, '\\.')} miễn phí giao`));
+    assert.match(preview, /Ưu đãi &amp; phí giao/);
+    assert.match(preview, /Hương vị &amp; trải nghiệm/);
+    assert.match(preview, /Quy cách &amp; thành phần/);
+    assert.match(preview, /Bảo quản/);
+    assert.match(preview, /Hợp với ai/);
+    assert.match(preview, /giảm 3%/);
+    assert.match(preview, /giảm 12%/);
+    for (const deal of deals) {
+      assert.match(preview, new RegExp(deal.name.replace(/&/g, '&amp;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      assert.match(preview, new RegExp(`tiết kiệm ${vnd(deal.save).replace(/\./g, '\\.')}`));
+      assert.match(preview, new RegExp(deal.href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    }
+    assert.match(preview, /Mùi có nồng như sầu riêng tươi không\?/);
+    assert.match(preview, /Xem thành phần và hạn dùng ở đâu\?/);
+    assert.match(preview, /Phí giao thế nào\?/);
+    assert.match(preview, /0919 997 283/);
+    assert.match(preview, /376\/15 Nguyễn Đình Chiểu/);
+    assert.match(preview, /FAQPage/);
+    assert.doesNotMatch(preview.slice(preview.indexOf('<main'), preview.indexOf('</main>')), /zip|kéo khóa|Thập cẩm|Ri6|Danh mục shop ghi|Không bịa vùng|không chép dòng thành phần|Shop không bịa/);
+    await fetch(base + `/api/admin/landings/${id}`, { method: 'DELETE', headers });
     await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: false }) });
   } finally {
     server.close();

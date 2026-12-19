@@ -430,6 +430,72 @@ const BAN4 = {
       },
     };
   },
+  'sau-rieng-say-thang-hoa-yummy'(facts) {
+    const address = shopContact.address;
+    const zalo = shopContact.phones[0]?.display || '';
+    const weight = String(facts?.weight || '105g').trim() || '105g';
+    return {
+      title: `Sầu Riêng Sấy Thăng Hoa Yummy ${weight} | Giòn Xốp Tan Nhẹ - Mộc Quả`,
+      meta: 'Sầu riêng sấy thăng hoa Yummy (Viza Food) túi {weight}, múi vàng giòn xốp tan nhanh, béo ngọt dịu mùi. Freeship đơn từ {freeShipK}, giao nhanh TP.HCM.',
+      hero: {
+        eyebrow: 'MỘC QUẢ · ĐỒ ĂN VẶT TRÁI CÂY SẤY',
+        title: `Sầu riêng sấy thăng hoa Yummy – Túi ${weight}`,
+        priceLine: '/ túi {weight} | Giao từ TP.HCM',
+        note: '',
+        bullets: [
+          'Giòn xốp tan nhẹ: Sấy thăng hoa giữ phom múi vàng, cắn vào xốp ráo, không dính tay.',
+          'Béo ngọt, mùi dịu: Hương sầu riêng chín rõ nét nhưng bớt nồng hơn trái tươi, dễ ăn trong phòng máy lạnh.',
+          'Nguyên túi chính hãng: Dòng Yummy của Viza Food, hàn kín, không sang chiết.',
+          'Sát mốc freeship: Thêm {remaining} (hoặc ghép combo) là đạt đơn {freeShip} miễn phí giao.',
+        ],
+      },
+      sections: [
+        {
+          h: 'Ưu đãi & phí giao',
+          offers: true,
+          combos: true,
+          body: 'Giá túi lấy theo danh mục đang bán. Phí giao, mức miễn phí và chiết khấu theo đơn tính từ cài đặt của shop. Combo gợi ý lấy tên, đường dẫn và mức tiết kiệm từ danh mục đang bán.',
+        },
+        {
+          h: 'Hương vị & trải nghiệm',
+          body: 'Mở túi là thấy múi vàng khô ráo, vị béo ngọt lan chậm và tan gọn trên đầu lưỡi. Khác với sầu riêng sấy giòn thường, dòng sấy thăng hoa nhẹ nhàng hơn cho buổi trà chiều hay những lúc thèm sầu riêng mà ngại bổ trái.',
+        },
+        {
+          h: 'Quy cách & thành phần',
+          body: [
+            'Quy cách: Túi {weight} nguyên bản từ nhà sản xuất, không trộn thêm múi khác.',
+            'Thông tin nhãn: Chi tiết thành phần và hạn dùng in trực tiếp trên mặt sau túi. Mộc Quả bán nguyên túi, không tẩm ướp thêm tại shop.',
+          ].join('\n\n'),
+        },
+        {
+          h: 'Bảo quản',
+          body: 'Để túi chưa mở ở nơi khô mát, tránh nắng. Sau khi mở, nên dùng ngay hoặc hết trong 3 ngày. Sấy thăng hoa hút ẩm nhanh nên đừng để hở lâu.',
+        },
+        {
+          h: 'Hợp với ai',
+          body: 'Người mê sầu riêng muốn đổi sang kết cấu xốp tan, cần món gọn nhẹ mang đi chơi hoặc làm quà biếu kèm combo.',
+        },
+      ],
+      faqs: [
+        {
+          q: 'Mùi có nồng như sầu riêng tươi không?',
+          a: 'Vẫn là mùi sầu riêng chín nhưng dịu hơn, dễ ăn trong không gian kín.',
+        },
+        {
+          q: 'Xem thành phần và hạn dùng ở đâu?',
+          a: 'Có sẵn trên bao bì từng túi khi nhận hàng. Shop luôn ưu tiên lô mới.',
+        },
+        {
+          q: 'Phí giao thế nào?',
+          a: '{shipFaq}',
+        },
+      ],
+      close: {
+        h: 'Đặt sầu riêng sấy thăng hoa Yummy',
+        body: `Mộc Quả trái cây sấy · ${address} · Zalo ${zalo}`,
+      },
+    };
+  },
 };
 
 function gramOf(weight) {
