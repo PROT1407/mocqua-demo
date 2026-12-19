@@ -170,8 +170,8 @@ const BAN3 = {
       'Múi trắng, giòn xốp, chua ngọt thanh. Nhãn ghi 100% Natural và No Additives.',
       'Măng cụt sấy thăng hoa GoodGood của Viza Food. Múi trắng, không phải múi vàng của sầu riêng.',
       [
-        `Giòn xốp, nhẹ, ngọt dịu xen chua thanh của măng cụt. Danh mục nói ăn không ngấy, hợp nhâm nhi với trà. Mộc Quả không thêm lời hơn thế.\nMuốn thử, thêm một túi vào giỏ hoặc nhắn Zalo.`,
-        `Sấy thăng hoa nên múi giữ màu trắng, không chín nhiệt. Túi ${w}, vàng đỏ, in Măng Cụt Sấy Thăng Hoa. Nhãn ghi 100% Natural, No Additives, Product of Vietnam. ${mark('thành phần chi tiết nếu nhãn có dòng riêng')}\nHợp thì bấm thêm vào giỏ.`,
+        `Múi trắng, giòn xốp, tan nhẹ, chua thanh xen ngọt dịu. Hợp ăn cùng trà, không ngấy.\nMuốn thử, thêm một túi vào giỏ hoặc nhắn Zalo.`,
+        `Túi ${w}, dòng GoodGood của Viza Food, in Mango Steen Dried. Quả được cấp đông và tách ẩm ở nhiệt độ thấp, giữ phom múi. Xuất xứ Product of Vietnam. Nhãn ghi 100% Natural, No Additives, Cholesterol Free, 100% Fresh Fruit và Halal.\nHợp thì bấm thêm vào giỏ.`,
         keep(),
       ],
       [

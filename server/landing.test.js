@@ -697,7 +697,7 @@ test('bản 4: chỉ combo xoài cóc, chỗ điền không ra trang khách', as
   const { vnd } = await import('./format.js');
   const { getSettings } = await import('./db.js');
   const { getShopCatalog } = await import('./catalog.js');
-  assert.deepEqual(ban4Ids(), ['vz-gg-cb-xc', 'sau-rieng-say-goodgood', 'mit-say-gion']);
+  assert.deepEqual(ban4Ids(), ['vz-gg-cb-xc', 'sau-rieng-say-goodgood', 'mit-say-gion', 'mang-cut-say-thang-hoa-goodgood']);
   const src = fs.readFileSync(new URL('./landing-ban4.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /95000|95\.000|110000|110\.000|30\.000|300\.000|173000|271000|Thập cẩm|luôn gửi lô mới|luôn xuất lô mới|zip|kéo khóa|Ri6/);
   const shell = renderBan4({
@@ -1047,6 +1047,85 @@ test('combo Yummy măng cụt: chữ sạch, link túi lẻ và phí giao độn
     assert.match(main, new RegExp(`zalo\\.me/${shopContact.phones[0].tel}`));
     assert.doesNotMatch(main, /\[\[|không bịa 100%|không chép thành phần|Danh mục Yummy không/);
     assert.doesNotMatch(main, /<a href="\/san-pham\/sau-rieng-say-thang-hoa-yummy">[^<]*<\/a>[^<]*\[\[/);
+    await fetch(base + `/api/admin/landings/${id}`, { method: 'DELETE', headers });
+    await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: false }) });
+  } finally {
+    server.close();
+  }
+});
+
+test('bản 4 măng cụt GoodGood: giá, freeship và ba combo lấy từ danh mục', async () => {
+  const { createApp } = await import('./index.js');
+  const { getShopCatalog } = await import('./catalog.js');
+  const { comboDeals } = await import('./deals.js');
+  const { getSettings } = await import('./db.js');
+  const { vnd } = await import('./format.js');
+  const app = createApp();
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const shop = getShopCatalog();
+  const product = shop.products.find((item) => item.id === 'mang-cut-say-thang-hoa-goodgood');
+  const variant = product.variants.find((item) => item.sku === 'MQ-THMC-100-GG');
+  const settings = getSettings();
+  const ids = ['vz-mix-cb3-thang-hoa', 'vz-mix-cb-ymmcmo', 'combo-xoai-mangcut-saurieng'];
+  const deals = ids.map((id) => {
+    const hits = comboDeals(shop).filter((deal) => deal.id === id && deal.slots.some((slot) => slot.accept.has(variant.sku)));
+    return hits.find((deal) => deal.isDefault) || hits[0];
+  });
+  try {
+    assert.equal(deals.filter(Boolean).length, 3);
+    const login = await fetch(base + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'landing-test-pass' }),
+    });
+    const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
+    const headers = { cookie, 'content-type': 'application/json' };
+    const admin = await (await fetch(base + '/api/admin/landings', { headers })).json();
+    assert.equal(admin.flagships.find((row) => row.productId === product.id)?.hasBan4 ?? true, true);
+    const made = await fetch(base + '/api/admin/landings', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ productId: product.id, sku: variant.sku, tone: 'anvat' }),
+    });
+    const created = await made.json();
+    assert.equal(made.status, 201, JSON.stringify(created));
+    assert.ok(created.page.editions.includes('v4'));
+    const id = created.page.id;
+    const path = created.page.path;
+    await fetch(base + `/api/admin/landings/${id}`, { method: 'POST', headers, body: JSON.stringify({ edition: 'v4' }) });
+    await fetch(base + `/api/admin/landings/${id}/publish`, { method: 'POST', headers, body: JSON.stringify({ published: true }) });
+    await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: true }) });
+    const hidden = await (await fetch(base + path)).text();
+    assert.doesNotMatch(hidden, /Măng Cụt Sấy Thăng Hoa GoodGood 100g/);
+    const preview = await (await fetch(base + path + '?xem=v2', { headers: { cookie } })).text();
+    assert.match(preview, /<title>Măng Cụt Sấy Thăng Hoa GoodGood 100g \| Giòn Xốp, Chua Thanh - Mộc Quả<\/title>/);
+    assert.match(preview, /Măng cụt sấy thăng hoa GoodGood – Túi 100g/);
+    assert.match(preview, new RegExp(vnd(variant.price).replace(/\./g, '\\.')));
+    const remain = settings.freeShip - variant.price;
+    if (remain > 0) assert.match(preview, new RegExp(`Chỉ cần thêm ${vnd(remain).replace(/\./g, '\\.')} nữa là đạt đơn ${vnd(settings.freeShip).replace(/\./g, '\\.')}`));
+    assert.match(preview, /Ưu đãi &amp; Chính sách giao hàng/);
+    assert.match(preview, /Gợi ý ghép combo/);
+    assert.match(preview, /Hương vị &amp; Trải nghiệm/);
+    assert.match(preview, /Từ trái chín đến túi sấy/);
+    assert.match(preview, /Thành phần &amp; Thông tin nhãn/);
+    assert.match(preview, /Hạn dùng &amp; Bảo quản/);
+    assert.match(preview, /Phù hợp với ai &amp; Cách thưởng thức/);
+    assert.match(preview, /Halal/);
+    assert.match(preview, /giảm 3%/);
+    assert.match(preview, /giảm 12%/);
+    for (const deal of deals) {
+      assert.match(preview, new RegExp(deal.name.replace(/&/g, '&amp;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      assert.match(preview, new RegExp(`tiết kiệm ${vnd(deal.save).replace(/\./g, '\\.')}`));
+      assert.match(preview, new RegExp(deal.href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    }
+    assert.equal((preview.match(/Combo 3 vị: xoài sấy dẻo/g) || []).length, 1);
+    assert.match(preview, /Phí giao hàng tính thế nào\?/);
+    assert.match(preview, new RegExp(`Đơn từ ${vnd(settings.giftMin).replace(/\./g, '\\.')} phí ship ${vnd(settings.shipFee).replace(/\./g, '\\.')}`));
+    assert.match(preview, /0919 997 283/);
+    assert.match(preview, /376\/15 Nguyễn Đình Chiểu/);
+    assert.match(preview, /FAQPage/);
+    assert.doesNotMatch(preview.slice(preview.indexOf('<main'), preview.indexOf('</main>')), /zip|kéo khóa|Thập cẩm|Ri6|Danh mục tả|không ví với kẹo|danh mục đã chép/);
     await fetch(base + `/api/admin/landings/${id}`, { method: 'DELETE', headers });
     await fetch(base + '/api/admin/landings/enabled', { method: 'POST', headers, body: JSON.stringify({ enabled: false }) });
   } finally {
