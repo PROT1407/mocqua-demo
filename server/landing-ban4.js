@@ -74,6 +74,69 @@ const BAN4 = {
       close: { h: 'Đặt Combo xoài + cóc muối ớt GoodGood ({price})' },
     };
   },
+  'sau-rieng-say-goodgood'() {
+    const address = shopContact.address;
+    const zalo = shopContact.phones[0]?.display || '';
+    return {
+      title: 'Sầu Riêng Sấy Giòn GoodGood 100g | Béo Thơm, Tiện Lợi - Mộc Quả',
+      meta: 'Sầu riêng sấy giòn GoodGood (Viza Food) túi 100g tại Mộc Quả. Múi vàng giòn rụm, béo thơm, ít mùi nồng hơn trái tươi. Giao nhanh TP.HCM, miễn phí ship từ {freeShipK}.',
+      hero: {
+        eyebrow: 'MỘC QUẢ · ĐỒ ĂN VẶT TRÁI CÂY SẤY',
+        title: 'Sầu riêng sấy giòn GoodGood – Túi 100g (Viza Food)',
+        priceLine: '/ túi 100g | Giao nhanh từ TP.HCM',
+        note: '',
+        bullets: [
+          'Nguyên túi chính hãng: Dòng GoodGood của Viza Food, đóng gói hàn kín tiện lợi.',
+          'Công nghệ sấy giòn: Múi sầu riêng chín tách múi rồi sấy giòn rụm, không phải sấy thăng hoa.',
+          'Hương vị cuốn hút: Béo thơm đặc trưng, mùi dịu nhẹ hơn sầu riêng tươi. Ăn thoải mái ngay tại văn phòng hay phòng máy lạnh.',
+          'Ưu đãi hấp dẫn: Miễn phí giao hàng cho đơn từ {freeShip}.',
+        ],
+      },
+      sections: [
+        {
+          h: 'Ưu đãi & Chính sách giao hàng',
+          offers: true,
+          body: 'Giá túi lấy theo danh mục đang bán. Phí giao, mức miễn phí và chiết khấu theo đơn tính từ cài đặt của shop.',
+        },
+        {
+          h: 'Hương vị & Trải nghiệm',
+          body: 'Múi sầu riêng vàng ươm, sấy khô giòn rụm, cắn vào béo ngậy và thơm dịu. Sầu riêng sấy giòn có mùi nhẹ nhàng hơn hẳn trái tươi, thỏa cơn thèm bất cứ lúc nào mà không cần bổ trái hay lo ám mùi trong phòng.',
+        },
+        {
+          h: 'Phù hợp với ai & Cách thưởng thức',
+          body: [
+            'Dành cho người thích sầu riêng giòn, béo thơm, mùi vừa phải và muốn dùng thử trước khi nâng cấp lên dòng sấy thăng hoa.',
+            'Túi 100g nhỏ gọn, vừa vặn cho chuyến đi chơi, bỏ vali hay làm món nhâm nhi cùng trà dịp Tết. Nhẹ nhàng, lịch sự và không ngán.',
+          ].join('\n\n'),
+        },
+        {
+          h: 'Thành phần, Hạn dùng & Bảo quản',
+          body: [
+            'Shop bán nguyên túi từ Viza Food và không tẩm ướp thêm tại cửa hàng. Chi tiết thành phần và hạn sử dụng in trực tiếp trên bao bì sản phẩm. Mộc Quả luôn ưu tiên gửi lô hàng mới nhất.',
+            'Để nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp. Túi hàn kín, sau khi mở không có khóa kéo, nên thưởng thức ngay hoặc dùng hết trong vòng 3 ngày để giữ trọn độ giòn ngon.',
+          ].join('\n\n'),
+        },
+      ],
+      faqs: [
+        {
+          q: 'Sầu riêng sấy GoodGood là sấy giòn hay sấy thăng hoa?',
+          a: 'Đây là dòng sấy khô giòn của Viza Food, mang lại cảm giác giòn rụm và béo thơm đặc trưng, khác với dòng sấy thăng hoa xốp tan.',
+        },
+        {
+          q: 'Tôi xem thành phần và hạn sử dụng ở đâu?',
+          a: 'Mọi thông tin chi tiết về thành phần và hạn dùng đều được nhà sản xuất in rõ trên bao bì từng túi. Mộc Quả cam kết bán nguyên túi và giao lô mới.',
+        },
+        {
+          q: 'Phí giao hàng và ưu đãi như thế nào?',
+          a: '{shipPolicy}',
+        },
+      ],
+      close: {
+        h: 'Đặt sầu riêng sấy giòn GoodGood',
+        body: `Mộc Quả, ${address}. Zalo ${zalo}. Nhắn để được tư vấn vị, hoặc đặt combo quà Tết.`,
+      },
+    };
+  },
 };
 
 function gramOf(weight) {
@@ -92,6 +155,27 @@ export function ban4Ids() {
 
 export function hasBan4(productId) {
   return Object.prototype.hasOwnProperty.call(BAN4, productId);
+}
+
+export function applyBan4Tokens(doc, ctx) {
+  if (!doc) return doc;
+  const swap = (text) => fill(text, ctx);
+  return {
+    ...doc,
+    meta: swap(doc.meta),
+    hero: doc.hero ? {
+      ...doc.hero,
+      priceLine: swap(doc.hero.priceLine),
+      bullets: (doc.hero.bullets || []).map((line) => swap(line)),
+    } : doc.hero,
+    sections: (doc.sections || []).map((section) => ({
+      ...section,
+      body: swap(section.body),
+      items: Array.isArray(section.items) ? section.items.map((line) => swap(line)) : section.items,
+    })),
+    faqs: (doc.faqs || []).map((item) => ({ ...item, q: item.q, a: swap(item.a) })),
+    close: doc.close ? { ...doc.close, h: swap(doc.close.h), body: swap(doc.close.body) } : doc.close,
+  };
 }
 
 export function filledFaqs(faqs) {
@@ -115,19 +199,31 @@ function actions(ctx, { repeat = false } = {}) {
   </div>`;
 }
 
+function fill(text, ctx) {
+  return String(text || '')
+    .replaceAll('{price}', ctx.priceLabel || '')
+    .replaceAll('{freeShip}', ctx.freeShipLabel || '')
+    .replaceAll('{freeShipK}', ctx.freeShipK || '')
+    .replaceAll('{shipFee}', ctx.shipFeeLabel || '')
+    .replaceAll('{shipPolicy}', ctx.shipPolicy || '');
+}
+
 export function renderBan4(doc, ctx) {
   const esc = ctx.esc;
   const hero = doc.hero || {};
-  const price = `<p class="land__price"><b>${esc(ctx.priceLabel)}</b>${ctx.strikeLabel ? `<s>${esc(ctx.strikeLabel)}</s>` : ''}</p>`;
-  const bullets = (hero.bullets || []).map((line) => `<li>${esc(line)}</li>`).join('');
+  const priceNote = hero.priceLine ? `<small>${esc(fill(hero.priceLine, ctx))}</small>` : '';
+  const price = `<p class="land__price"><b>${esc(ctx.priceLabel)}</b>${ctx.strikeLabel ? `<s>${esc(ctx.strikeLabel)}</s>` : ''}${priceNote}</p>`;
+  const bullets = (hero.bullets || []).map((line) => `<li>${esc(fill(line, ctx))}</li>`).join('');
   const blocks = (doc.sections || []).map((section) => {
-    const items = (section.items || []).map((line) => `<li>${esc(line)}</li>`).join('');
-    const body = paras(section.body).map((line) => `<p>${esc(line)}</p>`).join('');
+    const items = (section.items || []).map((line) => `<li>${esc(fill(line, ctx))}</li>`).join('');
+    const body = paras(fill(section.body, ctx)).map((line) => `<p>${esc(line)}</p>`).join('');
     const ship = section.ship && ctx.shipText ? `<p>${esc(ctx.shipText)}</p>` : '';
-    return `<section><h2>${esc(section.h)}</h2>${items ? `<ul>${items}</ul>` : ''}${body}${ship}</section>`;
+    const offers = section.offers && ctx.offerHtml ? ctx.offerHtml : '';
+    return `<section><h2>${esc(section.h)}</h2>${items ? `<ul>${items}</ul>` : ''}${body}${ship}${offers}</section>`;
   }).join('');
-  const questions = (doc.faqs || []).map((item) => `<details class="land__faq"><summary>${esc(item.q)}</summary><p>${esc(item.a)}</p></details>`).join('');
-  const close = String(doc.close?.h || '').replaceAll('{price}', ctx.priceLabel);
+  const questions = (doc.faqs || []).map((item) => `<details class="land__faq"><summary>${esc(item.q)}</summary><p>${esc(fill(item.a, ctx))}</p></details>`).join('');
+  const close = fill(doc.close?.h || '', ctx);
+  const closeBody = doc.close?.body ? `<p>${esc(fill(doc.close.body, ctx))}</p>` : '';
   const photo = ctx.image
     ? `<img id="land-photo" src="${esc(ctx.image)}" alt="${esc(hero.title || '')}">${ctx.thumbs || ''}`
     : '';
@@ -146,6 +242,6 @@ export function renderBan4(doc, ctx) {
   <div class="land4__story wrap">
     ${blocks}
     <section><h2>Câu hỏi thường gặp</h2>${questions}</section>
-    <section class="land4__cta"><h2>${esc(close)}</h2>${actions(ctx, { repeat: true })}</section>
+    <section class="land4__cta"><h2>${esc(close)}</h2>${closeBody}${actions(ctx, { repeat: true })}</section>
   </div>`;
 }
