@@ -141,10 +141,10 @@ const ESSAYS = {
       'Măng cụt sấy thăng hoa GoodGood, múi trắng giòn xốp, chua ngọt thanh. Túi ghi 100% Natural, không phụ gia.',
       'Măng cụt sấy thăng hoa, múi trắng còn dáng, giòn xốp rồi tan. Túi GoodGood vàng đỏ. Nhãn ghi 100% Natural, No Additives.',
       [
-        'Giòn xốp, nhẹ, ngọt dịu xen chua thanh đúng kiểu măng cụt. Ăn không ngấy, hợp nhâm nhi với trà. Danh mục tả múi trắng, tan nhẹ, không dính tay như múi tươi vừa bóc. Mộc Quả không ví với kẹo. Vị chua có thật, người chỉ thích ngọt gắt thì nếm một múi trước. Một túi nhỏ là đủ để cả nhà thử mỗi người vài múi.',
-        `Túi trên trang này là ${w}, dòng GoodGood của Viza Food. Túi in Măng Cụt Sấy Thăng Hoa, Mango Steen Dried. Quả được làm đông rồi rút nước ở nhiệt độ thấp, nên múi không bị chín nhiệt, giữ màu trắng và hương. Xuất xứ trên nhãn: Sản phẩm của Việt Nam, Product of Vietnam. Shop giao nguyên túi, không sang chiết múi trắng ra hộp khác.`,
-        'Dấu trên nhãn, danh mục đã chép: 100% Natural, No Additives, Cholesterol Free, 100% Fresh Fruit, Halal. Mộc Quả không thêm chứng nhận nào ngoài các dòng đó. Không có bảng calo trên trang này, nên shop không nêu số kcal. Thành phần anh/chị đối chiếu trên túi. Shop không trộn múi khác loài vào.',
-        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Ô ngày trên túi ghi xem trên bao bì, không có số tháng. Túi GoodGood hàn kín. Múi thăng hoa hút ẩm rất nhanh, nên mở ra ăn ngay, muộn nhất trong ba ngày. Túi chưa mở để nơi khô mát, tránh nắng. Túi 100g vừa một lần trà, hoặc chia vài người cùng nếm.',
+        'Múi măng cụt sấy thăng hoa giữ sắc trắng tự nhiên, cắn vào giòn xốp và tan nhanh. Chua thanh xen ngọt dịu, dễ ăn cùng trà, không ngấy. Ai quen vị ngọt gắt thì thử trước một múi. Một túi nhỏ là đủ để cả nhà nếm mỗi người vài múi.',
+        `Túi trên trang này là ${w}, dòng GoodGood của Viza Food, túi in Mango Steen Dried. Quả được cấp đông và tách ẩm ở nhiệt độ thấp nên giữ phom múi và hương tự nhiên. Xuất xứ Product of Vietnam, sản phẩm của Việt Nam. Mộc Quả giao nguyên túi hàn kín, không sang chiết ra hộp khác.`,
+        'Trên bao bì ghi 100% Natural, No Additives, Cholesterol Free, 100% Fresh Fruit và Halal. Trang không niêm yết bảng calo tổng hợp, nên anh/chị đối chiếu thành phần trên túi khi nhận hàng. Sản phẩm không trộn lẫn trái cây khác.',
+        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Túi chưa mở để nơi khô mát, tránh nắng. Túi hàn kín, múi thăng hoa hút ẩm nhanh. Mở ra ăn ngay, muộn nhất trong ba ngày. Túi 100g vừa một lần trà, hoặc chia vài người cùng nếm.',
         `Túi ${w} vừa trà chiều hoặc chia vài người. ${toneLine(tone, {
           tet: 'Tết, múi trắng trên đĩa trà trông sạch. Khách lạ món này thì một túi là đủ kể.',
           anvat: 'Dân văn phòng để ngăn bàn. Một nhúm chua ngọt, không cần thêm đường.',
@@ -153,8 +153,8 @@ const ESSAYS = {
         'Hợp người thích chua ngọt thanh, ngại bóc măng cụt tươi vì mùa ngắn và vỏ lem tay. Nên nếm một túi trước khi ghép combo với sầu riêng hay xoài. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
       ],
       [
-        { q: 'Múi còn trắng không?', a: 'Danh mục ghi múi trắng, sấy thăng hoa nên giữ màu. Anh/chị xem túi khi nhận, shop không nhuộm.' },
-        { q: 'Nhãn ghi gì về phụ gia?', a: 'Nhãn ghi 100% Natural và No Additives, cùng Cholesterol Free, 100% Fresh Fruit, Halal. Shop không thêm dấu khác.' },
+        { q: 'Múi có giữ được màu trắng tự nhiên không?', a: 'Có. Sấy thăng hoa giữ dáng và màu trắng của múi, không nhuộm màu.' },
+        { q: 'Nhãn có cam kết phụ gia hay chứng nhận gì?', a: 'Bao bì ghi 100% Natural, No Additives, Cholesterol Free, 100% Fresh Fruit và Halal.' },
       ],
     );
   },

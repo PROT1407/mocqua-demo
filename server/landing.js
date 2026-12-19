@@ -336,9 +336,20 @@ function ban4ShipPolicy() {
   return `${shipLine(settings)} Chiết khấu theo đơn: ${tiers}.`;
 }
 
+const BAN4_COMBOS = {
+  'mit-say-gion': ['vz-mix-cb4-kita-fh', 'vz-mix-cb3-an-vat', 'vz-mix-cb-ch-mit', 'vz-mix-cb-xmi'],
+  'mang-cut-say-thang-hoa-goodgood': ['vz-mix-cb3-thang-hoa', 'vz-mix-cb-ymmcmo', 'combo-xoai-mangcut-saurieng'],
+};
+
 function ban4Deals(offer, ids) {
   const wanted = new Set(ids);
-  return comboDeals(catalog()).filter((deal) => wanted.has(deal.id) && deal.save > 0 && deal.slots.some((slot) => slot.accept.has(offer.sku)));
+  const hits = comboDeals(catalog()).filter((deal) => wanted.has(deal.id) && deal.save > 0 && deal.slots.some((slot) => slot.accept.has(offer.sku)));
+  const byId = new Map();
+  for (const deal of hits) {
+    const prev = byId.get(deal.id);
+    if (!prev || deal.isDefault) byId.set(deal.id, deal);
+  }
+  return ids.map((id) => byId.get(id)).filter(Boolean);
 }
 
 function ban4ComboHtml(offer, ids) {
@@ -371,6 +382,10 @@ function ban4TokenCtx(priceLabel, offer, facts) {
     freeshipHint: remain > 0
       ? `Mua thêm ${vnd(remain)} để đạt mức freeship ${vnd(free)}.`
       : 'Đơn từ túi này đã đủ mức miễn phí giao.',
+    freeshipLine: remain > 0
+      ? `Chỉ cần thêm ${vnd(remain)} nữa là đạt đơn ${vnd(free)} để miễn phí giao hàng.`
+      : 'Túi này đã đủ mức miễn phí giao hàng.',
+    shipFaq: `Đơn từ ${vnd(Number.isInteger(settings.giftMin) ? settings.giftMin : 199000)} phí ship ${vnd(settings.shipFee)}. Đơn từ ${vnd(free)} được miễn phí giao hàng.`,
   };
 }
 
@@ -771,8 +786,8 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
     sku: offer.sku,
     oos: offer.oos,
     shipText: liveShipText(),
-    offerHtml: ban4OfferHtml(offer, { combos: facts.id !== 'mit-say-gion' }),
-    comboHtml: ban4ComboHtml(offer, ['vz-mix-cb4-kita-fh', 'vz-mix-cb3-an-vat', 'vz-mix-cb-ch-mit', 'vz-mix-cb-xmi']),
+    offerHtml: ban4OfferHtml(offer, { combos: !BAN4_COMBOS[facts.id] }),
+    comboHtml: ban4ComboHtml(offer, BAN4_COMBOS[facts.id] || []),
     image,
     thumbs: thumbs ? `<div class="land__thumbs">${thumbs}</div>` : '',
   }) : '';

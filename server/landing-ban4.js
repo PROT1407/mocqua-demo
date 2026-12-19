@@ -211,6 +211,79 @@ const BAN4 = {
       },
     };
   },
+  'mang-cut-say-thang-hoa-goodgood'() {
+    const address = shopContact.address;
+    const zalo = shopContact.phones[0]?.display || '';
+    return {
+      title: 'Măng Cụt Sấy Thăng Hoa GoodGood 100g | Giòn Xốp, Chua Thanh - Mộc Quả',
+      meta: 'Măng cụt sấy thăng hoa GoodGood (Viza Food) túi 100g, múi trắng giòn xốp, chua ngọt thanh, không chất bảo quản. Freeship đơn từ {freeShipK}, giao nhanh TP.HCM.',
+      hero: {
+        eyebrow: 'MỘC QUẢ · ĐỒ ĂN VẶT TRÁI CÂY SẤY',
+        title: 'Măng cụt sấy thăng hoa GoodGood – Túi 100g',
+        priceLine: '/ túi 100g | Giao nhanh từ TP.HCM',
+        note: '',
+        bullets: [
+          'Kết cấu sấy thăng hoa: Múi trắng giữ phom, giòn xốp rồi tan nhẹ, không dính tay như măng cụt tươi.',
+          'Hương vị cân bằng: Chua thanh xen ngọt dịu đặc trưng, dễ ăn cùng trà, không ngấy.',
+          'Nguyên túi chính hãng: Dòng GoodGood của Viza Food (túi vàng đỏ), không sang chiết ra hộp khác.',
+          'Sát mốc freeship: {freeshipLine}',
+        ],
+      },
+      sections: [
+        {
+          h: 'Ưu đãi & Chính sách giao hàng',
+          offers: true,
+          body: 'Giá túi lấy theo danh mục đang bán. Phí giao, mức miễn phí và chiết khấu theo đơn tính từ cài đặt của shop.',
+        },
+        {
+          h: 'Gợi ý ghép combo',
+          combos: true,
+          body: 'Các combo dưới đây lấy tên, đường dẫn và mức tiết kiệm từ danh mục đang bán.',
+        },
+        {
+          h: 'Hương vị & Trải nghiệm',
+          body: 'Múi măng cụt sấy thăng hoa giữ được sắc trắng tự nhiên, cắn vào giòn xốp và tan nhanh trên đầu lưỡi. Vị chua dịu đặc trưng của măng cụt giúp đổi vị rõ rệt so với các món sấy ngọt đậm. Nếu bạn quen ăn ngọt gắt, có thể thử trước một múi để cảm nhận.',
+        },
+        {
+          h: 'Từ trái chín đến túi sấy',
+          body: 'Túi 100g thuộc dòng GoodGood của Viza Food (Mango Steen Dried). Quả được cấp đông và tách ẩm ở nhiệt độ thấp nên giữ được phom múi và hương tự nhiên, xuất xứ Product of Vietnam (Sản phẩm của Việt Nam). Mộc Quả giao nguyên túi hàn kín từ nhà sản xuất.',
+        },
+        {
+          h: 'Thành phần & Thông tin nhãn',
+          body: 'Trên bao bì ghi nhận các thông tin: 100% Natural, No Additives, Cholesterol Free, 100% Fresh Fruit và Halal. Trang không niêm yết bảng calo tổng hợp nên bạn có thể đối chiếu trực tiếp bảng thành phần trên túi khi nhận hàng. Sản phẩm không trộn lẫn trái cây khác.',
+        },
+        {
+          h: 'Hạn dùng & Bảo quản',
+          body: [
+            'Hạn sử dụng in trực tiếp trên bao bì từng lô. Shop luôn ưu tiên giao lô mới.',
+            'Để túi chưa mở ở nơi khô mát, tránh nắng. Vì đặc tính sấy thăng hoa hút ẩm nhanh, sau khi mở túi hàn kín bạn nên dùng ngay hoặc hết trong vòng 3 ngày.',
+          ].join('\n\n'),
+        },
+        {
+          h: 'Phù hợp với ai & Cách thưởng thức',
+          body: 'Rất hợp cho tiệc trà chiều, tiếp khách ngày Tết hoặc làm món quà lạ miệng cho người ngại bóc vỏ măng cụt tươi. Túi 100g vừa vặn để nếm thử trước khi nâng cấp sang các combo quà tặng.',
+        },
+      ],
+      faqs: [
+        {
+          q: 'Múi có giữ được màu trắng tự nhiên không?',
+          a: 'Có, công nghệ sấy thăng hoa giúp giữ dáng và màu trắng nguyên bản của múi, không nhuộm màu.',
+        },
+        {
+          q: 'Nhãn có cam kết phụ gia hay chứng nhận gì?',
+          a: 'Bao bì ghi 100% Natural, No Additives, Cholesterol Free, 100% Fresh Fruit và Halal.',
+        },
+        {
+          q: 'Phí giao hàng tính thế nào?',
+          a: '{shipFaq}',
+        },
+      ],
+      close: {
+        h: 'Đặt măng cụt sấy thăng hoa GoodGood',
+        body: `Mộc Quả, ${address}. Zalo ${zalo}. Nhắn để được tư vấn vị, hoặc chọn combo quà.`,
+      },
+    };
+  },
 };
 
 function gramOf(weight) {
@@ -281,7 +354,9 @@ function fill(text, ctx) {
     .replaceAll('{shipFee}', ctx.shipFeeLabel || '')
     .replaceAll('{shipPolicy}', ctx.shipPolicy || '')
     .replaceAll('{weight}', ctx.weight || '')
-    .replaceAll('{freeshipHint}', ctx.freeshipHint || '');
+    .replaceAll('{freeshipHint}', ctx.freeshipHint || '')
+    .replaceAll('{freeshipLine}', ctx.freeshipLine || '')
+    .replaceAll('{shipFaq}', ctx.shipFaq || '');
 }
 
 export function renderBan4(doc, ctx) {
