@@ -4,7 +4,7 @@ import { shopContact } from './contact.js';
 import { getProductPage, getShopCatalog } from './catalog.js';
 import { comboDeals, dealBySku } from './deals.js';
 import { getSettings } from './db.js';
-import { ORDER_TIERS } from './promo.js';
+import { ORDER_TIERS, kfmt } from './promo.js';
 import { readWholesaleTiers } from './wholesale.js';
 import { readLandingRow, writeLandingRow } from './landing-store.js';
 import { persistEdits } from './durable.js';
@@ -12,7 +12,7 @@ import { esc, problem, vnd } from './format.js';
 import { headTags, absoluteUrl, jsonLdTag } from './seo.js';
 import { SHIP_ANSWER, fallbackCopy, landingFaqs, voiceDocument, writeLandingCopy } from './landing-copy.js';
 import { applyPlaceholders, ban3Document, placeholderKeys } from './landing-ban3.js';
-import { ban4Document, filledFaqs, hasBan4, renderBan4 } from './landing-ban4.js';
+import { applyBan4Tokens, ban4Document, filledFaqs, hasBan4, renderBan4 } from './landing-ban4.js';
 
 export const LANDING_PREFIX = '/m';
 
@@ -326,6 +326,35 @@ function ticksFor(facts) {
     ? 'Không chất bảo quản'
     : 'Xem thành phần trên bao bì';
   return [real, clean, 'Giao từ TP.HCM'];
+}
+
+function ban4ShipPolicy() {
+  const settings = getSettings();
+  const tiers = [...ORDER_TIERS].sort((a, b) => a.min - b.min)
+    .map((tier) => `từ ${vnd(tier.min)} giảm ${tier.pct}%`)
+    .join(', ');
+  return `${shipLine(settings)} Chiết khấu theo đơn: ${tiers}.`;
+}
+
+function ban4OfferHtml(offer) {
+  const settings = getSettings();
+  const nudge = shipNudge(offer.price, settings);
+  const discounts = discountLines(settings, 'tui').map((line) => `<p>${esc(line)}</p>`).join('');
+  const wanted = new Set(['vz-mix-cb-msr', 'vz-mix-cb3-hat-sr']);
+  const deals = comboDeals(catalog()).filter((deal) => wanted.has(deal.id) && deal.save > 0 && deal.slots.some((slot) => slot.accept.has(offer.sku)));
+  const combos = deals.map((deal) => `<li><a href="${esc(deal.href)}">${esc(deal.name)}</a> tiết kiệm ${esc(vnd(deal.save))} so với mua từng món.</li>`).join('');
+  return `<p>${esc(shipLine(settings))}</p>${nudge ? `<p>${esc(nudge)}</p>` : ''}${discounts}${combos ? `<p>Gợi ý combo tiết kiệm:</p><ul>${combos}</ul>` : ''}`;
+}
+
+function ban4TokenCtx(priceLabel) {
+  const settings = getSettings();
+  return {
+    priceLabel,
+    freeShipLabel: vnd(settings.freeShip),
+    freeShipK: kfmt(settings.freeShip),
+    shipFeeLabel: vnd(settings.shipFee),
+    shipPolicy: ban4ShipPolicy(),
+  };
 }
 
 function liveShipText() {
@@ -699,23 +728,32 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
   const publicV2 = publicSeesV2(page, voice);
   const publicChosen = publicV2 ? chooseDocument(page, facts) : { doc: null, kind: 'cu' };
   const publicDoc = publicChosen.doc ? applyPlaceholders(publicChosen.doc, fills, { showMarks: false }) : null;
-  const description = publicDoc
-    ? clip(publicDoc.meta, 160)
-    : clip(page.description, 155).replace(/\s+/g, ' ');
+  const useBan4 = chosen.kind === 'v4' && doc?.hero;
+  const ban4Tokens = ban4TokenCtx(vnd(shown));
+  const ban4Doc = useBan4 ? applyBan4Tokens(doc, ban4Tokens) : null;
+  const ban4Public = useBan4 ? applyBan4Tokens(applyPlaceholders(chosen.doc, fills, { showMarks: false }), ban4Tokens) : null;
+  const description = useBan4
+    ? String(ban4Public?.meta || ban4Doc?.meta || '')
+    : publicDoc
+      ? clip(publicDoc.meta, 160)
+      : clip(page.description, 155).replace(/\s+/g, ' ');
+  const pageTitle = useBan4 && (ban4Doc?.title || doc?.title)
+    ? (ban4Doc.title || doc.title)
+    : `${page.name} | Mộc Quả`;
   const lead = chosen.kind === 'v3' && doc?.lead ? `<p class="land__lead">${esc(doc.lead)}</p>` : '';
   const offerBlock = doc && chosen.kind !== 'v3' && chosen.kind !== 'v4' ? offerHtml(offer, page.form) : '';
   const offerLate = doc && chosen.kind === 'v3' ? offerHtml(offer, page.form, { compact: true }) : '';
-  const useBan4 = chosen.kind === 'v4' && doc?.hero;
-  const ldFaqs = useBan4 ? filledFaqs(applyPlaceholders(chosen.doc, fills, { showMarks: false }).faqs) : faqs;
-  const ban4Inner = useBan4 ? renderBan4(doc, {
+  const ldFaqs = useBan4 ? filledFaqs(ban4Public.faqs) : faqs;
+  const ban4Inner = useBan4 ? renderBan4(ban4Doc, {
     esc,
-    priceLabel: vnd(shown),
+    ...ban4Tokens,
     strikeLabel: offer.compareAt > shown ? vnd(offer.compareAt) : '',
     priceNote,
     zalo,
     sku: offer.sku,
     oos: offer.oos,
     shipText: liveShipText(),
+    offerHtml: ban4OfferHtml(offer),
     image,
     thumbs: thumbs ? `<div class="land__thumbs">${thumbs}</div>` : '',
   }) : '';
@@ -723,7 +761,7 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
   const sharePath = `${path}/share.jpg?v=${shareStamp(page)}`;
   const shareAbs = absoluteUrl(sharePath);
   const meta = headTags({
-    title: `${page.name} | Mộc Quả`,
+    title: pageTitle,
     description: description || product.short || page.name,
     path,
     image: sharePath,
@@ -782,7 +820,7 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
 ${meta}
 ${shareMeta}
 <meta name="theme-color" content="#F7F1E8">
-<title>${esc(page.name)} | Mộc Quả</title>
+<title>${esc(pageTitle)}</title>
 <meta name="description" content="${esc(description || product.short || page.name)}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">

@@ -324,22 +324,22 @@ const ESSAYS = {
     const w = weight(facts, '100g');
     return doc(
       'Sầu riêng sấy giòn GoodGood, túi 100g béo thơm, ít mùi hơn trái tươi. Mộc Quả gửi nguyên túi.',
-      'Múi sầu riêng chín, sấy khô cho giòn. Không phải sấy thăng hoa. Túi GoodGood của Viza Food, tiện mang theo.',
+      'Sầu riêng sấy giòn GoodGood, túi 100g của Viza Food. Múi vàng, giòn rụm, béo thơm, mùi dịu hơn trái tươi.',
       [
-        'Múi vàng, khô, giòn, béo thơm. Mùi còn, nhưng danh mục ghi ít nồng hơn sầu riêng tươi. Ăn thơm mà không phải bổ trái giữa phòng. Mộc Quả không gọi đây là thăng hoa: cách làm trong danh mục là sấy cho giòn. Một miếng là biết béo. Không có chữ chua.',
-        `Túi trên trang này là ${w}. Sầu riêng chín tách múi rồi sấy, giữ màu vàng của cơm sầu. Dòng GoodGood, Viza Food, bán nguyên túi. Danh mục không ghi vườn, không ghi mùa. Shop không bịa vùng trồng. Túi kín lúc gửi, dễ bỏ vali hay làm quà nhỏ.`,
-        'Danh mục không chép dòng thành phần và không có chứng nhận cho túi giòn GoodGood này. Đừng lấy “100% sầu riêng tươi” của Cheers+ hay dấu Halal của túi khác để dán vào. Anh/chị đọc bao bì khi nhận. Shop không tẩm thêm tại cửa hàng.',
-        'Hạn dùng in trên bao bì, Mộc Quả luôn gửi lô mới. Không có số tháng. Túi GoodGood hàn kín, mở ra không đậy lại được. Ăn ngay, muộn nhất trong ba ngày, kẻo múi hết giòn. Túi chưa mở để nơi khô mát, tránh nắng. Túi 100g vừa một lần đi đường hoặc chia hai người.',
-        `Hợp bỏ túi khi đi chơi, hơn là để cả tuần. ${toneLine(tone, {
-          tet: 'Tết, một túi GoodGood giòn cạnh trà, khách ăn vài múi rồi thôi, không nặng mâm.',
-          anvat: 'Giờ nghỉ, một nhúm béo thơm. Không cần thìa, không cần bổ vỏ.',
-          qua: 'Túi nhỏ, nhãn rõ, đưa tay là quà. Người nhận ăn được trên xe.',
+        'Múi sầu riêng vàng ươm, sấy khô giòn rụm, cắn vào béo và thơm dịu. Mùi nhẹ hơn hẳn trái tươi, nên ăn ở văn phòng hay phòng máy lạnh cũng không phải lo ám mùi. Đây là sấy giòn, không phải sấy thăng hoa xốp tan. Một miếng là biết có hợp miệng hay không. Không cần bổ trái, không cần thìa.',
+        `Túi trên trang này là ${w}. Sầu riêng chín được tách múi rồi sấy giòn, giữ màu vàng của cơm sầu. Dòng GoodGood của Viza Food, bán nguyên túi, hàn kín. Túi nhỏ, bỏ vali được, mang đi chơi được. Giá trên trang lấy theo danh mục đang bán, không ghi cứng trong bài.`,
+        'Mộc Quả bán nguyên túi từ Viza Food, không tẩm ướp thêm tại cửa hàng. Thành phần và hạn dùng in trên bao bì từng túi. Anh/chị đọc mặt túi khi nhận hàng. Shop không mượn dấu của túi khác để ghi vào trang này.',
+        'Hạn dùng in trên bao bì. Mộc Quả luôn ưu tiên gửi lô hàng mới nhất. Túi chưa mở để nơi khô ráo, thoáng mát, tránh nắng. Túi hàn kín, mở rồi không có khóa kéo. Ăn ngay, muộn nhất trong ba ngày, để múi còn giòn. Phần chưa ăn hết thì dùng cho hết trong mấy ngày đó, đừng để lâu.',
+        `Túi ${w} vừa một lần ngồi, hoặc chia vài người. ${toneLine(tone, {
+          tet: 'Tết, để túi cạnh ấm trà. Khách lấy vài múi, không nặng mâm, không ngán.',
+          anvat: 'Giờ nghỉ, một nhúm béo thơm. Ăn xong túi thì thôi, không phải cất phần dở.',
+          qua: 'Túi nhỏ, nhãn rõ, đưa tay là thành món quà. Người nhận mở ra ăn được ngay.',
         })}`,
-        'Hợp người muốn sầu riêng giòn, ít mùi hơn trái tươi, và chưa cần túi thăng hoa. Túi 100g GoodGood là cỡ bỏ túi, không phải phần ăn cả tuần. Nên nếm túi này trước khi lấy dòng thăng hoa. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
+        'Hợp người thích sầu riêng giòn, béo thơm, mùi vừa phải, và muốn nếm trước khi lên dòng sấy thăng hoa. Đi chơi, bỏ vali, hay nhâm nhi với trà đều được. Anh/chị muốn nếm thử, cứ thêm một túi vào giỏ — Mộc Quả gói cẩn thận gửi tận tay. Cần hỏi thêm vị hay cách biếu, nhắn Zalo cho Mộc Quả nhé.',
       ],
       [
-        { q: 'Sấy giòn hay sấy thăng hoa?', a: 'Túi GoodGood này là sấy giòn. Sầu riêng thăng hoa Yummy, Cheers+ và Fresh & Healthy là món khác.' },
-        { q: 'Có ghi thành phần trên trang không?', a: 'Không. Danh mục không chép thành phần túi này. Xem trên bao bì.' },
+        { q: 'Sầu riêng sấy GoodGood là sấy giòn hay sấy thăng hoa?', a: 'Đây là dòng sấy khô giòn của Viza Food, giòn rụm và béo thơm. Khác với dòng sấy thăng hoa xốp tan.' },
+        { q: 'Tôi xem thành phần và hạn sử dụng ở đâu?', a: 'Thành phần và hạn dùng in trên bao bì từng túi. Mộc Quả bán nguyên túi và ưu tiên gửi lô mới.' },
       ],
     );
   },
