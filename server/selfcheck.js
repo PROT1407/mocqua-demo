@@ -971,7 +971,7 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
         else authored.set(variant.sku, variant.promoSpecial && variant.compareAt > variant.p ? variant.compareAt : variant.p);
       }
     }
-    const COMBO_PROMO = { 'vz-ym-cb-sr': [346000, 374000], 'combo-xoai-mangcut-saurieng': [346000, 399000], 'vz-mix-cb-ymo': [243000, 271000], 'vz-mix-cb-mcmo': [281000, 337000], 'vz-mix-cb-ymmcmo': [417000, 496000], 'vz-mix-cb3-sr-xoai': [199000, 239000] };
+    const COMBO_PROMO = { 'vz-ym-cb-sr': [346000, 374000], 'combo-xoai-mangcut-saurieng': [346000, 399000], 'vz-mix-cb-ymo': [243000, 271000], 'vz-mix-cb-mcmo': [281000, 337000], 'vz-mix-cb-ymmcmo': [417000, 496000], 'vz-mix-cb3-sr-xoai': [199000, 239000], 'vz-gg-cb-xmx': [150000, 167000] };
     const mixed = shopAll.filter((p) => p.mixed);
     assert.ok(mixed.length >= 8, 'đủ combo trộn vị');
     for (const p of mixed) {
@@ -1261,6 +1261,10 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
       assert.equal(byId.get('vz-mix-cb3-sr-xoai').variants[0].compareAt, 239000);
       // Nhãn theo chủ shop 20/12/2026: "Giá khuyến mãi", không phải "Khuyến mãi đặc biệt".
       assert.equal(byId.get('vz-mix-cb3-sr-xoai').variants[0].promo?.label, 'Giá khuyến mãi · Giảm 40.000đ');
+      // Combo xoài GoodGood 200g muối ớt + nguyên vị: chủ shop 20/12/2026 chốt 150.000đ, gạch giá combo gốc 167.000đ, nhãn "Giá khuyến mãi".
+      assert.equal(byId.get('vz-gg-cb-xmx').variants[0].price, 150000);
+      assert.equal(byId.get('vz-gg-cb-xmx').variants[0].compareAt, 167000);
+      assert.equal(byId.get('vz-gg-cb-xmx').variants[0].promo?.label, 'Giá khuyến mãi · Giảm 17.000đ');
       assert.equal(byId.get('vz-mix-cb4-kita-fh').comboOf.join(','), ['MQ-GSR-100-KT', 'MQ-DXO-100-FHV', 'MQ-GMI-300-FH', 'MQ-DXM-100-FHR'].join(','));
       assert.equal(byId.get('vz-mix-cb4-kita-fh').variants[0].price, 241000);
       assert.equal(byId.get('vz-mix-cb-ch-mit').comboOf.join(','), ['MQ-THSR-110-CH', 'MQ-GMI-300-FH'].join(','));
@@ -1570,7 +1574,8 @@ test('combo: tiết kiệm từ giá lẻ thật, gợi ý đổi/thêm combo tr
       const cards = strip.split('class="cbcard"').slice(1);
       const n = cards.length;
       // Thẻ combo không còn rẻ hơn mua lẻ thì không có nhãn tiết kiệm; các thẻ còn lại đều phải có.
-      const saving = cards.filter((c) => !/combo-xoai-mangcut-saurieng|vz-mix-cb-mcmo|vz-ym-cb-sr|vz-mix-cb-ymo|vz-mix-cb-ymmcmo|vz-mix-cb-ymmc|vz-mix-cb3-thang-hoa/.test(c));
+      // Combo xoài GoodGood 200g muối ớt + nguyên vị: giá khuyến mãi 150.000đ (nhãn "Giá khuyến mãi"), không tính vào thẻ "Tiết kiệm".
+      const saving = cards.filter((c) => !/combo-xoai-mangcut-saurieng|vz-mix-cb-mcmo|vz-ym-cb-sr|vz-mix-cb-ymo|vz-mix-cb-ymmcmo|vz-mix-cb-ymmc|vz-mix-cb3-thang-hoa|vz-gg-cb-xmx/.test(c));
       const special = cards.filter((c) => /combo-xoai-mangcut-saurieng|vz-mix-cb-mcmo|vz-ym-cb-sr|vz-mix-cb-ymo|vz-mix-cb-ymmcmo|vz-mix-cb-ymmc|vz-mix-cb3-thang-hoa/.test(c));
       assert.equal((strip.match(/class="savebadge">Tiết kiệm \d+k<\/span>/g) || []).length, saving.length, u);
       assert.equal((strip.match(/class="savebadge">Khuyến mãi đặc biệt<\/span>/g) || []).length, special.length, u);

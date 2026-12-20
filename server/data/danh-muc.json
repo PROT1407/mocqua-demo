@@ -5788,9 +5788,12 @@
      "weightLabel": "2 × 200g",
      "verify": false,
      "note": "",
-     "price": 167000,
-     "priceSource": "Combo trộn vị = tổng giá lẻ −6%, làm tròn nghìn (giá cửa hàng 01/11/2026)",
-     "priceCheckedAt": "2026-11-01"
+     "price": 150000,
+     "priceSource": "Giá khuyến mãi (chủ shop 20/12/2026): 150.000đ, giá combo gốc gạch ngang 167.000đ. Trước đó: Combo trộn vị = tổng giá lẻ −6%, làm tròn nghìn (giá cửa hàng 01/11/2026)",
+     "priceCheckedAt": "2026-11-01",
+     "compareAt": 167000,
+     "promoSpecial": true,
+     "promoLabel": "Giá khuyến mãi"
     }
    ]
   },
