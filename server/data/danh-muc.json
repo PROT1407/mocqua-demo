@@ -6080,9 +6080,12 @@
      "weightLabel": "80g + 200g + 200g",
      "verify": false,
      "note": "",
-     "price": 239000,
-     "priceSource": "90.000 + 89.000 + 89.000 = 268.000 × 0,89 = 238.520 → 239.000đ (chủ shop chốt sầu riêng F&H 80g 90.000đ, 07/11/2026)",
-     "priceCheckedAt": "2026-11-07"
+     "price": 199000,
+     "priceSource": "Giá khuyến mãi (chủ shop 20/12/2026): 199.000đ, giá combo gốc gạch ngang 239.000đ. Trước đó: 90.000 + 89.000 + 89.000 = 268.000 × 0,89 = 238.520 → 239.000đ (chủ shop chốt sầu riêng F&H 80g 90.000đ, 07/11/2026)",
+     "priceCheckedAt": "2026-11-07",
+     "compareAt": 239000,
+     "promoSpecial": true,
+     "promoLabel": "Giá khuyến mãi"
     }
    ]
   },
