@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './paths.js';
 import { getDb, listVariantFlagRows, withTransaction } from './db.js';
-import { problem } from './format.js';
+import { problem, vnd } from './format.js';
 import { resolveSale } from '../ai-server/src/sale.js';
 
 const FILE = path.join(ROOT, 'server', 'data', 'danh-muc.json');
@@ -51,6 +51,19 @@ export function catalogWithPrices(now = new Date()) {
           promoEndsAt: p.promoEndsAt,
           promo: v.promo,
         }, now);
+      if (!overridden && !flag?.compareAt && sale.compareAt == null && Number.isInteger(v.compareAt) && sale.price > 0 && v.compareAt > sale.price) {
+        sale = {
+          price: sale.price,
+          compareAt: v.compareAt,
+          promo: {
+            price: sale.price,
+            originalPrice: v.compareAt,
+            endsAt: '',
+            label: v.promoSpecial ? `Khuyến mãi đặc biệt · Giảm ${vnd(v.compareAt - sale.price)}` : 'Khuyến mãi',
+            ...(v.promoSpecial ? { special: true } : {}),
+          },
+        };
+      }
       if (Number.isInteger(flag?.compareAt) && flag.compareAt > sale.price) {
         sale = {
           price: sale.price,
@@ -58,7 +71,7 @@ export function catalogWithPrices(now = new Date()) {
           promo: { price: sale.price, originalPrice: flag.compareAt, endsAt: '', label: 'Khuyến mãi' },
         };
       }
-      const { promo: _storedPromo, ...rest } = v;
+      const { promo: _storedPromo, compareAt: _storedCompare, promoSpecial: _storedSpecial, ...rest } = v;
       const priceLocked = overridden || Number.isInteger(flag?.compareAt);
       return {
         ...rest,

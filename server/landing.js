@@ -211,6 +211,8 @@ function offerOf(product, sku, deals) {
     weight: variant.w || product.weightLabel || '',
     price: variant.price,
     compareAt,
+    promoSpecial: !!(compareAt && variant.promo?.special),
+    promoLabel: compareAt && variant.promo?.special ? `Khuyến mãi đặc biệt · Giảm ${vnd(compareAt - variant.price)}` : '',
     retailSum,
     oos: !!(product.oos || variant.oos),
     images: imagesOf(product, variant),
@@ -347,6 +349,7 @@ const BAN4_COMBOS = {
   'thom-say-deo': ['vz-mix-cb-xth', 'vz-gg-cb3-deo'],
   'vz-mix-cb-xmi': [],
   'vz-mix-cb-ymmc': [],
+  'vz-mix-cb3-thang-hoa': [],
   'vz-mix-cb-ch-mit': [],
 };
 
@@ -370,7 +373,9 @@ function ban4ComboHtml(offer, ids) {
 
 function ban4ComboSelfHtml(offer, product) {
   const save = offer.retailSum > offer.price ? offer.retailSum - offer.price : 0;
-  const saveLine = save > 0 ? `<p>Combo này tiết kiệm ${esc(vnd(save))} so với mua từng túi.</p>` : '';
+  const saveLine = offer.promoSpecial
+    ? `<p>${esc(offer.promoLabel)} so với giá gốc ${esc(vnd(offer.compareAt))}.${save > 0 ? ` So với mua từng túi (${esc(vnd(offer.retailSum))}), combo tiết kiệm ${esc(vnd(save))}.` : ''}</p>`
+    : save > 0 ? `<p>Combo này tiết kiệm ${esc(vnd(save))} so với mua từng túi.</p>` : '';
   const tries = (product?.related || []).map((id) => productById(id)).filter(Boolean).map((item) => {
     const label = item.id === 'sau-rieng-say-thang-hoa-yummy'
       ? 'Thử túi lẻ Sầu riêng sấy thăng hoa Yummy'
@@ -701,10 +706,13 @@ export function landingShareModel(slug, { owner = false } = {}) {
   const product = productById(hit.page.productId);
   const offer = product ? offerOf(product, hit.page.sku, dealBySku(catalog())) : null;
   if (!offer || !(offer.price > 0)) return null;
+  const special = offer.promoSpecial && offer.compareAt > offer.price;
   return {
     name: hit.page.name,
     priceLabel: vnd(offer.price),
     image: chosenImage(hit.page, offer),
+    strikeLabel: special ? vnd(offer.compareAt) : '',
+    promoLabel: special ? offer.promoLabel : '',
   };
 }
 
@@ -806,6 +814,7 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
     esc,
     ...ban4Tokens,
     strikeLabel: offer.compareAt > shown ? vnd(offer.compareAt) : '',
+    promoLabel: offer.compareAt > shown ? (offer.promoLabel || '') : '',
     priceNote,
     zalo,
     sku: offer.sku,
@@ -856,7 +865,7 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
         <nav class="land__crumb" aria-label="Đường dẫn"><a href="/">Mộc Quả</a> <span>${esc(page.name)}</span></nav>
         <p class="land__kicker">${esc(formLabel(page.form))}</p>
         <h1>${esc(page.name)}</h1>
-        <p class="land__price"><b>${esc(vnd(shown))}</b>${strike ? `<s>${esc(vnd(strike))}</s>` : ''}<small>${esc(offer.weight)}</small></p>
+        <p class="land__price"><b>${esc(vnd(shown))}</b>${strike ? `<s>${esc(vnd(strike))}</s>` : ''}${offer.promoLabel ? `<span class="kmbadge land__promo">${esc(offer.promoLabel)}</span>` : ''}<small>${esc(offer.weight)}</small></p>
         ${priceNote}
         ${lead}
         <div class="land__actions">

@@ -5,7 +5,7 @@ import { ROOT } from './paths.js';
 import { getOverrides, getSettings } from './db.js';
 import { mediaExists } from './media.js';
 import { applyCopy } from './content.js';
-import { problem } from './format.js';
+import { problem, vnd } from './format.js';
 import { resolveSale } from '../ai-server/src/sale.js';
 import { catalogData } from './danhmuc.js';
 import { CATALOG_TO_SHOP } from './dm-buy.js';
@@ -317,7 +317,21 @@ function saleFor(product, variant, price, overridden, now) {
   }, now);
 }
 
-function applyCompare(sale, flag) {
+function applyCompare(sale, flag, variant, overridden = false) {
+  // Giá gốc gạch ngang đặt sẵn trong dữ liệu (khuyến mãi đặc biệt): chỉ dùng khi admin chưa đặt giá gốc và giá chưa bị sửa tay.
+  if (variant && !flag?.compareAt && !overridden && Number.isInteger(variant.compareAt) && sale.price > 0 && variant.compareAt > sale.price && sale.compareAt == null) {
+    sale = {
+      price: sale.price,
+      compareAt: variant.compareAt,
+      promo: {
+        price: sale.price,
+        originalPrice: variant.compareAt,
+        endsAt: '',
+        label: variant.promoSpecial ? `Khuyến mãi đặc biệt · Giảm ${vnd(variant.compareAt - sale.price)}` : 'Khuyến mãi',
+        ...(variant.promoSpecial ? { special: true } : {}),
+      },
+    };
+  }
   if (!flag || !Number.isInteger(flag.compareAt) || !(sale.price > 0) || flag.compareAt <= sale.price) return sale;
   return {
     price: sale.price,
@@ -402,7 +416,7 @@ function presentProduct(mq, product, { detail = false, now = new Date() } = {}) 
     const flag = overrides.flags.get(variant.sku);
     const overridden = overrides.prices.has(variant.sku);
     const price = overridden ? overrides.prices.get(variant.sku) : (variant.p ?? null);
-    const sale = applyCompare(saleFor(product, variant, price, overridden, now), flag);
+    const sale = applyCompare(saleFor(product, variant, price, overridden, now), flag, variant, overridden);
     return presentVariant(mq, product, variant, sale, flagOos(variant, flag));
   });
   const multiLine = new Set(variants.map((v) => v.line).filter(Boolean)).size > 1;
@@ -698,7 +712,7 @@ export function lookupSku(sku, { allowHidden = false, now = new Date() } = {}) {
   const flag = overrides.flags.get(key);
   const overridden = overrides.prices.has(key);
   const stored = overridden ? overrides.prices.get(key) : (hit.variant.p ?? null);
-  const sale = applyCompare(saleFor(hit.product, hit.variant, stored, overridden, now), flag);
+  const sale = applyCompare(saleFor(hit.product, hit.variant, stored, overridden, now), flag, hit.variant, overridden);
   const oos = flagOos(hit.variant, flag);
   return {
     sku: key,

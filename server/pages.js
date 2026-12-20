@@ -218,6 +218,12 @@ function attachDeals(catalog) {
 
 const saveBadge = (save, cls = '') => (save > 0 ? `<span class="savebadge${cls ? ` ${cls}` : ''}">Tiết kiệm ${esc(kShort(save))}</span>` : '');
 const wasPrice = (sum) => (sum > 0 ? `<span class="was">mua lẻ <s>${esc(vnd(sum))}</s></span>` : '');
+// Khuyến mãi đặc biệt đặt sẵn trong dữ liệu: giá gốc gạch ngang là compareAt (không phải tổng mua lẻ), kèm nhãn giảm tính động.
+const specialOf = (p) => {
+  const lead = (p.variants || []).find((v) => v.sku === p.defaultSku) || (p.variants || [])[0];
+  return lead?.promo?.special && lead.compareAt > lead.price ? lead : null;
+};
+const specialWas = (lead) => `<span class="was"><s>${esc(vnd(lead.compareAt))}</s></span> <span class="kmbadge">${esc(lead.promo.label)}</span>`;
 
 // "Thường mua kèm": combo chứa món này trước, rồi cùng dòng + cùng loại, rồi cùng loại, rồi quà dễ tặng.
 function crossSell(product, catalog) {
@@ -316,7 +322,7 @@ export function productCard(product, { eager = false, cls = '', giftTune = false
       <h3><a href="${href}">${esc(product.name)}</a></h3>
       ${showPitch && product.pitch ? `<p class="card__meta">${esc(product.pitch)}</p>` : ''}
       <p class="card__meta">${esc(lead?.w || product.weightLabel)}${lead?.bags > 1 && lead.price ? ` · ${esc(vnd(Math.round(lead.price / lead.bags)))}/túi` : ''}</p>
-      <p class="card__price">${priceHtml(product)}${product.deal ? ` ${wasPrice(product.deal.sum)}` : ''}</p>
+      <p class="card__price">${priceHtml(product)}${product.deal && !specialOf(product) ? ` ${wasPrice(product.deal.sum)}` : ''}</p>
       ${canBuy
         ? `<button type="button" class="btn btn--small" data-add-sku="${esc(product.defaultSku)}">Cho vào giỏ</button>`
         : `<a class="btn btn--small btn--ghost" href="${href}">${soldOut ? 'Hết hàng · Xem' : 'Xem chi tiết'}</a>`}
@@ -341,6 +347,7 @@ function statusBadge(product, lead, soldOut) {
   if (soldOut) return '<span class="badge badge--oos">Hết hàng</span>';
   if (product.badgeOverride) return product.badge ? `<span class="badge badge--tag">${esc(product.badge)}</span>` : '';
   const onSale = lead?.promo || product.variants.some((v) => v.promo && v.compareAt > v.price);
+  if (onSale && specialOf(product)) return '<span class="badge badge--tag">Khuyến mãi đặc biệt</span>';
   if (onSale) return '<span class="badge badge--tag">Khuyến mãi</span>';
   if (lead?.limited) return '<span class="badge badge--tag">Phiên bản giới hạn</span>';
   if (product.deal?.save > 0) return '<span class="badge badge--tag">Combo tiết kiệm</span>';
@@ -763,7 +770,7 @@ export function productPage(product, catalog, { owner = false } = {}) {
       ...(v.limited ? { limited: true } : {}),
       ...(v.oos ? { oos: true } : {}),
       ...(v.compareAt != null ? { compareAt: v.compareAt } : {}),
-      ...(v.promo ? { promo: { label: v.promo.label, endsAt: v.promo.endsAt, price: v.promo.price, originalPrice: v.promo.originalPrice } } : {}),
+      ...(v.promo ? { promo: { label: v.promo.label, endsAt: v.promo.endsAt, price: v.promo.price, originalPrice: v.promo.originalPrice, ...(v.promo.special ? { special: true } : {}) } } : {}),
       pack: v.pack, label: v.label, group: v.group, img: v.img, back: v.back, ...(v.backKind ? { backKind: v.backKind } : {}), ...(v.packSrc ? { packSrc: v.packSrc } : {}),
     })),
     ...(tries ? { tries, ...(MIXED_TRY_LEAD[product.id] ? { tryLead: MIXED_TRY_LEAD[product.id] } : {}) } : {}),
@@ -990,12 +997,12 @@ function comboCard(p, idx, { eager = false, sizes = '(max-width: 719px) 50vw, (m
   const { src, srcset } = comboImg(p);
   const canBuy = p.defaultSku && info.price > 0 && !p.oos;
   return `<article class="cbcard">
-    <a class="cbcard__img" href="${href}"><img src="${esc(src)}"${srcset}${srcset ? ` sizes="${sizes}"` : ''} alt="${esc(p.name)}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="480" height="600"><span class="cbcard__n">${info.count} túi</span>${saveBadge(info.save)}</a>
+    <a class="cbcard__img" href="${href}"><img src="${esc(src)}"${srcset}${srcset ? ` sizes="${sizes}"` : ''} alt="${esc(p.name)}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="480" height="600"><span class="cbcard__n">${info.count} túi</span>${specialOf(p) ? '<span class="savebadge">Khuyến mãi đặc biệt</span>' : saveBadge(info.save)}</a>
     <div class="cbcard__body">
       <h3><a href="${href}">${esc(p.name)}</a></h3>
       <ul class="cbcard__items">${info.lines.map((l) => `<li>${l.n > 1 ? `<b>${l.n} ×</b> ` : ''}${esc(l.name)}${l.w ? ` <span>${esc(l.w)}</span>` : ''}</li>`).join('')}</ul>
       <div class="cbcard__foot">
-        <p class="cbcard__price"><b>${esc(vnd(info.price))}</b>${info.save ? wasPrice(info.sum) : ''}</p>
+        <p class="cbcard__price"><b>${esc(vnd(info.price))}</b>${specialOf(p) ? ` ${specialWas(specialOf(p))}` : info.save ? wasPrice(info.sum) : ''}</p>
         ${canBuy ? `<button type="button" class="btn btn--small" data-add-sku="${esc(p.defaultSku)}" aria-label="Thêm ${esc(p.name)} vào giỏ">Thêm combo</button>` : `<a class="btn btn--small btn--ghost" href="${href}">Xem</a>`}
       </div>
     </div>
@@ -1044,8 +1051,8 @@ function inComboCards(product, catalog) {
         <a class="cbmini__img" href="${href}"><img src="${esc(src)}" alt="${esc(p.name)}" width="72" height="90" loading="lazy" decoding="async"></a>
         <div class="cbmini__body">
           <a class="cbmini__name" href="${href}">${esc(p.name)}</a>
-          ${info.save ? `<span class="cbmini__save">Tiết kiệm ${esc(kShort(info.save))}</span>` : ''}
-          <p class="cbmini__price"><b>${esc(vnd(info.price))}</b>${info.save ? ` ${wasPrice(info.sum)}` : ''}</p>
+          ${specialOf(p) ? '<span class="cbmini__save">Khuyến mãi đặc biệt</span>' : info.save ? `<span class="cbmini__save">Tiết kiệm ${esc(kShort(info.save))}</span>` : ''}
+          <p class="cbmini__price"><b>${esc(vnd(info.price))}</b>${specialOf(p) ? ` ${specialWas(specialOf(p))}` : info.save ? ` ${wasPrice(info.sum)}` : ''}</p>
         </div>
         <button type="button" class="btn btn--small" data-add-sku="${esc(p.defaultSku)}" aria-label="Thêm ${esc(p.name)} vào giỏ">Thêm</button>
       </article>`;
@@ -1063,13 +1070,13 @@ export function comboPage(catalog) {
     const { src } = comboImg(hero);
     const big = hero.variants.find((v) => v.sku === hero.defaultSku)?.img || src;
     heroHtml = `<section class="cbhero" aria-labelledby="cbhero-h">
-      <a class="cbhero__img" href="/san-pham/${encodeURIComponent(hero.id)}"><img src="${esc(big)}" alt="${esc(hero.name)}" width="1200" height="1500" fetchpriority="high">${saveBadge(info.save, 'savebadge--lg')}</a>
+      <a class="cbhero__img" href="/san-pham/${encodeURIComponent(hero.id)}"><img src="${esc(big)}" alt="${esc(hero.name)}" width="1200" height="1500" fetchpriority="high">${specialOf(hero) ? '<span class="savebadge savebadge--lg">Khuyến mãi đặc biệt</span>' : saveBadge(info.save, 'savebadge--lg')}</a>
       <div class="cbhero__txt">
         <p class="kicker">Combo nổi bật · ${info.count} túi</p>
         <h2 id="cbhero-h">${esc(hero.name)}</h2>
         <p class="cbhero__lead">${esc(hero.short)}</p>
         <ul class="cbhero__items">${info.lines.map((l) => `<li><a href="${esc(l.href)}">${esc(l.name)}</a><span>${esc(l.w)} · ${esc(vnd(l.price))}</span></li>`).join('')}</ul>
-        <p class="cbhero__price"><b>${esc(vnd(info.price))}</b>${info.save ? ` ${wasPrice(info.sum)}` : ''}</p>
+        <p class="cbhero__price"><b>${esc(vnd(info.price))}</b>${specialOf(hero) ? ` ${specialWas(specialOf(hero))}` : info.save ? ` ${wasPrice(info.sum)}` : ''}</p>
         <div class="cbhero__act">
           <button type="button" class="btn" data-add-sku="${esc(hero.defaultSku)}">Thêm combo vào giỏ</button>
           <a class="btn btn--ghost" href="/san-pham/${encodeURIComponent(hero.id)}">Xem chi tiết</a>
