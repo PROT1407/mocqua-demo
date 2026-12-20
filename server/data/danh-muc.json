@@ -4196,7 +4196,9 @@
      "weightLabel": "105g",
      "verify": false,
      "note": "",
-     "price": 199000,
+     "price": 169000,
+     "compareAt": 199000,
+     "promoSpecial": true,
      "priceSource": "Giá niêm yết Mộc Quả (rà soát 31/10/2026)",
      "priceCheckedAt": "2026-10-31"
     }

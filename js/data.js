@@ -126,7 +126,7 @@ MQ.PRODUCTS = [
  {id:'sau-rieng-say-thang-hoa-yummy',name:'Sầu riêng sấy thăng hoa Yummy',cat:'thanghoa',fruit:'saurieng',flavour:'nguyen',maker:'viza',rank:6,
   related:['vz-mix-cb-ymo','vz-mix-cb-ymmc','vz-mix-cb-ymmcmo'],
   relatedNote:'Ghép túi 105g này với xoài muối ớt GoodGood 200g (271.000đ), với măng cụt GoodGood 100g (310.000đ), hoặc cả ba túi (496.000đ).',
-  variants:[V('MQ-THSR-105-YM','105g',105,'yummy',199000,'tsr105')],
+  variants:[Object.assign(V('MQ-THSR-105-YM','105g',105,'yummy',169000,'tsr105'),{compareAt:199000,promoSpecial:true})],
   taste:{ngot:5,chua:0,deo:0,gion:5},
   short:'Múi sầu riêng sấy thăng hoa giòn xốp, béo thơm, ít mùi hơn sầu riêng tươi — "vua trái cây" tiện mang theo.',
   long:'Sầu riêng chín được sấy thăng hoa để giữ trọn vị béo ngọt và màu vàng tự nhiên. Miếng sầu riêng giòn xốp, tan trong miệng; túi kín, dễ mang đi du lịch hay làm quà biếu.'},
