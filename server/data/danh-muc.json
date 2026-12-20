@@ -4821,12 +4821,11 @@
      "weightLabel": "300g",
      "verify": false,
      "note": "",
-     "price": 74000,
-     "promo": {
-      "price": 74000,
-      "endsAt": "2026-12-01T00:00:00+07:00"
-     },
-     "priceSource": "Giá khuyến mãi đến hết 30/11/2026 ICT (MQ-GMI-300-FH). Giá gốc = 33.000đ/100g, làm tròn nghìn (300g = 99.000đ). Chủ shop đặt 74.000đ; túi này là 300g (07/11/2026, trước ghi 200g).",
+     "price": 112000,
+     "compareAt": 149000,
+     "promoSpecial": true,
+     "promoLabel": "Khuyến mãi đặc biệt dịp Tết",
+     "priceSource": "Khuyến mãi đặc biệt dịp Tết (chủ shop 20/12/2026, MQ-GMI-300-FH): 112.000đ, giá gốc gạch ngang 149.000đ. Trước đó: Giá khuyến mãi đến hết 30/11/2026 ICT. Giá gốc = 33.000đ/100g, làm tròn nghìn. Chủ shop đặt 74.000đ; túi này là 300g (07/11/2026, trước ghi 200g).",
      "priceCheckedAt": "2026-11-15"
     },
     {

@@ -223,6 +223,7 @@ const specialOf = (p) => {
   const lead = (p.variants || []).find((v) => v.sku === p.defaultSku) || (p.variants || [])[0];
   return lead?.promo?.special && lead.compareAt > lead.price ? lead : null;
 };
+const specialTag = (lead) => String(lead?.promo?.label || '').split(' · ')[0].trim() || 'Khuyến mãi đặc biệt';
 const specialWas = (lead) => `<span class="was"><s>${esc(vnd(lead.compareAt))}</s></span> <span class="kmbadge">${esc(lead.promo.label)}</span>`;
 
 // "Thường mua kèm": combo chứa món này trước, rồi cùng dòng + cùng loại, rồi cùng loại, rồi quà dễ tặng.
@@ -347,7 +348,7 @@ function statusBadge(product, lead, soldOut) {
   if (soldOut) return '<span class="badge badge--oos">Hết hàng</span>';
   if (product.badgeOverride) return product.badge ? `<span class="badge badge--tag">${esc(product.badge)}</span>` : '';
   const onSale = lead?.promo || product.variants.some((v) => v.promo && v.compareAt > v.price);
-  if (onSale && specialOf(product)) return '<span class="badge badge--tag">Khuyến mãi đặc biệt</span>';
+  if (onSale && specialOf(product)) return `<span class="badge badge--tag">${esc(specialTag(specialOf(product)))}</span>`;
   if (onSale) return '<span class="badge badge--tag">Khuyến mãi</span>';
   if (lead?.limited) return '<span class="badge badge--tag">Phiên bản giới hạn</span>';
   if (product.deal?.save > 0) return '<span class="badge badge--tag">Combo tiết kiệm</span>';
@@ -997,7 +998,7 @@ function comboCard(p, idx, { eager = false, sizes = '(max-width: 719px) 50vw, (m
   const { src, srcset } = comboImg(p);
   const canBuy = p.defaultSku && info.price > 0 && !p.oos;
   return `<article class="cbcard">
-    <a class="cbcard__img" href="${href}"><img src="${esc(src)}"${srcset}${srcset ? ` sizes="${sizes}"` : ''} alt="${esc(p.name)}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="480" height="600"><span class="cbcard__n">${info.count} túi</span>${specialOf(p) ? '<span class="savebadge">Khuyến mãi đặc biệt</span>' : saveBadge(info.save)}</a>
+    <a class="cbcard__img" href="${href}"><img src="${esc(src)}"${srcset}${srcset ? ` sizes="${sizes}"` : ''} alt="${esc(p.name)}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="480" height="600"><span class="cbcard__n">${info.count} túi</span>${specialOf(p) ? `<span class="savebadge">${esc(specialTag(specialOf(p)))}</span>` : saveBadge(info.save)}</a>
     <div class="cbcard__body">
       <h3><a href="${href}">${esc(p.name)}</a></h3>
       <ul class="cbcard__items">${info.lines.map((l) => `<li>${l.n > 1 ? `<b>${l.n} ×</b> ` : ''}${esc(l.name)}${l.w ? ` <span>${esc(l.w)}</span>` : ''}</li>`).join('')}</ul>
@@ -1051,7 +1052,7 @@ function inComboCards(product, catalog) {
         <a class="cbmini__img" href="${href}"><img src="${esc(src)}" alt="${esc(p.name)}" width="72" height="90" loading="lazy" decoding="async"></a>
         <div class="cbmini__body">
           <a class="cbmini__name" href="${href}">${esc(p.name)}</a>
-          ${specialOf(p) ? '<span class="cbmini__save">Khuyến mãi đặc biệt</span>' : info.save ? `<span class="cbmini__save">Tiết kiệm ${esc(kShort(info.save))}</span>` : ''}
+          ${specialOf(p) ? `<span class="cbmini__save">${esc(specialTag(specialOf(p)))}</span>` : info.save ? `<span class="cbmini__save">Tiết kiệm ${esc(kShort(info.save))}</span>` : ''}
           <p class="cbmini__price"><b>${esc(vnd(info.price))}</b>${specialOf(p) ? ` ${specialWas(specialOf(p))}` : info.save ? ` ${wasPrice(info.sum)}` : ''}</p>
         </div>
         <button type="button" class="btn btn--small" data-add-sku="${esc(p.defaultSku)}" aria-label="Thêm ${esc(p.name)} vào giỏ">Thêm</button>
@@ -1070,7 +1071,7 @@ export function comboPage(catalog) {
     const { src } = comboImg(hero);
     const big = hero.variants.find((v) => v.sku === hero.defaultSku)?.img || src;
     heroHtml = `<section class="cbhero" aria-labelledby="cbhero-h">
-      <a class="cbhero__img" href="/san-pham/${encodeURIComponent(hero.id)}"><img src="${esc(big)}" alt="${esc(hero.name)}" width="1200" height="1500" fetchpriority="high">${specialOf(hero) ? '<span class="savebadge savebadge--lg">Khuyến mãi đặc biệt</span>' : saveBadge(info.save, 'savebadge--lg')}</a>
+      <a class="cbhero__img" href="/san-pham/${encodeURIComponent(hero.id)}"><img src="${esc(big)}" alt="${esc(hero.name)}" width="1200" height="1500" fetchpriority="high">${specialOf(hero) ? `<span class="savebadge savebadge--lg">${esc(specialTag(specialOf(hero)))}</span>` : saveBadge(info.save, 'savebadge--lg')}</a>
       <div class="cbhero__txt">
         <p class="kicker">Combo nổi bật · ${info.count} túi</p>
         <h2 id="cbhero-h">${esc(hero.name)}</h2>

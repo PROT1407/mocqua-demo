@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './paths.js';
 import { getDb, listVariantFlagRows, withTransaction } from './db.js';
-import { problem, vnd } from './format.js';
+import { problem, specialPromoLabel, vnd } from './format.js';
 import { resolveSale } from '../ai-server/src/sale.js';
 
 const FILE = path.join(ROOT, 'server', 'data', 'danh-muc.json');
@@ -42,7 +42,9 @@ export function catalogWithPrices(now = new Date()) {
       const flag = flags.get(v.code) || null;
       const overridden = Boolean(pr);
       const stored = overridden ? pr.price ?? null : v.price ?? null;
-      let sale = overridden || !(stored > 0)
+      // Khuyến mãi đặc biệt đặt sẵn (không hạn ngày) không theo lịch khuyến mãi của sản phẩm.
+      const specialFixed = v.promoSpecial && !v.promo;
+      let sale = overridden || !(stored > 0) || specialFixed
         ? { price: stored, compareAt: null, promo: null }
         : resolveSale({
           price: stored,
@@ -59,7 +61,7 @@ export function catalogWithPrices(now = new Date()) {
             price: sale.price,
             originalPrice: v.compareAt,
             endsAt: '',
-            label: v.promoSpecial ? `Khuyến mãi đặc biệt · Giảm ${vnd(v.compareAt - sale.price)}` : 'Khuyến mãi',
+            label: v.promoSpecial ? specialPromoLabel(v, sale.price) : 'Khuyến mãi',
             ...(v.promoSpecial ? { special: true } : {}),
           },
         };
@@ -71,7 +73,7 @@ export function catalogWithPrices(now = new Date()) {
           promo: { price: sale.price, originalPrice: flag.compareAt, endsAt: '', label: 'Khuyến mãi' },
         };
       }
-      const { promo: _storedPromo, compareAt: _storedCompare, promoSpecial: _storedSpecial, ...rest } = v;
+      const { promo: _storedPromo, compareAt: _storedCompare, promoSpecial: _storedSpecial, promoLabel: _storedLabel, ...rest } = v;
       const priceLocked = overridden || Number.isInteger(flag?.compareAt);
       return {
         ...rest,

@@ -965,7 +965,11 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
     for (const product of shopAll) {
       const raw = catalogMod.getRawProduct(product.id);
       // Món lẻ đang khuyến mãi đặc biệt: công thức giá combo vẫn tính theo giá gốc (compareAt), để sau này trả về giá gốc cho sàn.
-      for (const variant of raw?.variants || []) authored.set(variant.sku, variant.promoSpecial && variant.compareAt > variant.p ? variant.compareAt : variant.p);
+      for (const variant of raw?.variants || []) {
+        // Mít thái 300g: giá combo vẫn chốt theo giá lưu cũ 74.000đ (khuyến mãi đến 30/11), không theo giá gốc mới 149.000đ.
+        if (variant.sku === 'MQ-GMI-300-FH') authored.set(variant.sku, 74000);
+        else authored.set(variant.sku, variant.promoSpecial && variant.compareAt > variant.p ? variant.compareAt : variant.p);
+      }
     }
     const mixed = shopAll.filter((p) => p.mixed);
     assert.ok(mixed.length >= 8, 'đủ combo trộn vị');
@@ -1263,7 +1267,8 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
       assert.match(mit, /"photos":\[\{"src":"\/assets\/products\/fhx-mit200-moi\.webp(?:\?v=\d+)?"/);
       assert.equal(byId.get('mit-say-gion').variants.find((v) => v.sku === 'MQ-GMI-300-FH').w, '300g');
       assert.equal(byId.get('mit-say-gion').variants.find((v) => v.sku === 'MQ-GMI-300-FH').g, 300);
-      // Giá lưu trong danh mục vẫn là giá khuyến mãi (300g 74k, 500g 139k). Giá đang bán đổi theo ngày: hết 30/11/2026 ICT thì về giá gốc 33.000đ/100g.
+      // Giá lưu trong danh mục: 500g vẫn là giá khuyến mãi 139k (đổi theo ngày: hết 30/11/2026 ICT thì về giá gốc 33.000đ/100g).
+      // 300g: khuyến mãi đặc biệt dịp Tết 112.000đ, giá gốc gạch ngang 149.000đ (trước đó bán 99.000đ).
       const { resolveSale } = await import('../ai-server/src/sale.js');
       const rawMit = (await import('./catalog.js')).getRawProduct('mit-say-gion');
       const raw300 = rawMit.variants.find((v) => v.sku === 'MQ-GMI-300-FH');
@@ -1271,24 +1276,25 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
       const saleOf = (variant) => resolveSale({
         price: variant.p, grams: variant.g, listPer100g: rawMit.listPer100g, promoEndsAt: rawMit.promoEndsAt, promo: variant.promo,
       });
-      assert.equal(raw300.p, 74000);
+      assert.equal(raw300.p, 112000);
+      assert.equal(raw300.compareAt, 149000);
+      assert.equal(raw300.promo, undefined);
       assert.equal(raw500.p, 139000);
       assert.equal(rawMit.listPer100g, 33000);
       const on300 = saleOf(raw300);
       const on500 = saleOf(raw500);
-      assert.equal(priceOf.get('MQ-GMI-300-FH'), on300.price);
       assert.equal(priceOf.get('MQ-GMI-500-FH'), on500.price);
-      assert.equal(buy['VZ-FH-MIT-300'].price, on300.price);
-      if (on300.promo) {
-        assert.equal(on300.compareAt, 99000);
+      assert.equal(buy['VZ-FH-MIT-300'].price, 112000);
+      assert.equal(priceOf.get('MQ-GMI-300-FH'), 112000);
+      assert.match(mit, /"price":112000/);
+      assert.match(mit, /"compareAt":149000/);
+      assert.match(mit, /Khuyến mãi đặc biệt dịp Tết · Giảm 37\.000đ/);
+      assert.doesNotMatch(mit, /KM đến 30\/11/);
+      if (on500.promo) {
         assert.equal(on500.compareAt, 165000);
-        assert.match(mit, /"compareAt":99000/);
         assert.match(mit, /"compareAt":165000/);
-        assert.match(mit, /KM đến 30\/11/);
       } else {
-        assert.equal(on300.price, 99000);
         assert.equal(on500.price, 165000);
-        assert.doesNotMatch(mit, /KM đến 30\/11/);
       }
       for (const [sku, price] of [['VZ-MIX-CB2MS-400', 173000], ['VZ-MIX-CB2CM-305', 210000], ['VZ-MIX-CB4KF-500', 241000], ['VZ-MIX-CB3DG-600', 189000]]) {
         assert.equal(priceOf.get(sku), price, sku);
