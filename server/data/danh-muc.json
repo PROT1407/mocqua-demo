@@ -5826,9 +5826,11 @@
      "weightLabel": "105g + ~100g",
      "verify": false,
      "note": "",
-     "price": 374000,
-     "priceSource": "Combo trộn vị = tổng giá lẻ −6%, làm tròn nghìn (giá cửa hàng 01/11/2026)",
-     "priceCheckedAt": "2026-11-01"
+     "price": 346000,
+     "priceSource": "Khuyến mãi đặc biệt (chủ shop 20/12/2026): 346.000đ, giá combo gốc gạch ngang 374.000đ. Trước đó: Combo trộn vị = tổng giá lẻ −6%, làm tròn nghìn (giá cửa hàng 01/11/2026)",
+     "priceCheckedAt": "2026-11-01",
+     "compareAt": 374000,
+     "promoSpecial": true
     }
    ]
   },
@@ -6190,9 +6192,11 @@
      "weightLabel": "Xoài 200g vàng + măng cụt 100g + sầu riêng F&H 80g",
      "verify": false,
      "note": "",
-     "price": 399000,
-     "priceSource": "89.000 + 269.000 + 90.000 = 448.000 × 0,89 = 398.720 → 399.000đ (chủ shop 07/11/2026)",
-     "priceCheckedAt": "2026-11-07"
+     "price": 346000,
+     "priceSource": "Khuyến mãi đặc biệt (chủ shop 20/12/2026): 346.000đ, giá combo gốc gạch ngang 399.000đ. Trước đó: 89.000 + 269.000 + 90.000 = 448.000 × 0,89 = 398.720 → 399.000đ (chủ shop 07/11/2026)",
+     "priceCheckedAt": "2026-11-07",
+     "compareAt": 399000,
+     "promoSpecial": true
     },
     {
      "code": "MQ-CB3-XMS-200-T",
@@ -6200,9 +6204,11 @@
      "weightLabel": "Xoài 200g trắng + măng cụt 100g + sầu riêng F&H 80g",
      "verify": false,
      "note": "",
-     "price": 399000,
-     "priceSource": "Cùng giá bản túi vàng 200g: 448.000 × 0,89 → 399.000đ (chủ shop 07/11/2026)",
-     "priceCheckedAt": "2026-11-07"
+     "price": 346000,
+     "priceSource": "Khuyến mãi đặc biệt (chủ shop 20/12/2026): 346.000đ, giá combo gốc gạch ngang 399.000đ. Trước đó: Cùng giá bản túi vàng 200g: 448.000 × 0,89 → 399.000đ (chủ shop 07/11/2026)",
+     "priceCheckedAt": "2026-11-07",
+     "compareAt": 399000,
+     "promoSpecial": true
     },
     {
      "code": "MQ-CB3-XMS-100",
@@ -6210,9 +6216,11 @@
      "weightLabel": "Xoài 100g vàng + măng cụt 100g + sầu riêng F&H 80g",
      "verify": false,
      "note": "",
-     "price": 363000,
-     "priceSource": "49.000 + 269.000 + 90.000 = 408.000 × 0,89 = 363.120 → 363.000đ (chủ shop 07/11/2026)",
-     "priceCheckedAt": "2026-11-07"
+     "price": 311000,
+     "priceSource": "Khuyến mãi đặc biệt (chủ shop 20/12/2026): 311.000đ, giá combo gốc gạch ngang 363.000đ. Trước đó: 49.000 + 269.000 + 90.000 = 408.000 × 0,89 = 363.120 → 363.000đ (chủ shop 07/11/2026)",
+     "priceCheckedAt": "2026-11-07",
+     "compareAt": 363000,
+     "promoSpecial": true
     },
     {
      "code": "MQ-CB3-XMS-300-V",
@@ -6220,9 +6228,11 @@
      "weightLabel": "Xoài 300g vàng + măng cụt 100g + sầu riêng F&H 80g",
      "verify": false,
      "note": "",
-     "price": 413000,
-     "priceSource": "105.000 + 269.000 + 90.000 = 464.000 × 0,89 = 412.960 → 413.000đ (chủ shop 07/11/2026)",
-     "priceCheckedAt": "2026-11-07"
+     "price": 360000,
+     "priceSource": "Khuyến mãi đặc biệt (chủ shop 20/12/2026): 360.000đ, giá combo gốc gạch ngang 413.000đ. Trước đó: 105.000 + 269.000 + 90.000 = 464.000 × 0,89 = 412.960 → 413.000đ (chủ shop 07/11/2026)",
+     "priceCheckedAt": "2026-11-07",
+     "compareAt": 413000,
+     "promoSpecial": true
     },
     {
      "code": "MQ-CB3-XMS-300-T",
@@ -6230,9 +6240,11 @@
      "weightLabel": "Xoài 300g trắng + măng cụt 100g + sầu riêng F&H 80g",
      "verify": false,
      "note": "",
-     "price": 413000,
-     "priceSource": "Cùng giá bản túi vàng 300g: 464.000 × 0,89 → 413.000đ (chủ shop 07/11/2026)",
-     "priceCheckedAt": "2026-11-07"
+     "price": 360000,
+     "priceSource": "Khuyến mãi đặc biệt (chủ shop 20/12/2026): 360.000đ, giá combo gốc gạch ngang 413.000đ. Trước đó: Cùng giá bản túi vàng 300g: 464.000 × 0,89 → 413.000đ (chủ shop 07/11/2026)",
+     "priceCheckedAt": "2026-11-07",
+     "compareAt": 413000,
+     "promoSpecial": true
     }
    ]
   },
@@ -6263,9 +6275,11 @@
      "weightLabel": "105g + 200g",
      "verify": false,
      "note": "",
-     "price": 271000,
-     "priceSource": "Combo 2 món = tổng giá lẻ × 0,94, làm tròn 1.000đ (7/11/2026)",
-     "priceCheckedAt": "2026-11-07"
+     "price": 243000,
+     "priceSource": "Khuyến mãi đặc biệt (chủ shop 20/12/2026): 243.000đ, giá combo gốc gạch ngang 271.000đ. Trước đó: Combo 2 món = tổng giá lẻ × 0,94, làm tròn 1.000đ (7/11/2026)",
+     "priceCheckedAt": "2026-11-07",
+     "compareAt": 271000,
+     "promoSpecial": true
     }
    ],
    "featured": 2,
@@ -6307,9 +6321,11 @@
      "weightLabel": "100g + 200g",
      "verify": false,
      "note": "",
-     "price": 337000,
-     "priceSource": "Combo 2 món = tổng giá lẻ × 0,94, làm tròn 1.000đ (7/11/2026)",
-     "priceCheckedAt": "2026-11-07"
+     "price": 281000,
+     "priceSource": "Khuyến mãi đặc biệt (chủ shop 20/12/2026): 281.000đ, giá combo gốc gạch ngang 337.000đ. Trước đó: Combo 2 món = tổng giá lẻ × 0,94, làm tròn 1.000đ (7/11/2026)",
+     "priceCheckedAt": "2026-11-07",
+     "compareAt": 337000,
+     "promoSpecial": true
     }
    ],
    "featured": 8,
@@ -6394,9 +6410,11 @@
      "weightLabel": "105g + 200g + 100g",
      "verify": false,
      "note": "",
-     "price": 496000,
-     "priceSource": "Combo 3 món = tổng giá lẻ × 0,89, làm tròn 1.000đ (7/11/2026)",
-     "priceCheckedAt": "2026-11-07"
+     "price": 417000,
+     "priceSource": "Khuyến mãi đặc biệt (chủ shop 20/12/2026): 417.000đ, giá combo gốc gạch ngang 496.000đ. Trước đó: Combo 3 món = tổng giá lẻ × 0,89, làm tròn 1.000đ (7/11/2026)",
+     "priceCheckedAt": "2026-11-07",
+     "compareAt": 496000,
+     "promoSpecial": true
     }
    ]
   },
