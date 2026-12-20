@@ -89,8 +89,9 @@ function render() {
     packWrap.hidden = true;
   }
   const deal = data.deals?.[current.sku];
-  saveTag.hidden = !deal || !!(current.promo?.special && current.compareAt > current.price);
-  saveTag.textContent = deal ? `Tiết kiệm ${Math.round(deal.save / 1000)}k` : '';
+  saveTag.hidden = !deal || (!data.superSave && !!(current.promo?.special && current.compareAt > current.price));
+  saveTag.textContent = deal ? `${data.superSave ? 'Siêu tiết kiệm' : 'Tiết kiệm'} ${Math.round(deal.save / 1000)}k` : '';
+  saveTag.classList.toggle('savebadge--super', !!data.superSave);
   if (current.price) {
     const was = current.compareAt > current.price ? ` <span class="was"><s>${money(current.compareAt)}</s></span>` : '';
     const badge = current.promo?.label ? ` <span class="kmbadge">${text(current.promo.label)}</span>` : '';

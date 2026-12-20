@@ -486,6 +486,8 @@ function presentProduct(mq, product, { detail = false, now = new Date() } = {}) 
     combo: product.combo && product.combo.id ? { id: product.combo.id, label: product.combo.label || '' } : null,
     // Combo trộn vị (trang /combo): không xếp vào lưới /cua-hang, không gắn vào thẻ lẻ ở /danh-muc.
     mixed: !!product.mixed,
+    // Nhãn góc ảnh "Siêu tiết kiệm" thay "Tiết kiệm" (cờ superSave:true trong js/data.js, chủ shop 20/12/2026).
+    superSave: !!product.superSave,
     kem: Array.isArray(product.kem) ? product.kem : [],
     variants,
     defaultSku: def?.sku || '',

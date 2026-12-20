@@ -112,7 +112,7 @@ function card(p) {
     <div class="dm-card__media">
       ${hero ? `<button type="button" class="dm-card__img" data-gal="${esc(p.id)}" aria-label="Xem ${p.images.length > 1 ? `${p.images.length} ảnh` : 'ảnh'} ${esc(p.name)}"><img src="${esc(thumbOf(hero))}" srcset="${esc(thumbOf(hero))} 480w, ${esc(hero.src)} 1000w" sizes="(max-width: 520px) 50vw, 300px" alt="${esc(hero.alt)}" loading="lazy" decoding="async" width="480" height="600"></button>` : placeholder(p)}
       <span class="dm-tag dm-tag--cat">${esc(cats.get(p.cat)?.name || '')}</span>
-      ${deal ? `<span class="savebadge">Tiết kiệm ${Math.round(deal.save / 1000)}k</span>` : ''}
+      ${deal ? `<span class="savebadge${p.superSave ? ' savebadge--super' : ''}">${p.superSave ? 'Siêu tiết kiệm' : 'Tiết kiệm'} ${Math.round(deal.save / 1000)}k</span>` : ''}
       ${check ? '<span class="dm-tag dm-tag--warn" title="Thông tin chưa xác nhận">Cần kiểm tra</span>' : ''}
       ${extra.length ? `<span class="dm-galdot" aria-hidden="true"><i class="is-on"></i>${extra.map(() => '<i></i>').join('')}<b>${p.images.length} ảnh</b></span>` : ''}
     </div>
