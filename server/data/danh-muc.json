@@ -6004,7 +6004,9 @@
      "weightLabel": "100g + 105g + 100g",
      "verify": false,
      "note": "",
-     "price": 546000,
+     "price": 420000,
+     "compareAt": 546000,
+     "promoSpecial": true,
      "priceSource": "Combo trộn vị = tổng giá lẻ 613.000đ × 0,89, làm tròn nghìn (xoài Cheers+ MQ-THXO-120-CH 100g = 145.000đ, chủ shop chốt 08/11/2026)",
      "priceCheckedAt": "2026-11-08"
     }
@@ -6346,7 +6348,9 @@
      "weightLabel": "105g + 100g",
      "verify": false,
      "note": "",
-     "price": 440000,
+     "price": 310000,
+     "compareAt": 440000,
+     "promoSpecial": true,
      "priceSource": "Combo 2 món = tổng giá lẻ × 0,94, làm tròn 1.000đ (7/11/2026)",
      "priceCheckedAt": "2026-11-07"
     }

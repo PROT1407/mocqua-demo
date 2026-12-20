@@ -89,14 +89,14 @@ function render() {
     packWrap.hidden = true;
   }
   const deal = data.deals?.[current.sku];
-  saveTag.hidden = !deal;
+  saveTag.hidden = !deal || !!(current.promo?.special && current.compareAt > current.price);
   saveTag.textContent = deal ? `Tiết kiệm ${Math.round(deal.save / 1000)}k` : '';
   if (current.price) {
     const was = current.compareAt > current.price ? ` <span class="was"><s>${money(current.compareAt)}</s></span>` : '';
     const badge = current.promo?.label ? ` <span class="kmbadge">${text(current.promo.label)}</span>` : '';
     const limited = current.limited ? ' <span class="kmbadge">Phiên bản giới hạn</span>' : '';
     price.innerHTML = `${money(current.price)}${was}${badge}${limited}`;
-    if (deal) price.insertAdjacentHTML('beforeend', ` <span class="was">mua lẻ <s>${money(deal.sum)}</s></span>`);
+    if (deal && !current.promo?.special) price.insertAdjacentHTML('beforeend', ` <span class="was">mua lẻ <s>${money(deal.sum)}</s></span>`);
     if (current.bags > 1) unit.textContent = `${current.bags} túi · ${money(Math.round(current.price / current.bags))} / túi`;
     else unit.textContent = current.g ? `Khoảng ${money(Math.round(current.price / current.g * 100))} / 100g` : '';
   } else {

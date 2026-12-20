@@ -975,9 +975,14 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
       const pct = p.comboOf.length >= 3 ? 11 : 6;
       const price = p.variants[0].price;
       // Giá combo chốt theo giá lưu trong danh mục. Từ 1/12 mít thái hết khuyến mãi nên giá đang bán cao hơn, combo không đổi theo.
-      assert.equal(price, Math.round((authoredSum * (100 - pct)) / 100 / 1000) * 1000, p.id + ' giá combo');
+      // Combo Yummy + măng cụt đang khuyến mãi đặc biệt 310.000đ (giá gốc 440.000đ), không theo công thức 6%.
+      if (p.id === 'vz-mix-cb-ymmc') assert.equal(price, 310000, p.id + ' giá khuyến mãi đặc biệt');
+      // Combo quà 3 vị sấy thăng hoa đang khuyến mãi đặc biệt 420.000đ (giá gốc 546.000đ).
+      else if (p.id === 'vz-mix-cb3-thang-hoa') assert.equal(price, 420000, p.id + ' giá khuyến mãi đặc biệt');
+      else assert.equal(price, Math.round((authoredSum * (100 - pct)) / 100 / 1000) * 1000, p.id + ' giá combo');
       assert.match(cbp, new RegExp('data-add-sku="' + p.variants[0].sku + '"'));
-      assert.ok(cbp.includes('Tiết kiệm ' + (sum - price) / 1000 + 'k'), p.id + ' tiết kiệm');
+      if (p.id === 'vz-mix-cb-ymmc' || p.id === 'vz-mix-cb3-thang-hoa') assert.ok(cbp.includes('Khuyến mãi đặc biệt'), p.id + ' nhãn khuyến mãi đặc biệt');
+      else assert.ok(cbp.includes('Tiết kiệm ' + (sum - price) / 1000 + 'k'), p.id + ' tiết kiệm');
       // Ảnh combo hiện trọn (khung 4:5, is-45), có ảnh từng túi; có thẻ danh mục cùng mã.
       const pg = await (await fetch(base + '/san-pham/' + p.id)).text();
       assert.match(pg, /<img id="pdp-main" class="is-45" src="\/assets\/(?:catalog\/[a-z0-9-]+|products\/vz\/[a-z0-9-]+-(?:[23]tui|anh))\.webp(?:\?v=\d+)?"/);
@@ -1002,9 +1007,9 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
     assert.match(inc, /class="cbmini"[\s\S]*href="\/san-pham\/vz-gg-cb3-deo"[\s\S]*class="cbmini__save">Tiết kiệm 15k<\/span>[\s\S]*<b>120\.000đ<\/b> <span class="was">mua lẻ <s>135\.000đ<\/s><\/span>[\s\S]*data-add-sku="VZ-GG-CB3D-240"/);
     // Kế hoạch A: combo cũng được giảm theo đơn và tính vào mức đơn; miễn phí giao từ 300k.
     const th = await (await fetch(base + '/api/quote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items: [{ sku: 'VZ-MIX-CB3TH-315', qty: 1 }, { sku: 'VZ-YM-CB2SR-200', qty: 1 }, { sku: 'MQ-THSR-105-YM', qty: 1 }] }) })).json();
-    // 546k + 374k combo + 199k lẻ = 1.119.000đ ≥ 1 triệu: cả đơn giảm 12% = 134.000đ.
-    assert.equal(th.subtotal, 1119000);
-    assert.equal(th.discount, 134000);
+    // 420k (khuyến mãi đặc biệt, trước 546k) + 374k combo + 199k lẻ = 993.000đ, từ 500k: cả đơn giảm 7%.
+    assert.equal(th.subtotal, 993000);
+    assert.equal(th.discount, 69000);
     assert.match(th.hint, /Combo cũng được giảm theo đơn/);
     assert.equal(th.ship, 0);
     // Combo Cheers 3 túi + combo 6 túi xoài: ảnh ghép đủ túi, hiện trọn; không còn ảnh/video "Mua 5 tặng 1" hay poster khuyến mãi.
@@ -1187,14 +1192,16 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
     assert.equal(y3.variants[0].price, 496000);
     assert.equal(y3.variants[0].sku, 'VZ-MIX-CB3YMC-405');
     assert.match(cbp, /href="\/san-pham\/vz-mix-cb-ymmcmo"><img src="\/assets\/catalog\/vz-mix-cb3ymmcmo-anh-sm\.webp(?:\?v=\d+)?"/);
-    // Combo Yummy + măng cụt: ảnh chủ shop là ảnh chính, ảnh ghép cũ xuống ảnh phụ. Giá 440.000đ.
+    // Combo Yummy + măng cụt: ảnh chủ shop là ảnh chính, ảnh ghép cũ xuống ảnh phụ. Khuyến mãi đặc biệt 310.000đ, giá gốc 440.000đ.
     const ymmc = await (await fetch(base + '/san-pham/vz-mix-cb-ymmc')).text();
     assert.match(ymmc, /<img id="pdp-main" class="is-45" src="\/assets\/products\/vz\/vz-mix-cb2ymmc-anh\.webp(?:\?v=\d+)?"/);
     assert.match(ymmc, /"fit45":\["\/assets\/products\/vz\/vz-mix-cb2ymmc-anh\.webp(?:\?v=\d+)?","\/assets\/products\/vz\/vz-mix-cb2ymmc-2tui\.webp(?:\?v=\d+)?"/);
-    assert.match(ymmc, /"sku":"VZ-MIX-CB2YMC-205","w":"105g \+ 100g","g":205,"price":440000[^}]*"img":"\/assets\/products\/vz\/vz-mix-cb2ymmc-anh\.webp(?:\?v=\d+)?","back":"\/assets\/products\/vz\/vz-mix-cb2ymmc-2tui\.webp(?:\?v=\d+)?","backKind":"Ảnh ghép"/);
+    assert.match(ymmc, /"sku":"VZ-MIX-CB2YMC-205","w":"105g \+ 100g","g":205,"price":310000,"compareAt":440000,"promo":\{[^}]*\}[^}]*"img":"\/assets\/products\/vz\/vz-mix-cb2ymmc-anh\.webp(?:\?v=\d+)?","back":"\/assets\/products\/vz\/vz-mix-cb2ymmc-2tui\.webp(?:\?v=\d+)?","backKind":"Ảnh ghép"/);
     const y2 = shopAll.find((p) => p.id === 'vz-mix-cb-ymmc');
     assert.equal(y2.comboOf.join(','), ['MQ-THSR-105-YM', 'MQ-THMC-100-GG'].join(','));
-    assert.equal(y2.variants[0].price, 440000);
+    assert.equal(y2.variants[0].price, 310000);
+    assert.equal(y2.variants[0].compareAt, 440000);
+    assert.equal(y2.variants[0].promo?.label, 'Khuyến mãi đặc biệt · Giảm 130.000đ');
     assert.equal(y2.variants[0].sku, 'VZ-MIX-CB2YMC-205');
     assert.match(cbp, /href="\/san-pham\/vz-mix-cb-ymmc"><img src="\/assets\/catalog\/vz-mix-cb2ymmc-anh-sm\.webp(?:\?v=\d+)?"/);
     // Combo mít 300g + xoài dẻo vàng 200g: ảnh chủ shop là ảnh chính, không ảnh ghép. Giá 153.000đ. Thẻ /combo dùng ảnh chủ shop.
@@ -1286,16 +1293,16 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
       }
       for (const p of shopAll) if ((p.comboOf || []).includes('MQ-GMI-300-FH')) assert.doesNotMatch(p.short + p.long, /(85|65)\.000đ/, p.id);
       // Đợt giá xoài 01/11 (chủ shop duyệt đề xuất): F&H 250g 99k, Cheers+ 200g 89k, GG muối ớt 300g 125k. Cheers+ thăng hoa MQ-THXO-120-CH: chủ shop chốt 08/11 túi 100g, 145k (trước 159k, rồi 130k một lúc). Túi vuông nhỏ MQ-DXM-S-GG: chủ shop chốt 80g, 45k (01/11, đổi từ 29k) như các túi vuông 80g khác.
-      for (const [sku, price] of [['VZ-FH-XD-250', 99000], ['MQ-DXC-200-CHA', 89000], ['MQ-DXM-300-GG', 125000], ['MQ-THXO-120-CH', 145000], ['MQ-DXM-S-GG', 45000], ['VZ-CH-CB3X-600', 239000], ['VZ-FH-CB-350', 139000], ['VZ-MIX-CB3TH-315', 546000]]) assert.equal(priceOf.get(sku), price, sku);
+      for (const [sku, price] of [['VZ-FH-XD-250', 99000], ['MQ-DXC-200-CHA', 89000], ['MQ-DXM-300-GG', 125000], ['MQ-THXO-120-CH', 145000], ['MQ-DXM-S-GG', 45000], ['VZ-CH-CB3X-600', 239000], ['VZ-FH-CB-350', 139000], ['VZ-MIX-CB3TH-315', 420000]]) assert.equal(priceOf.get(sku), price, sku);
       const dxmS = byId.get('xoai-say-deo-muoi-ot-goodgood');
       assert.deepEqual([dxmS.variants.find((v) => v.sku === 'MQ-DXM-S-GG').w, dxmS.variants.find((v) => v.sku === 'MQ-DXM-S-GG').g], ['80g', 80]);
       assert.match(dxmS.short, /túi 300g, 200g và túi vuông nhỏ 80g\./);
       assert.doesNotMatch(JSON.stringify(shopAll), /50–100g/);
       const dmv = new Map(dmj.products.flatMap((x) => x.variants).map((v) => [v.code, v.price]));
-      for (const [code, price] of [['VZ-FH-XD-250', 99000], ['VZ-CH-XDL-200', 89000], ['VZ-CH-XDR-200', 89000], ['VZ-CH-XDT-200', 89000], ['MQ-DXM-300-GG', 125000], ['VZ-CH-XTH-120', 145000], ['VZ-CH-CB3X-600', 239000], ['VZ-FH-CB-350', 139000], ['VZ-MIX-CB3TH-315', 546000]]) assert.equal(dmv.get(code), price, code + ' danh mục');
-      for (const [id, total, price] of [['vz-ch-cb3x', '267.000đ', '239.000đ'], ['vz-mix-cb3-thang-hoa', '613.000đ', '546.000đ']]) {
+      for (const [code, price] of [['VZ-FH-XD-250', 99000], ['VZ-CH-XDL-200', 89000], ['VZ-CH-XDR-200', 89000], ['VZ-CH-XDT-200', 89000], ['MQ-DXM-300-GG', 125000], ['VZ-CH-XTH-120', 145000], ['VZ-CH-CB3X-600', 239000], ['VZ-FH-CB-350', 139000], ['VZ-MIX-CB3TH-315', 420000]]) assert.equal(dmv.get(code), price, code + ' danh mục');
+      for (const [id, total, price] of [['vz-ch-cb3x', '267.000đ', '239.000đ'], ['vz-mix-cb3-thang-hoa', '613.000đ', '420.000đ']]) {
         const p = shopAll.find((x) => x.id === id);
-        assert.ok(p.short.includes(price + ' (mua lẻ') && p.short.includes('= ' + total), id);
+        assert.ok((p.short.includes(price + ' (mua lẻ') || p.short.includes('Khuyến mãi đặc biệt ' + price + ', giá gốc ')) && p.short.includes('= ' + total), id);
         assert.equal(p.comboOf.reduce((a, sku) => a + priceOf.get(sku), 0), Number(total.replace(/\D/g, '')), id);
       }
       assert.match(dmp.get('vz-ch-xdt').note, /Combo 2: 169\.000đ · Combo 3: 239\.000đ/);
@@ -1323,7 +1330,9 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
       assert.equal(dmp.get('vz-ch-xth').variants[0].weightG, 100);
       const cb3 = byId.get('vz-mix-cb3-thang-hoa').variants[0];
       assert.equal(cb3.sku, 'VZ-MIX-CB3TH-315');
-      assert.equal(cb3.price, 546000);
+      assert.equal(cb3.price, 420000);
+      assert.equal(cb3.compareAt, 546000);
+      assert.equal(cb3.promo?.label, 'Khuyến mãi đặc biệt · Giảm 126.000đ');
       assert.equal(cb3.w, '100g + 105g + 100g');
       assert.equal(cb3.g, 305);
       assert.doesNotMatch(byId.get('vz-mix-cb3-thang-hoa').short + byId.get('xoai-say-thang-hoa').variants[0].w, /110g/);
@@ -1504,7 +1513,7 @@ test('combo: tiết kiệm từ giá lẻ thật, gợi ý đổi/thêm combo tr
     const by = new Map(deals.map((d) => [d.sku, d]));
     assert.deepEqual([by.get('VZ-CH-CB3X-600').sum, by.get('VZ-CH-CB3X-600').save], [267000, 28000]);
     assert.deepEqual([by.get('VZ-FH-CB-350').sum, by.get('VZ-FH-CB-350').save], [148000, 9000]);
-    assert.deepEqual([by.get('VZ-MIX-CB3TH-315').sum, by.get('VZ-MIX-CB3TH-315').save], [613000, 67000]);
+    assert.deepEqual([by.get('VZ-MIX-CB3TH-315').sum, by.get('VZ-MIX-CB3TH-315').save], [613000, 193000]);
     assert.deepEqual([by.get('MQ-CBX-100-GG').sum, by.get('MQ-CBX-100-GG').save], [294000, 35000]);
     // Combo 2 vị khách tự chọn (không rõ món) không có số tiết kiệm.
     assert.ok(!by.has('VZ-PS-CB2-200'));

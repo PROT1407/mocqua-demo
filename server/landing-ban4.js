@@ -727,6 +727,53 @@ const BAN4 = {
       close: closeBlock('Đặt combo Yummy và măng cụt', address, zalo),
     };
   },
+  'vz-mix-cb3-thang-hoa'(facts) {
+    const address = shopContact.address;
+    const zalo = shopContact.phones[0]?.display || '';
+    const weight = String(facts?.weight || '100g + 105g + 100g').trim() || '100g + 105g + 100g';
+    return {
+      title: 'Combo Quà 3 Vị Sấy Thăng Hoa | Măng Cụt + Sầu Riêng + Xoài - Mộc Quả',
+      meta: 'Combo quà 3 vị sấy thăng hoa: măng cụt GoodGood 100g, sầu riêng Yummy 105g và xoài Cheers+ 100g, ba túi riêng. Freeship đơn từ {freeShipK}, giao nhanh TP.HCM.',
+      hero: {
+        eyebrow: 'MỘC QUẢ · ĐỒ ĂN VẶT TRÁI CÂY SẤY',
+        title: 'Combo quà 3 vị sấy thăng hoa: măng cụt + sầu riêng + xoài',
+        priceLine: `/ ${weight} | Giao từ TP.HCM`,
+        note: 'Ba túi riêng, mỗi túi một vị',
+        bullets: [
+          'Ba vị, ba sắc: Măng cụt trắng chua ngọt thanh, sầu riêng vàng béo ngọt, xoài vàng thơm ngọt dịu.',
+          'Cùng sấy thăng hoa: Cả ba túi giòn xốp, tan nhẹ, giữ màu quả chín.',
+          'Nguyên túi chính hãng: Ba túi hàn kín từ nhà sản xuất, không sang chiết, không trộn chung.',
+          'Mốc freeship: {freeshipComboLine}',
+        ],
+      },
+      sections: [
+        offerSection('Combo đã gồm ba túi. Mức tiết kiệm tính từ giá lẻ đang bán.'),
+        {
+          h: 'Hương vị & trải nghiệm',
+          body: 'Măng cụt GoodGood xốp, chua ngọt thanh. Sầu riêng Yummy giòn xốp, béo ngọt, mùi dịu hơn trái tươi. Xoài Cheers+ giòn tan, thơm xoài. Đổi vị giữa ba túi thì mỗi miếng lại một cảm giác khác, mà túi nào vẫn giữ đúng vị của túi đó.',
+        },
+        {
+          h: 'Quy cách & thành phần',
+          body: [
+            'Quy cách {weight} gồm ba túi nguyên bản đóng gói riêng: một túi măng cụt sấy thăng hoa GoodGood 100g, một túi sầu riêng sấy thăng hoa Yummy 105g và một túi xoài sấy thăng hoa Cheers+ 100g. Cả ba đều sấy thăng hoa từ nhà sản xuất, không trộn chung một túi.',
+            'Mỗi túi có bao bì và thông tin riêng của từng dòng. Thành phần và hạn dùng in trên từng túi. Combo không gộp chung thành bảng dinh dưỡng tổng hợp. Khi nhận hàng, bạn chỉ cần đối chiếu trực tiếp trên từng túi để yên tâm dùng hoặc làm quà biếu.',
+            'Nếu còn phân vân, anh/chị có thể mở túi lẻ bên dưới hoặc nhắn Zalo [[zalo]].',
+          ].join('\n\n'),
+        },
+        keepSection(true),
+        {
+          h: 'Hợp với ai',
+          body: 'Hợp người muốn tặng một phần quà đủ ba vị thăng hoa, hoặc muốn thử cả măng cụt, sầu riêng và xoài mà chưa cần mua nhiều túi lẻ.',
+        },
+      ],
+      faqs: [
+        { q: 'Ba vị có trộn chung một túi không?', a: 'Không. Combo là ba túi nguyên bản đóng gói riêng: măng cụt GoodGood 100g, sầu riêng Yummy 105g và xoài Cheers+ 100g.' },
+        { q: 'Hạn dùng của ba túi có giống nhau không?', a: 'Mỗi túi in hạn sử dụng riêng trên bao bì tùy theo từng lô. Mộc Quả luôn ưu tiên giao lô mới.' },
+        shipFaq(),
+      ],
+      close: closeBlock('Đặt combo quà 3 vị sấy thăng hoa', address, zalo),
+    };
+  },
   'vz-mix-cb-ch-mit'(facts) {
     const address = shopContact.address;
     const zalo = shopContact.phones[0]?.display || '';
@@ -875,7 +922,7 @@ export function renderBan4(doc, ctx) {
   const esc = ctx.esc;
   const hero = doc.hero || {};
   const priceNote = hero.priceLine ? `<small>${esc(fill(hero.priceLine, ctx))}</small>` : '';
-  const price = `<p class="land__price"><b>${esc(ctx.priceLabel)}</b>${ctx.strikeLabel ? `<s>${esc(ctx.strikeLabel)}</s>` : ''}${priceNote}</p>`;
+  const price = `<p class="land__price"><b>${esc(ctx.priceLabel)}</b>${ctx.strikeLabel ? `<s>${esc(ctx.strikeLabel)}</s>` : ''}${ctx.promoLabel ? `<span class="kmbadge land__promo">${esc(ctx.promoLabel)}</span>` : ''}${priceNote}</p>`;
   const bullets = (hero.bullets || []).map((line) => `<li>${esc(fill(line, ctx))}</li>`).join('');
   const blocks = (doc.sections || []).map((section) => {
     const items = (section.items || []).map((line) => `<li>${esc(fill(line, ctx))}</li>`).join('');

@@ -697,7 +697,7 @@ test('bản 4: chỉ combo xoài cóc, chỗ điền không ra trang khách', as
   const { vnd } = await import('./format.js');
   const { getSettings } = await import('./db.js');
   const { getShopCatalog } = await import('./catalog.js');
-  assert.deepEqual(ban4Ids(), ['vz-gg-cb-xc', 'sau-rieng-say-goodgood', 'mit-say-gion', 'mang-cut-say-thang-hoa-goodgood', 'xoai-say-deo-muoi-ot', 'coc-say-deo-muoi-ot-goodgood', 'sau-rieng-say-thang-hoa-yummy', 'sau-rieng-say-thang-hoa-cheers', 'xoai-say-deo', 'thom-say-deo', 'vz-mix-cb-xmi', 'vz-mix-cb-ymmc', 'vz-mix-cb-ch-mit']);
+  assert.deepEqual(ban4Ids(), ['vz-gg-cb-xc', 'sau-rieng-say-goodgood', 'mit-say-gion', 'mang-cut-say-thang-hoa-goodgood', 'xoai-say-deo-muoi-ot', 'coc-say-deo-muoi-ot-goodgood', 'sau-rieng-say-thang-hoa-yummy', 'sau-rieng-say-thang-hoa-cheers', 'xoai-say-deo', 'thom-say-deo', 'vz-mix-cb-xmi', 'vz-mix-cb-ymmc', 'vz-mix-cb3-thang-hoa', 'vz-mix-cb-ch-mit']);
   const src = fs.readFileSync(new URL('./landing-ban4.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /95000|95\.000|110000|110\.000|30\.000|300\.000|173000|271000|Thập cẩm|luôn gửi lô mới|luôn xuất lô mới|zip|kéo khóa|Ri6/);
   const shell = renderBan4({
@@ -1402,6 +1402,7 @@ test('bản 4 sáu trang còn lại: giá, freeship và combo lấy từ danh m�
     { id: 'thom-say-deo', sku: 'MQ-DTH-080-GG', title: /Thơm Sấy Dẻo 80g/, comboIds: ['vz-mix-cb-xth', 'vz-gg-cb3-deo'] },
     { id: 'vz-mix-cb-xmi', sku: 'VZ-MIX-CB2XMI-500', title: /Combo Mít Thái Sấy Giòn/, comboIds: [] },
     { id: 'vz-mix-cb-ymmc', sku: 'VZ-MIX-CB2YMC-205', title: /Combo Sầu Riêng Yummy/, comboIds: [] },
+    { id: 'vz-mix-cb3-thang-hoa', sku: 'VZ-MIX-CB3TH-315', title: /Combo Quà 3 Vị Sấy Thăng Hoa/, comboIds: [] },
     { id: 'vz-mix-cb-ch-mit', sku: 'VZ-MIX-CB2CM-305', title: /Combo Sầu Riêng Cheers\+/, comboIds: [] },
   ];
   try {
@@ -1454,13 +1455,24 @@ test('bản 4 sáu trang còn lại: giá, freeship và combo lấy từ danh m�
       } else {
         const deal = comboDeals(shop).find((item) => item.id === spec.id && item.sku === spec.sku);
         assert.ok(deal?.save > 0, spec.id);
-        assert.match(main, new RegExp(`Combo này tiết kiệm ${vnd(deal.save).replace(/\./g, '\\.')}`));
+        if (['vz-mix-cb-ymmc', 'vz-mix-cb3-thang-hoa'].includes(spec.id)) assert.match(main, new RegExp(`So với mua từng túi \\(${vnd(deal.sum).replace(/\./g, '\\.')}\\), combo tiết kiệm ${vnd(deal.save).replace(/\./g, '\\.')}`));
+        else assert.match(main, new RegExp(`Combo này tiết kiệm ${vnd(deal.save).replace(/\./g, '\\.')}`));
         assert.match(main, /Thử túi lẻ/);
       }
       if (spec.id === 'vz-mix-cb-ymmc') {
+        assert.match(main, /<b>310\.000đ<\/b><s>440\.000đ<\/s><span class="kmbadge land__promo">Khuyến mãi đặc biệt · Giảm 130\.000đ<\/span>/);
+        assert.match(main, /Khuyến mãi đặc biệt · Giảm 130\.000đ so với giá gốc 440\.000đ/);
         assert.match(main, /hai túi nguyên bản đóng gói riêng/);
         assert.match(main, /<a href="\/san-pham\/sau-rieng-say-thang-hoa-yummy">Thử túi lẻ Sầu riêng sấy thăng hoa Yummy<\/a>/);
         assert.match(main, /zalo\.me\/0919997283/);
+        assert.doesNotMatch(main, /\[\[/);
+      }
+      if (spec.id === 'vz-mix-cb3-thang-hoa') {
+        assert.match(main, /<b>420\.000đ<\/b><s>546\.000đ<\/s><span class="kmbadge land__promo">Khuyến mãi đặc biệt · Giảm 126\.000đ<\/span>/);
+        assert.match(main, /Khuyến mãi đặc biệt · Giảm 126\.000đ so với giá gốc 546\.000đ/);
+        assert.match(main, /ba túi nguyên bản đóng gói riêng/);
+        assert.match(main, /hút ẩm nhanh/);
+        for (const id of ['mang-cut-say-thang-hoa-goodgood', 'sau-rieng-say-thang-hoa-yummy', 'xoai-say-thang-hoa']) assert.match(main, new RegExp(`<a href="/san-pham/${id}">Thử túi lẻ`));
         assert.doesNotMatch(main, /\[\[/);
       }
       await fetch(base + `/api/admin/landings/${created.page.id}`, { method: 'DELETE', headers });
