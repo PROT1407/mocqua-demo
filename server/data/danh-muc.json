@@ -3744,7 +3744,9 @@
      "weightLabel": "100g",
      "verify": false,
      "note": "",
-     "price": 269000,
+     "price": 210000,
+     "compareAt": 269000,
+     "promoSpecial": true,
      "priceSource": "Giá cửa hàng Mộc Quả (mocqua.com/cua-hang)",
      "priceCheckedAt": "2026-11-01"
     }
