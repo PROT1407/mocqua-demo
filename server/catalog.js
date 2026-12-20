@@ -5,7 +5,7 @@ import { ROOT } from './paths.js';
 import { getOverrides, getSettings } from './db.js';
 import { mediaExists } from './media.js';
 import { applyCopy } from './content.js';
-import { problem, vnd } from './format.js';
+import { problem, specialPromoLabel, vnd } from './format.js';
 import { resolveSale } from '../ai-server/src/sale.js';
 import { catalogData } from './danhmuc.js';
 import { CATALOG_TO_SHOP } from './dm-buy.js';
@@ -308,6 +308,8 @@ function weightLabel(variants) {
 
 function saleFor(product, variant, price, overridden, now) {
   if (overridden || !(price > 0)) return { price, compareAt: null, promo: null };
+  // Khuyến mãi đặc biệt đặt sẵn (không hạn ngày) không theo lịch khuyến mãi của sản phẩm: giữ giá lưu, giá gốc lấy từ compareAt.
+  if (variant.promoSpecial && !variant.promo) return { price, compareAt: null, promo: null };
   return resolveSale({
     price,
     grams: variant.g || variant.weightG || null,
@@ -327,7 +329,7 @@ function applyCompare(sale, flag, variant, overridden = false) {
         price: sale.price,
         originalPrice: variant.compareAt,
         endsAt: '',
-        label: variant.promoSpecial ? `Khuyến mãi đặc biệt · Giảm ${vnd(variant.compareAt - sale.price)}` : 'Khuyến mãi',
+        label: variant.promoSpecial ? specialPromoLabel(variant, sale.price) : 'Khuyến mãi',
         ...(variant.promoSpecial ? { special: true } : {}),
       },
     };

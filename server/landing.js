@@ -212,7 +212,7 @@ function offerOf(product, sku, deals) {
     price: variant.price,
     compareAt,
     promoSpecial: !!(compareAt && variant.promo?.special),
-    promoLabel: compareAt && variant.promo?.special ? `Khuyến mãi đặc biệt · Giảm ${vnd(compareAt - variant.price)}` : '',
+    promoLabel: compareAt && variant.promo?.special ? (variant.promo.label || `Khuyến mãi đặc biệt · Giảm ${vnd(compareAt - variant.price)}`) : '',
     retailSum,
     oos: !!(product.oos || variant.oos),
     images: imagesOf(product, variant),

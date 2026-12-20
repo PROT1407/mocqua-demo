@@ -153,7 +153,8 @@ MQ.PRODUCTS = [
   notice:'Lưu ý: Mẫu bao bì vàng này đã hết, hiện giao túi Mít thái sấy giòn Fresh & Healthy mới, đóng gói 300g.',
   photos:[['products/fhx-mit200-moi.webp','Túi mới 300g (đang giao)','Túi mít thái sấy giòn Jackfruit Chips Fresh & Healthy mới, mặt trước và mặt sau — mẫu bao bì đang giao, đóng gói 300g'],['products/vz/vz-fh-mit-poster.webp','Ảnh dòng mít F&H','Ảnh giới thiệu dòng mít thái sấy giòn Fresh & Healthy']],fit45:['products/fhx-mit200-moi.webp','products/vz/vz-fh-mit-poster.webp'],
   variants:[
-    Object.assign(V('MQ-GMI-300-FH','300g',300,'fh',74000,'fhx-mit300'),{promo:{price:74000,endsAt:'2026-12-01T00:00:00+07:00'}}),
+    // Khuyến mãi đặc biệt dịp Tết (chủ shop 20/12/2026): 112.000đ, giá gốc gạch ngang 149.000đ. Giá bán trước đó: 99.000đ (giá gốc 33.000đ/100g, sau khi hết KM 74.000đ ngày 30/11/2026). Bỏ khuyến mãi đặc biệt thì trả về p:74000 kèm promo cũ.
+    Object.assign(V('MQ-GMI-300-FH','300g',300,'fh',112000,'fhx-mit300'),{compareAt:149000,promoSpecial:true,promoLabel:'Khuyến mãi đặc biệt dịp Tết'}),
     Object.assign(V('MQ-GMI-500-FH','500g',500,'fh',139000,'gm500','gm500_back'),{promo:{price:139000,endsAt:'2026-12-01T00:00:00+07:00'}}),
   ],
   taste:{ngot:4,chua:0,deo:0,gion:5},

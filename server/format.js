@@ -29,3 +29,9 @@ export function problem(status, message) {
   err.expose = true;
   return err;
 }
+
+// Nhãn khuyến mãi đặc biệt: mặc định "Khuyến mãi đặc biệt"; mỗi mã có thể đặt nhãn riêng bằng promoLabel (vd. "Khuyến mãi đặc biệt dịp Tết").
+export function specialPromoLabel(variant, price) {
+  const name = typeof variant?.promoLabel === 'string' && variant.promoLabel.trim() ? variant.promoLabel.trim() : 'Khuyến mãi đặc biệt';
+  return `${name} · Giảm ${vnd(variant.compareAt - price)}`;
+}
