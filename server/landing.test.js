@@ -1075,7 +1075,10 @@ test('bản 4 măng cụt GoodGood: giá, freeship và ba combo lấy từ danh 
   });
   try {
     // Combo 3 vị xoài + măng cụt + sầu riêng F&H không còn rẻ hơn mua lẻ khi măng cụt giảm còn 210.000đ, nên không còn là gợi ý tiết kiệm.
-    assert.equal(deals.filter(Boolean).length, 2);
+    // Combo 3 túi Yummy + muối ớt + măng cụt cũng không còn rẻ hơn mua lẻ khi sầu riêng Yummy giảm còn 169.000đ.
+    assert.equal(deals.filter(Boolean).length, 1);
+    assert.equal(deals[0].id, 'vz-mix-cb3-thang-hoa');
+    assert.equal(deals[1], undefined);
     assert.equal(deals[2], undefined);
     const login = await fetch(base + '/api/admin/login', {
       method: 'POST',
@@ -1332,7 +1335,9 @@ test('bản 4 sầu riêng Yummy: giá, freeship và combo lấy từ danh mục
     return hits.find((deal) => deal.isDefault) || hits[0];
   });
   try {
-    assert.equal(deals.filter(Boolean).length, 5);
+    // Sầu riêng Yummy lẻ đang khuyến mãi 169.000đ: combo Yummy + muối ớt, combo 3 túi Yummy + muối ớt + măng cụt và combo đôi Yummy không còn rẻ hơn mua lẻ.
+    assert.equal(deals.filter(Boolean).length, 2);
+    assert.deepEqual(deals.map((d) => d?.id), [undefined, 'vz-mix-cb-ymmc', undefined, 'vz-mix-cb3-thang-hoa', undefined]);
     const login = await fetch(base + '/api/admin/login', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -1371,7 +1376,7 @@ test('bản 4 sầu riêng Yummy: giá, freeship và combo lấy từ danh mục
     assert.match(preview, /Hợp với ai/);
     assert.match(preview, /giảm 3%/);
     assert.match(preview, /giảm 12%/);
-    for (const deal of deals) {
+    for (const deal of deals.filter(Boolean)) {
       assert.match(preview, new RegExp(deal.name.replace(/&/g, '&amp;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
       assert.match(preview, new RegExp(`tiết kiệm ${vnd(deal.save).replace(/\./g, '\\.')}`));
       assert.match(preview, new RegExp(deal.href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
