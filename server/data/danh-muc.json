@@ -3951,7 +3951,7 @@
     }
    ],
    "verify": false,
-   "note": "200g, 250g: Combo 2: 169.000đ · Combo 3: 239.000đ. Có trong combo: Combo 3 túi xoài sấy dẻo Cheers+ 200g 239.000đ (VZ-CH-CB3X-600), chọn màu túi ở ô Ghi chú.",
+   "note": "200g, 250g: Combo 2: 169.000đ · Combo 3: 239.000đ. Có trong combo: Combo 3 túi xoài sấy dẻo Cheers+ 200g siêu tiết kiệm 180.000đ (giá gốc 239.000đ) (VZ-CH-CB3X-600), chọn màu túi ở ô Ghi chú.",
    "variants": [
     {
      "code": "VZ-CH-XDL-200",
@@ -4023,7 +4023,7 @@
     }
    ],
    "verify": true,
-   "note": "Chưa có ảnh riêng túi băng đỏ (ảnh cũ là túi lá xoài, đã chuyển sang VZ-CH-XDL-200 ngày 31/10). Có thể trùng mẫu túi lá xoài. Cần kiểm tra. 200g, 250g: Combo 2: 169.000đ · Combo 3: 239.000đ. Có trong combo: Combo 3 túi xoài sấy dẻo Cheers+ 200g 239.000đ (VZ-CH-CB3X-600), chọn màu túi ở ô Ghi chú.",
+   "note": "Chưa có ảnh riêng túi băng đỏ (ảnh cũ là túi lá xoài, đã chuyển sang VZ-CH-XDL-200 ngày 31/10). Có thể trùng mẫu túi lá xoài. Cần kiểm tra. 200g, 250g: Combo 2: 169.000đ · Combo 3: 239.000đ. Có trong combo: Combo 3 túi xoài sấy dẻo Cheers+ 200g siêu tiết kiệm 180.000đ (giá gốc 239.000đ) (VZ-CH-CB3X-600), chọn màu túi ở ô Ghi chú.",
    "variants": [
     {
      "code": "VZ-CH-XDR-200",
@@ -4122,7 +4122,7 @@
     }
    ],
    "verify": false,
-   "note": "Combo 2: 169.000đ · Combo 3: 239.000đ. Có trong combo: Combo 3 túi xoài sấy dẻo Cheers+ 200g 239.000đ (VZ-CH-CB3X-600), chọn màu túi ở ô Ghi chú.",
+   "note": "Combo 2: 169.000đ · Combo 3: 239.000đ. Có trong combo: Combo 3 túi xoài sấy dẻo Cheers+ 200g siêu tiết kiệm 180.000đ (giá gốc 239.000đ) (VZ-CH-CB3X-600), chọn màu túi ở ô Ghi chú.",
    "variants": [
     {
      "code": "VZ-CH-XDT-200",
@@ -4138,6 +4138,7 @@
   },
   {
    "id": "vz-ch-cb3x",
+   "superSave": true,
    "brand": "viza-food",
    "label": "Cheers+",
    "name": "Combo 3 túi xoài sấy dẻo Cheers+ 200g",
@@ -4163,9 +4164,11 @@
      "weightLabel": "3 × 200g",
      "verify": true,
      "note": "Chọn màu túi (đỏ / xanh lá) ở ô Ghi chú khi đặt hàng, cùng giá.",
-     "price": 239000,
-     "priceSource": "Combo = 3 × 89.000đ = 267.000đ −11%, làm tròn đuôi 9k (chủ shop duyệt đề xuất giá 01/11/2026)",
-     "priceCheckedAt": "2026-11-01"
+     "price": 180000,
+     "priceSource": "Siêu tiết kiệm (chủ shop 20/12/2026): 180.000đ, giá combo gốc gạch ngang 239.000đ. Trước đó: Combo = 3 × 89.000đ = 267.000đ −11%, làm tròn đuôi 9k (chủ shop duyệt đề xuất giá 01/11/2026)",
+     "priceCheckedAt": "2026-11-01",
+     "compareAt": 239000,
+     "promoSpecial": true
     }
    ]
   },
@@ -6118,6 +6121,7 @@
   },
   {
    "id": "vz-mix-cb4-kita-fh",
+   "superSave": true,
    "brand": "viza-food",
    "label": "Viza Food",
    "name": "Combo 4 túi: sầu riêng KITA + xoài dẻo, mít thái sấy giòn, xoài muối ớt Fresh & Healthy",
