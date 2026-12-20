@@ -971,7 +971,7 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
         else authored.set(variant.sku, variant.promoSpecial && variant.compareAt > variant.p ? variant.compareAt : variant.p);
       }
     }
-    const COMBO_PROMO = { 'vz-ym-cb-sr': [346000, 374000], 'combo-xoai-mangcut-saurieng': [346000, 399000], 'vz-mix-cb-ymo': [243000, 271000], 'vz-mix-cb-mcmo': [281000, 337000], 'vz-mix-cb-ymmcmo': [417000, 496000] };
+    const COMBO_PROMO = { 'vz-ym-cb-sr': [346000, 374000], 'combo-xoai-mangcut-saurieng': [346000, 399000], 'vz-mix-cb-ymo': [243000, 271000], 'vz-mix-cb-mcmo': [281000, 337000], 'vz-mix-cb-ymmcmo': [417000, 496000], 'vz-mix-cb3-sr-xoai': [199000, 239000] };
     const mixed = shopAll.filter((p) => p.mixed);
     assert.ok(mixed.length >= 8, 'đủ combo trộn vị');
     for (const p of mixed) {
@@ -1257,7 +1257,10 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
       assert.match(xmx, /vz-gg-cb2xm-2tui\.webp/);
       const byId = new Map(shopAll.map((p) => [p.id, p]));
       assert.equal(byId.get('vz-mix-cb3-sr-xoai').comboOf.join(','), ['MQ-THSR-080-FH', 'MQ-DXM-200-GG', 'MQ-DXO-200-GG'].join(','));
-      assert.equal(byId.get('vz-mix-cb3-sr-xoai').variants[0].price, 239000);
+      assert.equal(byId.get('vz-mix-cb3-sr-xoai').variants[0].price, 199000);
+      assert.equal(byId.get('vz-mix-cb3-sr-xoai').variants[0].compareAt, 239000);
+      // Nhãn theo chủ shop 20/12/2026: "Giá khuyến mãi", không phải "Khuyến mãi đặc biệt".
+      assert.equal(byId.get('vz-mix-cb3-sr-xoai').variants[0].promo?.label, 'Giá khuyến mãi · Giảm 40.000đ');
       assert.equal(byId.get('vz-mix-cb4-kita-fh').comboOf.join(','), ['MQ-GSR-100-KT', 'MQ-DXO-100-FHV', 'MQ-GMI-300-FH', 'MQ-DXM-100-FHR'].join(','));
       assert.equal(byId.get('vz-mix-cb4-kita-fh').variants[0].price, 241000);
       assert.equal(byId.get('vz-mix-cb-ch-mit').comboOf.join(','), ['MQ-THSR-110-CH', 'MQ-GMI-300-FH'].join(','));
