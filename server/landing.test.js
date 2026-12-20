@@ -352,7 +352,8 @@ test('chữ mới: khách thấy chữ cũ khi Tắt và Thử nghiệm, chữ m
     assert.match(pinnedNew, new RegExp(`Thêm ${gap.replace(/\./g, '\\.')}đ nữa là được miễn phí giao`));
     assert.match(pinnedNew, /tiết kiệm [\d.]+đ so với mua từng túi/);
     assert.match(pinnedNew, /Đơn từ 300\.000đ giảm 3%/);
-    assert.doesNotMatch(pinnedNew, /<s>/);
+    // Măng cụt đang khuyến mãi đặc biệt 210.000đ (giá gốc 269.000đ): bản chữ cũ vẫn hiện giá gạch + nhãn giảm.
+    assert.match(pinnedNew, /<b>210\.000đ<\/b><s>269\.000đ<\/s><span class="kmbadge land__promo">Khuyến mãi đặc biệt · Giảm 59\.000đ<\/span>/);
     const other = await fetch(base + '/api/admin/landings', {
       method: 'POST',
       headers,
@@ -1073,7 +1074,9 @@ test('bản 4 măng cụt GoodGood: giá, freeship và ba combo lấy từ danh 
     return hits.find((deal) => deal.isDefault) || hits[0];
   });
   try {
-    assert.equal(deals.filter(Boolean).length, 3);
+    // Combo 3 vị xoài + măng cụt + sầu riêng F&H không còn rẻ hơn mua lẻ khi măng cụt giảm còn 210.000đ, nên không còn là gợi ý tiết kiệm.
+    assert.equal(deals.filter(Boolean).length, 2);
+    assert.equal(deals[2], undefined);
     const login = await fetch(base + '/api/admin/login', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -1114,12 +1117,12 @@ test('bản 4 măng cụt GoodGood: giá, freeship và ba combo lấy từ danh 
     assert.match(preview, /Halal/);
     assert.match(preview, /giảm 3%/);
     assert.match(preview, /giảm 12%/);
-    for (const deal of deals) {
+    for (const deal of deals.filter(Boolean)) {
       assert.match(preview, new RegExp(deal.name.replace(/&/g, '&amp;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
       assert.match(preview, new RegExp(`tiết kiệm ${vnd(deal.save).replace(/\./g, '\\.')}`));
       assert.match(preview, new RegExp(deal.href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     }
-    assert.equal((preview.match(/Combo 3 vị: xoài sấy dẻo/g) || []).length, 1);
+    assert.equal((preview.match(/Combo 3 vị: xoài sấy dẻo/g) || []).length, 0);
     assert.match(preview, /Phí giao hàng tính thế nào\?/);
     assert.match(preview, new RegExp(`Đơn từ ${vnd(settings.giftMin).replace(/\./g, '\\.')} phí ship ${vnd(settings.shipFee).replace(/\./g, '\\.')}`));
     assert.match(preview, /0919 997 283/);
@@ -1448,6 +1451,11 @@ test('bản 4 sáu trang còn lại: giá, freeship và combo lấy từ danh m�
         for (const comboId of spec.comboIds) {
           const hits = comboDeals(shop).filter((deal) => deal.id === comboId && deal.slots.some((slot) => slot.accept.has(spec.sku)));
           const deal = hits.find((item) => item.isDefault) || hits[0];
+          // Combo 3 vị xoài + măng cụt + sầu riêng F&H không còn rẻ hơn mua lẻ khi măng cụt giảm còn 210.000đ: không gợi ý nữa.
+          if (comboId === 'combo-xoai-mangcut-saurieng' && !deal) {
+            assert.doesNotMatch(main, /href="\/san-pham\/combo-xoai-mangcut-saurieng"/);
+            continue;
+          }
           assert.ok(deal, `${spec.id} ${comboId}`);
           assert.match(main, new RegExp(deal.href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
           assert.match(main, new RegExp(`tiết kiệm ${vnd(deal.save).replace(/\./g, '\\.')}`));

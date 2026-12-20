@@ -183,7 +183,7 @@ MQ.PRODUCTS = [
   combo:{id:'combo-xoai-mangcut-saurieng',label:'Combo 3 vị xoài + măng cụt + sầu riêng F&H — từ 363.000đ'},
   related:['combo-xoai-mangcut-saurieng','vz-mix-cb-mcmo','vz-mix-cb-ymmc','vz-mix-cb-ymmcmo'],
   relatedNote:'Ghép túi này với xoài sấy dẻo Fresh & Healthy và sầu riêng thăng hoa Fresh & Healthy 80g: combo 363.000đ / 399.000đ / 413.000đ tùy túi xoài 100g, 200g hoặc 300g. Cũng có trong combo với xoài muối ớt GoodGood 200g (337.000đ), sầu riêng Yummy 105g (440.000đ), hoặc cả ba túi Yummy + muối ớt + măng cụt (496.000đ).',
-  variants:[V('MQ-THMC-100-GG','100g',100,'goodgood',269000,'ggx-mangcut','ggx-mangcut-poster')],
+  variants:[Object.assign(V('MQ-THMC-100-GG','100g',100,'goodgood',210000,'ggx-mangcut','ggx-mangcut-poster'),{compareAt:269000,promoSpecial:true})],
   taste:{ngot:4,chua:3,deo:0,gion:5},
   short:'Múi măng cụt trắng sấy thăng hoa giòn xốp, chua ngọt tự nhiên — túi vàng đỏ 100g dòng GoodGood, ghi 100% Natural · No Additives.',
   long:'Măng cụt được sấy thăng hoa (sấy đông khô) nên múi giữ màu trắng, giòn xốp và tan nhẹ trong miệng. Túi GoodGood (Viza Food) in "Măng Cụt Sấy Thăng Hoa · Mango Steen Dried", 100% Natural, No Additives, Product of Vietnam.',
