@@ -973,3 +973,17 @@ code { font-family: ui-monospace, monospace; font-size: .95em; }
   .giftbox__top { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: start; }
   .chooser { margin: auto; border-radius: 20px; }
 }
+
+/* Nhãn "Cửa hàng trực tuyến" cạnh logo Mộc Quả (góc trái header) + chân trang */
+.logo__row { display: flex; align-items: baseline; gap: 8px; }
+.logo__online {
+  font-size: 11px; font-weight: 500; letter-spacing: .06em; line-height: 1;
+  color: var(--olive-dark); white-space: nowrap;
+  border-left: 1px solid var(--line); padding-left: 8px;
+}
+.foot__online { font-size: 13px; font-weight: 500; letter-spacing: .04em; color: var(--olive-dark); margin-top: 2px; }
+@media (max-width: 380px) {
+  .logo { font-size: 19px; }
+  .logo__row { gap: 6px; }
+  .logo__online { font-size: 10px; letter-spacing: .03em; padding-left: 6px; }
+}

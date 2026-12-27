@@ -122,7 +122,7 @@ function promoBar(page) {
 function header(page) {
   return `${promoBar(page)}<header class="top">
   <div class="wrap top__in">
-    <a class="logo" href="/">Mộc Quả <small>trái cây sấy</small></a>
+    <a class="logo" href="/"><span class="logo__row">Mộc Quả${page === 'admin' ? '' : '<span class="logo__online">Cửa hàng trực tuyến</span>'}</span><small>trái cây sấy</small></a>
     <nav class="top__nav" aria-label="Điều hướng">
       <a href="/cua-hang"${page === 'shop' ? ' aria-current="page"' : ''}>Cửa hàng</a>
       <a href="/combo"${page === 'combo' ? ' aria-current="page"' : ''}>Combo</a>
@@ -150,6 +150,7 @@ function footer(page) {
   <div class="wrap foot__in">
     <div>
       <b>Mộc Quả</b>
+      ${page === 'admin' ? '' : '<p class="foot__online">Cửa hàng trực tuyến</p>'}
       <p>${esc(getSiteCopy().footerTagline || 'Trái cây sấy.')}</p>
       <p>${esc(shopContact.address)}</p>
       <p>${phones}<br><a href="mailto:${esc(shopContact.email)}">${esc(shopContact.email)}</a><br>${esc(shopContact.hours)}</p>

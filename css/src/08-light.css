@@ -368,3 +368,8 @@ body{background:var(--bg)}
 @media (max-width:640px){.slide__art img{height:56%;margin:0 -24px}.slide__art img:nth-of-type(2){height:68%}.ptile .giftsvg{width:44%}.ptile img{height:56%}}
 @media (max-width:980px){.mbar .wrap.mbar__in{padding:0}}
 .psec__all{gap:4px}
+
+/* Nhãn "Cửa hàng trực tuyến" dưới tên Mộc Quả (header + chân trang các trang cũ) */
+.brand__online{display:block;font-family:var(--sans);font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-top:5px;white-space:nowrap;line-height:1}
+.brand--light .brand__online{color:var(--gold-l)}
+@media (max-width:980px){.hd .brand__online{font-size:8.5px;letter-spacing:.08em;margin-top:4px}}
