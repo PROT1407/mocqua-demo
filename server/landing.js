@@ -902,7 +902,7 @@ ${jsonLdTag([productLd(page, offer, image, path), faqLd(ldFaqs), crumbLd(page, p
 <body class="page-landing">
 <a class="skip" href="#main">Tới nội dung</a>
 <header class="top"><div class="wrap top__in">
-  <a class="logo" href="/">Mộc Quả <small>trái cây sấy</small></a>
+  <a class="logo" href="/"><span class="logo__row">Mộc Quả<span class="logo__online">Cửa hàng trực tuyến</span></span><small>trái cây sấy</small></a>
   <nav class="top__nav" aria-label="Điều hướng">
     <a href="/cua-hang">Cửa hàng</a>
     <a href="/combo">Combo</a>
@@ -911,7 +911,7 @@ ${jsonLdTag([productLd(page, offer, image, path), faqLd(ldFaqs), crumbLd(page, p
   <a class="cartbtn" href="/gio-hang">Giỏ <span data-cart-count>0</span></a>
 </div></header>
 ${body}
-<footer class="foot"><div class="wrap foot__in"><div><b>Mộc Quả</b><p>${esc(shopContact.address)}</p><p><a href="${esc(zalo)}" target="_blank" rel="noopener">Zalo ${esc(shopContact.phones[0]?.display || '')}</a></p></div></div></footer>
+<footer class="foot"><div class="wrap foot__in"><div><b>Mộc Quả</b><p class="foot__online">Cửa hàng trực tuyến</p><p>${esc(shopContact.address)}</p><p><a href="${esc(zalo)}" target="_blank" rel="noopener">Zalo ${esc(shopContact.phones[0]?.display || '')}</a></p></div></div></footer>
 <script type="module" src="/static/js/store.js"></script>
 <script type="module" src="/static/js/landing.js"></script>
 </body>

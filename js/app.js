@@ -230,7 +230,7 @@ function header(){
 </div></div>
 <header class="hd"><div class="wrap hd__in">
   <button class="burger" aria-label="Mở danh mục" aria-expanded="false"><span></span><span></span></button>
-  <a href="index.html" class="brand" aria-label="Mộc Quả — trang chủ">${MQ.mark('brand__mark')}<span class="brand__text"><b>Mộc Quả</b><small>Quả ngon · Quà trọn</small></span></a>
+  <a href="index.html" class="brand" aria-label="Mộc Quả — trang chủ">${MQ.mark('brand__mark')}<span class="brand__text"><b>Mộc Quả</b><small>Quả ngon · Quà trọn</small><span class="brand__online">Cửa hàng trực tuyến</span></span></a>
   <div class="hd__promise"><b>Quả ngon tuyển chọn <span>·</span> <em>Đóng gói chuẩn quà</em></b><small>Trái cây sấy · ô mai · set quà Tết — Mộc Quả &amp; Viza Food chính hãng</small></div>
   <form class="hd__search" action="cua-hang.html" role="search"><input name="q" type="search" placeholder="Tìm xoài, sầu riêng, xí muội…" aria-label="Tìm sản phẩm" autocomplete="off" data-search-open><button type="submit" aria-label="Tìm"><svg><use href="#i-search"/></svg></button></form>
   <a class="hd__hot" href="tel:${MQ.TEL}"><svg><use href="#i-phone"/></svg><span><small>Zalo ${MQ.HOTLINE2}</small>${MQ.HOTLINE}</span></a>
@@ -284,7 +284,7 @@ function footer(){
 </div></section>
 <footer class="footer">
   <div class="container footer__grid">
-    <div class="footer__brand"><a href="index.html" class="brand brand--light">${MQ.mark('brand__mark')}<span class="brand__text"><b>Mộc Quả</b><small>Quả ngon · Quà trọn</small></span></a>
+    <div class="footer__brand"><a href="index.html" class="brand brand--light">${MQ.mark('brand__mark')}<span class="brand__text"><b>Mộc Quả</b><small>Quả ngon · Quà trọn</small><span class="brand__online">Cửa hàng trực tuyến</span></span></a>
       <p>Quả của đất, quà của tình. Mộc Quả tuyển chọn trái cây sấy dưới thương hiệu riêng <b>mocqua.com</b> và phân phối hàng chính hãng Viza Food — cho bữa ăn vặt mỗi ngày và những món quà trọn vẹn.</p>
       <div class="footer__pay"><span>COD</span><span>VietQR</span><span>Ví điện tử</span><span>Thẻ ATM/Visa</span></div></div>
     <div><h5>Cửa hàng</h5><a href="cua-hang.html?cat=deo">Trái cây sấy dẻo</a><a href="cua-hang.html?cat=thanghoa">Trái cây sấy thăng hoa</a><a href="cua-hang.html?cat=gion">Trái cây sấy giòn</a><a href="cua-hang.html?cat=omai">Ô mai &amp; xí muội</a><a href="cua-hang.html?cat=hat">Hạt dinh dưỡng</a><a href="cua-hang.html?line=mq">Thương hiệu Mộc Quả</a><a href="hop-qua.html">Hộp quà Tết</a><a href="hop-qua.html#tu-thiet-ke">Tự thiết kế hộp quà</a></div>
