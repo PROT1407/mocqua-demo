@@ -71,31 +71,37 @@ function saveState(state) {
     return;
   }
   if (NO_GIT) return;
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fb-state-'));
-  const exists = fetchBranch(STATE_BRANCH);
-  const g = (argv) => execFileSync('git', argv, { cwd: tmp, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-  g(['init', '--quiet']);
-  g(['remote', 'add', 'origin', git(['remote', 'get-url', 'origin']).trim()]);
-  if (exists) {
-    g(['fetch', '--quiet', '--depth', '1', 'origin', STATE_BRANCH]);
-    g(['checkout', '--quiet', '-B', STATE_BRANCH, 'FETCH_HEAD']);
-  } else {
-    g(['checkout', '--quiet', '--orphan', STATE_BRANCH]);
-  }
-  fs.writeFileSync(path.join(tmp, STATE_FILE), body);
-  g(['add', STATE_FILE]);
-  g(['-c', 'user.name=mocqua-fb-autopost', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com',
-    'commit', '--quiet', '-m', `FB autopost ${state.posts.at(-1)?.date || ''} [skip ci]`]);
-  for (let i = 0; i < 3; i++) {
+  // Dùng chính repo đang checkout để giữ thông tin xác thực của actions/checkout.
+  // Tạo commit bằng lệnh nội bộ của git, không thay đổi thư mục làm việc.
+  let lastError = '';
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      g(['push', '--quiet', 'origin', `HEAD:refs/heads/${STATE_BRANCH}`]);
-      log(`Đã ghi lịch sử đăng lên nhánh ${STATE_BRANCH}.`);
+      const exists = fetchBranch(STATE_BRANCH);
+      if (STATE_BRANCH === 'main' || STATE_BRANCH === CATALOG_BRANCH) throw new Error('nhánh lịch sử không hợp lệ');
+      const blob = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: ROOT, input: body, encoding: 'utf8' }).trim();
+      const tree = execFileSync('git', ['mktree'], { cwd: ROOT, input: '100644 blob ' + blob + '\t' + STATE_FILE + '\n', encoding: 'utf8' }).trim();
+      const identity = {
+        ...process.env,
+        GIT_AUTHOR_NAME: 'mocqua-fb-autopost',
+        GIT_AUTHOR_EMAIL: '41898282+github-actions[bot]@users.noreply.github.com',
+        GIT_COMMITTER_NAME: 'mocqua-fb-autopost',
+        GIT_COMMITTER_EMAIL: '41898282+github-actions[bot]@users.noreply.github.com',
+      };
+      const argv = ['commit-tree', tree];
+      if (exists) argv.push('-p', git(['rev-parse', 'refs/remotes/origin/' + STATE_BRANCH]).trim());
+      argv.push('-m', 'FB autopost ' + (state.posts.at(-1)?.date || '') + ' [skip ci]');
+      const commit = execFileSync('git', argv, { cwd: ROOT, env: identity, encoding: 'utf8' }).trim();
+      git(['push', '--quiet', 'origin', commit + ':refs/heads/' + STATE_BRANCH]);
+      log('Đã ghi lịch sử đăng lên nhánh ' + STATE_BRANCH + '.');
       return;
-    } catch {
-      try { g(['pull', '--quiet', '--rebase', 'origin', STATE_BRANCH]); } catch { /* thử lại */ }
+    } catch (error) {
+      lastError = String(error?.stderr || error?.message || 'error')
+        .replace(/https?:\/\/[^\s/@]+@/g, 'https://***@')
+        .replace(/[\r\n]+/g, ' ')
+        .slice(0, 300);
     }
   }
-  log('::warning::Không ghi được lịch sử đăng lên nhánh ' + STATE_BRANCH + '. Bài đã đăng; lần sau có thể chọn lại món này.');
+  log('::error::Không ghi được lịch sử đăng lên nhánh ' + STATE_BRANCH + '. Bài đã đăng; cần ghi lại lịch sử thủ công. ' + lastError);
 }
 
 async function loadCatalog() {
