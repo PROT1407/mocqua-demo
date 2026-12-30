@@ -221,6 +221,30 @@ async function loadCopyPreview() {
   });
 }
 
+async function loadFbAutopost() {
+  const box = document.querySelector('#fb-autopost');
+  if (!box) return;
+  const data = await api('/api/admin/fb-autopost');
+  box.innerHTML = `<h2>Tự đăng bài lên Facebook (Fanpage)</h2>
+    <p class="fine">Bật: mỗi ngày khoảng 11:30, GitHub tự đăng một bài ảnh lên Fanpage Mộc Quả (không tốn giờ Render). Tắt: không đăng. Mặc định Tắt. Bấm là lưu ngay.</p>
+    <label class="check"><input type="checkbox" id="fb-autopost-on"${data.enabled ? ' checked' : ''}> Tự đăng bài lên Facebook (Fanpage)</label>
+    <p class="fine" id="fb-autopost-msg" role="status"></p>`;
+  box.addEventListener('change', async (event) => {
+    const input = event.target.closest('#fb-autopost-on');
+    if (!input) return;
+    const msg = document.querySelector('#fb-autopost-msg');
+    try {
+      const result = await api('/api/admin/fb-autopost', { method: 'PATCH', body: JSON.stringify({ enabled: input.checked }) });
+      input.checked = result.enabled === true;
+      const saved = result.durable === false ? 'Đã lưu trên máy này. Chưa ghi được lên GitHub.' : 'Đã lưu.';
+      msg.textContent = `${saved} Tự đăng bài đang ${result.enabled ? 'BẬT' : 'TẮT'}.`;
+    } catch (error) {
+      input.checked = !input.checked;
+      msg.textContent = error.message;
+    }
+  });
+}
+
 async function loadWholesale() {
   const box = document.querySelector('#wholesale-tiers');
   if (!box) return;
@@ -511,7 +535,7 @@ async function enter() {
       button.disabled = false;
     }
   };
-  await Promise.all([loadOrders(), loadPrices(), loadPromo(), loadRefs(), loadCatalog(), loadContent(), loadCopyPreview(), loadWholesale()]);
+  await Promise.all([loadOrders(), loadPrices(), loadPromo(), loadRefs(), loadCatalog(), loadContent(), loadCopyPreview(), loadFbAutopost(), loadWholesale()]);
   focusEditTarget();
 }
 

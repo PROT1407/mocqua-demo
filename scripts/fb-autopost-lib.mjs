@@ -1,0 +1,339 @@
+// Tự đăng bài lên Fanpage Mộc Quả – phần chọn chủ đề, chọn món, viết caption (không gọi mạng ngoài Gemini).
+// Chạy trong GitHub Actions (scripts/fb-autopost.mjs). Không bịa giá: mọi giá lấy từ danh mục đang bán.
+
+export const THEMES = ['qua-tet', 'san-pham', 'kien-thuc', 'binh-luan', 'tang-ai'];
+export const THEME_LABELS = {
+  'qua-tet': 'Quà Tết / combo',
+  'san-pham': 'Giới thiệu một sản phẩm lẻ',
+  'kien-thuc': 'Kiến thức vui',
+  'binh-luan': 'Bài kéo bình luận',
+  'tang-ai': 'Gợi ý tặng ai / dịp nào',
+};
+export const SITE = 'https://mocqua.com';
+export const REPEAT_DAYS = 10;
+const VN_OFFSET_MS = 7 * 3600 * 1000;
+
+export function vnDate(now = new Date()) {
+  return new Date(now.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+export function dayNumber(dateStr) {
+  return Math.floor(Date.parse(dateStr + 'T00:00:00Z') / 86400000);
+}
+
+export function themeForDate(dateStr) {
+  const n = dayNumber(dateStr);
+  return THEMES[((n % THEMES.length) + THEMES.length) % THEMES.length];
+}
+
+export function vnd(n) {
+  return Math.round(Number(n) || 0).toLocaleString('vi-VN') + 'đ';
+}
+
+export function isCombo(p) {
+  return (Array.isArray(p.comboOf) && p.comboOf.length > 0) || p.mixed === true || /^combo\b/i.test(p.name || '') || p.cat === 'set';
+}
+
+function sellable(v) {
+  return v && v.price > 0 && !v.oos;
+}
+
+// Quy cách đại diện: quy cách mặc định nếu còn bán, không thì quy cách còn bán rẻ nhất.
+export function pickVariant(p) {
+  const ok = (p.variants || []).filter(sellable);
+  if (!ok.length || p.oos) return null;
+  const def = ok.find((v) => v.sku === p.defaultSku);
+  return def || ok.slice().sort((a, b) => a.price - b.price)[0];
+}
+
+function stripQuery(src) {
+  return String(src || '').split('?')[0];
+}
+
+function isPhotoFormat(src) {
+  return /\.(jpe?g|png|gif|bmp|tiff?)$/i.test(stripQuery(src));
+}
+
+// Ảnh đăng Facebook: đúng ảnh bìa đang hiện trên web (cardImg, đã tính ảnh chủ shop đổi trong admin).
+// Facebook chỉ nhận .jpeg, .bmp, .png, .gif, .tiff nên ảnh bìa WebP sẽ được đổi sang JPEG trước khi tải lên.
+export function pickImage(p) {
+  const card = p.cardImg || '';
+  if (!card) return null;
+  return { path: card, convert: !isPhotoFormat(card) };
+}
+
+export function absoluteUrl(src) {
+  const s = String(src || '');
+  if (/^https?:\/\//i.test(s)) return s;
+  return SITE + (s.startsWith('/') ? s : '/' + s);
+}
+
+export function productUrl(p) {
+  return SITE + '/san-pham/' + encodeURIComponent(p.id);
+}
+
+export function recentProductIds(state, dateStr, days = REPEAT_DAYS) {
+  const today = dayNumber(dateStr);
+  const ids = new Set();
+  for (const post of state?.posts || []) {
+    if (!post?.productId || !post?.date) continue;
+    const age = today - dayNumber(post.date);
+    if (age >= 0 && age < days) ids.add(post.productId);
+  }
+  return ids;
+}
+
+function featuredRank(p) {
+  return Number.isInteger(p.featured) ? p.featured : 999;
+}
+
+function rotate(list, seed) {
+  if (!list.length) return list;
+  const k = ((seed % list.length) + list.length) % list.length;
+  return [...list.slice(k), ...list.slice(0, k)];
+}
+
+function candidatesFor(theme, products) {
+  const usable = products.filter((p) => pickVariant(p) && pickImage(p));
+  const combos = usable.filter(isCombo);
+  const singles = usable.filter((p) => !isCombo(p) && ['deo', 'thanghoa', 'gion', 'kho', 'omai', 'hat'].includes(p.cat));
+  const promo = (p) => (pickVariant(p)?.compareAt > pickVariant(p)?.price ? 0 : 1);
+  const byFeatured = (a, b) => promo(a) - promo(b) || featuredRank(a) - featuredRank(b) || a.name.localeCompare(b.name, 'vi');
+  if (theme === 'qua-tet') return combos.slice().sort(byFeatured);
+  if (theme === 'tang-ai') {
+    const gifts = [...combos, ...usable.filter((p) => !isCombo(p) && p.cat === 'set')];
+    return gifts.sort((a, b) => featuredRank(a) - featuredRank(b) || a.name.localeCompare(b.name, 'vi'));
+  }
+  if (theme === 'san-pham') return singles.slice().sort((a, b) => featuredRank(a) - featuredRank(b) || a.name.localeCompare(b.name, 'vi'));
+  // kiến thức / kéo bình luận: món chủ lực còn bán, ảnh đẹp
+  const pool = [...singles, ...combos].sort((a, b) => featuredRank(a) - featuredRank(b) || a.name.localeCompare(b.name, 'vi'));
+  return pool;
+}
+
+export function chooseProduct(theme, products, state, dateStr) {
+  const recent = recentProductIds(state, dateStr);
+  const list = candidatesFor(theme, products);
+  const fresh = list.filter((p) => !recent.has(p.id));
+  const pool = fresh.length ? fresh : list;
+  if (!pool.length) return null;
+  // Trong nhóm đầu (ưu tiên khuyến mãi / chủ lực) xoay theo ngày để không lặp một món.
+  const top = pool.slice(0, Math.min(pool.length, 8));
+  const seed = Math.floor(dayNumber(dateStr) / THEMES.length);
+  return rotate(top, seed)[0];
+}
+
+export function productFacts(p) {
+  const v = pickVariant(p);
+  const img = pickImage(p);
+  const others = (p.variants || []).filter((x) => sellable(x) && x.sku !== v.sku);
+  const promoLabel = v.promo?.label ? String(v.promo.label).split(' · ')[0].trim() : '';
+  return {
+    id: p.id,
+    name: p.name,
+    combo: isCombo(p),
+    cat: p.cat,
+    catName: p.catName || '',
+    sku: v.sku,
+    weight: v.label || v.w || '',
+    price: v.price,
+    priceText: vnd(v.price),
+    compareAt: v.compareAt && v.compareAt > v.price ? v.compareAt : null,
+    compareText: v.compareAt && v.compareAt > v.price ? vnd(v.compareAt) : '',
+    promoLabel,
+    otherVariants: others.slice(0, 4).map((x) => ({ weight: x.label || x.w, priceText: vnd(x.price) })),
+    short: String(p.short || '').replace(/\s+/g, ' ').trim().slice(0, 400),
+    url: productUrl(p),
+    image: img ? { url: absoluteUrl(img.path), path: img.path, convert: img.convert } : null,
+  };
+}
+
+const KNOWLEDGE = [
+  {
+    key: 'cach-say',
+    title: 'Sấy dẻo, sấy giòn và sấy thăng hoa khác nhau thế nào?',
+    points: [
+      'Sấy dẻo: mềm dẻo, giữ vị ngọt của quả chín.',
+      'Sấy giòn: giòn rụm, thơm, hợp nhâm nhi.',
+      'Sấy thăng hoa: giòn xốp, tan trong miệng.',
+    ],
+    question: '',
+  },
+  {
+    key: 'an-vat-tet',
+    title: 'Ăn vặt ngày Tết: đổi vị với trái cây sấy',
+    points: [
+      'Một đĩa trái cây sấy đặt cạnh bánh mứt để khách đổi vị.',
+      'Mỗi người một gu: người thích dẻo, người mê giòn.',
+    ],
+    question: 'Nhà mình Tết nay bày món gì đãi khách?',
+  },
+  {
+    key: 'deo-hay-gion',
+    title: 'Dẻo hay giòn – chọn theo gu của mình',
+    points: [
+      'Thích mềm dẻo, ngọt dịu: chọn trái cây sấy dẻo.',
+      'Thích giòn rụm: chọn sấy giòn hoặc sấy thăng hoa.',
+    ],
+    question: '',
+  },
+];
+
+const ASK = [
+  { key: 'chon-vi', q: 'Nếu chỉ chọn một: xoài sấy dẻo hay mít sấy giòn?' },
+  { key: 'deo-gion', q: 'Bạn thuộc team dẻo hay team giòn?' },
+  { key: 'doan-gia', q: 'Đố bạn: túi này giá bao nhiêu? Đoán thử rồi kéo xuống xem đáp án ở bình luận nhé!' },
+  { key: 'tet-tang', q: 'Tết này bạn định mang gì về biếu ông bà, ba mẹ?' },
+];
+
+export function knowledgeForDate(dateStr) {
+  const n = Math.floor(dayNumber(dateStr) / THEMES.length);
+  return KNOWLEDGE[((n % KNOWLEDGE.length) + KNOWLEDGE.length) % KNOWLEDGE.length];
+}
+
+export function askForDate(dateStr) {
+  const n = Math.floor(dayNumber(dateStr) / THEMES.length);
+  return ASK[((n % ASK.length) + ASK.length) % ASK.length];
+}
+
+const TAGS = {
+  'qua-tet': '#mocqua #traicaysay #quatet',
+  'san-pham': '#mocqua #traicaysay #anvat',
+  'kien-thuc': '#mocqua #traicaysay #saythanghoa',
+  'binh-luan': '#mocqua #traicaysay',
+  'tang-ai': '#mocqua #traicaysay #quatang',
+};
+
+function priceLine(f) {
+  if (f.compareText) {
+    const label = f.promoLabel || 'Khuyến mãi';
+    return `${label}: ${f.priceText}${f.weight ? ' (' + f.weight + ')' : ''} – giá gốc ${f.compareText}`;
+  }
+  return `Giá ${f.priceText}${f.weight ? ' / ' + f.weight : ''}`;
+}
+
+export function templateCaption(theme, f, dateStr) {
+  const tags = TAGS[theme] || TAGS['san-pham'];
+  let lines;
+  if (theme === 'qua-tet') {
+    lines = [`🎁 Quà Tết Mộc Quả: ${f.name}`, priceLine(f), 'Gọn đẹp để biếu, dễ thương để tặng người thân.', `Xem chi tiết và đặt tại: ${f.url}`];
+  } else if (theme === 'san-pham') {
+    lines = [`🥭 ${f.name}`, f.short ? f.short.split(/(?<=\.)\s/)[0] : `${f.catName} từ Mộc Quả.`, priceLine(f), `Mời bạn xem tại: ${f.url}`];
+  } else if (theme === 'kien-thuc') {
+    const k = knowledgeForDate(dateStr);
+    lines = [`✨ ${k.title}`, ...k.points, k.question || `Xem các loại trái cây sấy tại: ${f.url}`];
+    if (k.question) lines.push(`Xem thêm: ${f.url}`);
+  } else if (theme === 'binh-luan') {
+    const a = askForDate(dateStr);
+    const extra = a.key === 'doan-gia' ? `${f.name}` : `Hôm nay Mộc Quả gợi ý ${f.name} (${f.priceText}).`;
+    lines = [`💬 ${a.q}`, extra, 'Để lại bình luận cho Mộc Quả biết với nhé!', f.url];
+  } else {
+    lines = [`🎁 ${f.name} – một món quà nhỏ mà tinh tế`, priceLine(f), 'Hợp để biếu người thân, tặng đồng nghiệp hay mang về quê ngày Tết.', `Xem chi tiết: ${f.url}`];
+  }
+  return [...lines.filter(Boolean), tags].join('\n');
+}
+
+export function geminiPrompt(theme, f, dateStr) {
+  const facts = {
+    ten: f.name,
+    loai: f.combo ? 'combo / quà' : f.catName,
+    quy_cach: f.weight,
+    gia_ban: f.priceText,
+    gia_goc_gach: f.compareText || null,
+    nhan_khuyen_mai: f.promoLabel || null,
+    quy_cach_khac: f.otherVariants,
+    dong_goi: /hũ/i.test(f.name + ' ' + f.weight) ? 'hũ' : 'túi/hộp như tên sản phẩm',
+    mo_ta_tren_web: f.short,
+    link: f.url,
+  };
+  let brief = '';
+  if (theme === 'qua-tet') brief = 'Chủ đề: quà Tết / combo. Giới thiệu combo như một món quà Tết, nêu đúng giá bán (và giá gốc nếu có).';
+  else if (theme === 'san-pham') brief = 'Chủ đề: giới thiệu một sản phẩm lẻ, tả hương vị dựa trên mô tả trên web, nêu đúng giá.';
+  else if (theme === 'kien-thuc') {
+    const k = knowledgeForDate(dateStr);
+    brief = `Chủ đề: kiến thức vui "${k.title}". Ý chính: ${k.points.join(' ')}${k.question ? ' Câu hỏi: ' + k.question : ''} Không cần nêu giá. Link dẫn về trang sản phẩm minh hoạ.`;
+  } else if (theme === 'binh-luan') {
+    const a = askForDate(dateStr);
+    brief = `Chủ đề: bài kéo bình luận. Mở bằng câu hỏi: "${a.q}" Mời khách trả lời ở bình luận.${a.key === 'doan-gia' ? ' KHÔNG tiết lộ giá trong bài.' : ''}`;
+  } else brief = 'Chủ đề: gợi ý tặng ai / dịp nào (biếu ông bà, ba mẹ, tặng đồng nghiệp, mang về quê ngày Tết). Nêu đúng giá.';
+  return [
+    'Bạn là người bán hàng của Mộc Quả (mocqua.com), cửa hàng trực tuyến chuyên trái cây sấy.',
+    'Viết caption Facebook tiếng Việt, giọng ấm áp, thật thà, ngắn gọn như người bán quen.',
+    brief,
+    'Quy tắc bắt buộc:',
+    '- 3 đến 6 dòng ngắn, tối đa 3 emoji.',
+    '- Chỉ dùng thông tin trong dữ liệu dưới đây. Không bịa giá, nguồn gốc vùng trồng, chứng nhận, hạn sử dụng, thành phần.',
+    '- Giá phải chép đúng như dữ liệu (ví dụ 150.000đ). Không tự tính giá khác.',
+    '- Không đoán màu bao bì, kiểu đóng gói (túi/hũ/hộp) hay số lượng nếu dữ liệu không nói.',
+    f.promoLabel ? `- Nếu nhắc tên khuyến mãi thì dùng đúng chữ "${f.promoLabel}".` : '- Không tự thêm chữ khuyến mãi.',
+    `- Có lời mời nhẹ nhàng và đúng link: ${f.url}`,
+    `- Dòng cuối là 2–4 hashtag, luôn có #mocqua #traicaysay.`,
+    '- Không dùng Markdown, không tiêu đề in đậm, không ghi chú nội bộ.',
+    'Dữ liệu sản phẩm (JSON): ' + JSON.stringify(facts),
+    'Chỉ trả về caption, không giải thích.',
+  ].join('\n');
+}
+
+const EMOJI = /\p{Extended_Pictographic}/gu;
+
+export function cleanCaption(text) {
+  return String(text || '')
+    .replace(/```[a-z]*\n?|```/gi, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/^#+\s+/gm, '')
+    .replace(/\r/g, '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join('\n')
+    .trim();
+}
+
+// Kiểm tra caption Gemini: có link, không có giá lạ, không quá nhiều emoji, độ dài hợp lý.
+export function validateCaption(text, theme, f, dateStr) {
+  const t = cleanCaption(text);
+  if (!t) return 'rỗng';
+  const lines = t.split('\n');
+  if (lines.length < 3 || lines.length > 8) return 'số dòng ' + lines.length;
+  if (t.length > 900) return 'quá dài';
+  if (!t.includes(f.url)) return 'thiếu link';
+  const emoji = (t.match(EMOJI) || []).length;
+  if (emoji > 3) return 'quá nhiều emoji';
+  if (!/#mocqua\b/i.test(t)) return 'thiếu hashtag';
+  const allowed = new Set([f.priceText, f.compareText, ...f.otherVariants.map((x) => x.priceText)].filter(Boolean));
+  const prices = t.match(/\d{1,3}(?:\.\d{3})+\s*(?:đ|₫|vnđ|vnd|k)?|\d+\s*(?:đ|₫|k)\b/gi) || [];
+  const hidePrice = theme === 'binh-luan' && askForDate(dateStr).key === 'doan-gia';
+  for (const raw of prices) {
+    const norm = raw.replace(/\s+/g, '').replace(/(₫|vnđ|vnd)$/i, 'đ');
+    if (hidePrice) return 'lộ giá ở bài đoán giá';
+    if (!allowed.has(norm)) return 'giá lạ ' + raw;
+  }
+  if (/ghi chú|lưu ý nội bộ|\[/i.test(t)) return 'có ghi chú';
+  if (/hũ/i.test(t) && !/hũ/i.test(f.name + ' ' + f.weight)) return 'gọi nhầm là hũ';
+  return '';
+}
+
+export async function writeWithGemini({ apiKey, model, theme, facts, dateStr, fetchImpl = globalThis.fetch, timeoutMs = 25000 }) {
+  if (!apiKey) return { caption: '', reason: 'thiếu GEMINI_API_KEY' };
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  try {
+    const res = await fetchImpl(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: geminiPrompt(theme, facts, dateStr) }] }],
+        generationConfig: { temperature: 0.7, maxOutputTokens: 600 },
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) return { caption: '', reason: 'Gemini HTTP ' + res.status };
+    const data = await res.json();
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const text = parts.filter((p) => p && !p.thought && p.text).map((p) => p.text).join('\n');
+    const caption = cleanCaption(text);
+    const bad = validateCaption(caption, theme, facts, dateStr);
+    if (bad) return { caption: '', reason: 'caption Gemini không đạt: ' + bad };
+    return { caption, reason: '' };
+  } catch (error) {
+    return { caption: '', reason: 'Gemini lỗi: ' + (error?.name || 'error') };
+  }
+}

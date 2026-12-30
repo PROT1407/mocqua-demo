@@ -1357,6 +1357,7 @@ export function adminPage() {
       <button class="btn btn--small btn--ghost" type="button" id="store-check">Kiểm tra kết nối</button>
       <section id="landing-builder" class="backup" hidden></section>
       <section id="copy-preview" class="backup"></section>
+      <section id="fb-autopost" class="backup"></section>
       <section id="wholesale-tiers" class="backup"></section>
       <section class="backup">
         <h2>Bản sao đơn</h2>
@@ -1404,7 +1405,7 @@ export function adminPage() {
     page: 'admin',
     body,
     styles: ['/static/css/landing.css'],
-    scripts: ['/static/js/admin.js?v=59', '/static/js/landing-admin.js?v=59'],
+    scripts: ['/static/js/admin.js?v=60', '/static/js/landing-admin.js?v=59'],
   });
 }
 
