@@ -13,6 +13,7 @@ Mỗi ngày khoảng **11:30 giờ Việt Nam**, GitHub Actions tự soạn mộ
    - Kiến thức vui (sấy dẻo / sấy giòn / sấy thăng hoa, ăn vặt ngày Tết)
    - Bài kéo bình luận (chọn vị, đoán giá…)
    - Gợi ý tặng ai / dịp nào
+   - Cứ 3 ngày một lần (số ngày kể từ 01/01/1970 chia hết cho 3), bài giới thiệu một trang bán công khai /m/... kèm ảnh chia sẻ của trang đó. Các trang này được lấy từ danh sách đã đăng trên catalog-live; chỉ đăng khi trang trả về HTTP 200 và chỉ dùng nội dung khách đang thấy. Không lặp lại cùng một trang bán trong 14 ngày. Nếu không có trang phù hợp thì dùng chủ đề thường.
 5. Lấy sản phẩm, giá, ảnh từ danh mục đang bán (mã nguồn `main` + giá/ảnh chủ shop sửa trên `catalog-live`). Bỏ món hết hàng, món ẩn, và món đã đăng trong 10 ngày gần nhất.
 6. Gemini viết caption ngắn, giọng người bán. Nếu Gemini lỗi hoặc caption có giá lạ / thiếu link thì dùng mẫu có sẵn.
 7. Đăng bài ảnh qua `/{page-id}/photos`. Ảnh bìa WebP được đổi sang JPEG trước khi đăng vì Facebook không nhận WebP.
@@ -21,7 +22,7 @@ Mỗi ngày khoảng **11:30 giờ Việt Nam**, GitHub Actions tự soạn mộ
 ## Lịch
 
 - Tự động: 11:30 giờ VN mỗi ngày (cron `30 4 * * *` UTC). GitHub có thể chạy trễ vài phút.
-- Chạy tay: tab **Actions** → **Tự đăng bài Fanpage Mộc Quả** → **Run workflow**. Tick **dry_run** để chỉ xem caption và ảnh, không đăng.
+- Chạy tay: tab **Actions** → **Tự đăng bài Fanpage Mộc Quả** → **Run workflow**. Tick **dry_run** để chỉ xem caption và ảnh, không đăng. Chọn **force_theme** = landing (hoặc chủ đề khác) để chạy thử riêng chủ đề đó.
 
 ## Thêm 2 secret Facebook
 

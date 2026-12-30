@@ -14,6 +14,19 @@ on:
         required: false
         type: boolean
         default: false
+      force_theme:
+        description: 'Chỉ dùng khi chạy thử: chọn cố định một chủ đề'
+        required: false
+        type: choice
+        default: auto
+        options:
+          - auto
+          - landing
+          - qua-tet
+          - san-pham
+          - kien-thuc
+          - binh-luan
+          - tang-ai
 
 permissions:
   contents: write
@@ -41,4 +54,5 @@ jobs:
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           INPUT_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+          FORCE_THEME: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && inputs.force_theme != 'auto' && inputs.force_theme || '' }}
         run: node --disable-warning=ExperimentalWarning scripts/fb-autopost.mjs
