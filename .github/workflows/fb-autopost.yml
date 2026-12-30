@@ -1,12 +1,14 @@
 name: Tự đăng bài Fanpage Mộc Quả
 
-# Mỗi ngày 11:30 giờ Việt Nam = 04:30 UTC. Chạy hoàn toàn trên GitHub Actions, gọi thẳng Facebook Graph API.
+# Mỗi ngày 08:30, 11:30, 20:00 giờ Việt Nam = 01:30, 04:30, 13:00 UTC. Chạy hoàn toàn trên GitHub Actions, gọi thẳng Facebook Graph API.
 # Không đánh thức máy chủ Render: công tắc và dữ liệu giá đọc từ các nhánh git catalog-live / fb-autopost-state.
 # Secrets: FB_PAGE_ID, FB_PAGE_ACCESS_TOKEN (chủ shop tự thêm), GEMINI_API_KEY.
 # Thiếu secret hoặc công tắc trong /admin đang TẮT → ghi log rồi kết thúc bình thường (không báo đỏ).
 on:
   schedule:
+    - cron: '30 1 * * *'
     - cron: '30 4 * * *'
+    - cron: '0 13 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -14,6 +16,16 @@ on:
         required: false
         type: boolean
         default: false
+      slot:
+        description: 'Khung giờ đăng: sáng, trưa, tối hoặc tự chọn theo giờ hiện tại'
+        required: false
+        type: choice
+        default: auto
+        options:
+          - auto
+          - morning
+          - noon
+          - evening
       force_theme:
         description: 'Chỉ dùng khi chạy thử: chọn cố định một chủ đề'
         required: false
@@ -54,5 +66,6 @@ jobs:
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           INPUT_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+          FB_SLOT: ${{ github.event_name == 'workflow_dispatch' && inputs.slot || 'auto' }}
           FORCE_THEME: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && inputs.force_theme != 'auto' && inputs.force_theme || '' }}
         run: node --disable-warning=ExperimentalWarning scripts/fb-autopost.mjs
