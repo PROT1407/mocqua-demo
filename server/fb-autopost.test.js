@@ -134,3 +134,71 @@ test('Gemini: xoá hashtag tự viết; cụm bị cấm thì bị loại', asyn
   const allowed = { ...f, short: 'Xoài không đường.' };
   assert.equal(lib.bannedClaim('Xoài không đường', allowed), '');
 });
+
+
+const landingLib = await import('../scripts/fb-autopost-landing.mjs');
+const day = (i) => new Date(Date.UTC(2026, 11, 30 + i)).toISOString().slice(0, 10);
+const landingBundle = {
+  enabled: true,
+  copyVoice: 'off',
+  copies: { 'xoai-thu': { v4: 'BÍ MẬT XEM TRƯỚC' } },
+  pages: [
+    { id: 'a', slug: 'xoai-tet', productId: 'xoai-thu', sku: 'S2', status: 'published', description: 'BÍ MẬT XEM TRƯỚC', updatedAt: '2026-12-19T00:00:00Z' },
+    { id: 'b', slug: 'xoai-nhap', productId: 'xoai-thu', sku: 'S1', status: 'draft' },
+    { id: 'c', slug: 'combo-tet', productId: 'combo-thu', sku: 'C1', status: 'published' },
+    { id: 'd', slug: 'gia-lech', productId: 'xoai-thu', sku: 'S1', status: 'published', priceOverride: 10000 },
+  ],
+};
+
+test('trang bán cứ 3 ngày một lần, các ngày khác đủ 5 chủ đề', () => {
+  const themes = Array.from({ length: 30 }, (_, i) => landingLib.dailyTheme(day(i)));
+  assert.equal(themes.filter((t) => t === 'landing').length, 10);
+  for (let i = 0; i < 27; i++) if (themes[i] === 'landing') assert.equal(themes[i + 3], 'landing');
+  assert.deepEqual(new Set(themes.filter((t) => t !== 'landing')), new Set(lib.THEMES));
+});
+
+test('chỉ chọn trang bán công khai, đúng quy cách, không lặp trong 14 ngày', () => {
+  const data = { landings: landingBundle, products: [single, combo] };
+  const list = landingLib.landingCandidates(data, { posts: [] }, day(0));
+  assert.deepEqual(list.map((x) => x.landingSlug).sort(), ['combo-tet', 'xoai-tet']);
+  const x = list.find((i) => i.landingSlug === 'xoai-tet');
+  assert.equal(x.sku, 'S2');
+  assert.equal(x.priceText, '149.000đ');
+  assert.equal(x.url, 'https://mocqua.com/m/xoai-tet');
+  assert.ok(!JSON.stringify(list).includes('BÍ MẬT XEM TRƯỚC'));
+  const state = { posts: [{ date: day(0), productId: x.id, landingSlug: x.landingSlug, landingId: x.landingId }] };
+  assert.deepEqual(landingLib.landingCandidates(data, state, day(13)).map((i) => i.landingSlug), ['combo-tet']);
+  assert.equal(landingLib.landingCandidates(data, state, day(14)).length, 2);
+  assert.deepEqual(landingLib.landingCandidates({ ...data, landings: { ...landingBundle, enabled: false } }, { posts: [] }, day(0)), []);
+});
+
+test('bỏ trang bán không trả 200 và lấy ảnh chia sẻ công khai', async () => {
+  const data = { landings: landingBundle, products: [single, combo] };
+  const list = landingLib.landingCandidates(data, { posts: [] }, day(0));
+  const first = list[0], second = list[1];
+  const fetchImpl = async (url, opts = {}) => {
+    assert.equal(opts.method || 'GET', 'GET');
+    if (url === first.url) return new Response('missing', { status: 404 });
+    if (url === second.url) return new Response('<meta property="og:description" content="Mô tả &amp; vị công khai"><meta content="https://mocqua.com/m/' + second.landingSlug + '/share.jpg?v=1" property="og:image"><p class="land__price"><b>' + second.priceText + '</b></p>', { status: 200 });
+    return new Response('img', { status: 200, headers: { 'content-type': 'image/webp' } });
+  };
+  const picked = await landingLib.pickLiveLanding(list, { fetchImpl, log: () => {} });
+  assert.equal(picked.facts.landingSlug, second.landingSlug);
+  assert.equal(picked.facts.short, 'Mô tả & vị công khai');
+  assert.equal(picked.facts.image.url, 'https://mocqua.com/m/' + second.landingSlug + '/share.jpg?v=1');
+  assert.equal(picked.facts.image.convert, true);
+});
+
+test('caption trang bán: giá, nhãn khuyến mãi và link đúng', () => {
+  const promoCombo = { ...combo, variants: [{ ...combo.variants[0], promo: { ...combo.variants[0].promo, special: true } }] };
+  const f = landingLib.landingCandidates({ landings: landingBundle, products: [promoCombo] }, { posts: [] }, day(0))[0];
+  const c = lib.templateCaption('landing', f, day(0));
+  assert.match(c, /Giá khuyến mãi: 150\.000đ/);
+  assert.match(c, /167\.000đ/);
+  assert.ok(c.includes('https://mocqua.com/m/combo-tet'));
+  assert.equal(c.split('\n').at(-1), '#mocqua #traicaysay #combothu');
+  assert.equal(lib.validateCaption(c, 'landing', f, day(0)), '');
+  assert.match(lib.validateCaption(c.replace('Giá khuyến mãi', 'Khuyến mãi đặc biệt'), 'landing', f, day(0)), /nhãn khuyến mãi/);
+  assert.match(lib.validateCaption(c.replace('✨', 'Nhà làm'), 'landing', f, day(0)), /cụm không có trong dữ liệu/);
+  assert.match(lib.validateCaption(c.replace('150.000đ', '100.000đ'), 'landing', f, day(0)), /giá|thiếu/);
+});

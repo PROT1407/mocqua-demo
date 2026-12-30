@@ -11,8 +11,9 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  SITE, THEME_LABELS, chooseProduct, productFacts, templateCaption, themeForDate, vnDate, writeWithGemini,
+  SITE, THEME_LABELS, chooseProduct, productFacts, templateCaption, vnDate, writeWithGemini,
 } from './fb-autopost-lib.mjs';
+import { dailyTheme, landingCandidates, normalThemeForDate, pickLiveLanding } from './fb-autopost-landing.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CATALOG_BRANCH = process.env.FB_CATALOG_BRANCH || 'catalog-live';
@@ -240,13 +241,37 @@ async function main() {
     return 0;
   }
 
-  const theme = process.env.FB_THEME && THEME_LABELS[process.env.FB_THEME] ? process.env.FB_THEME : themeForDate(today);
-  const product = chooseProduct(theme, catalog.products || [], state, today);
-  if (!product) {
-    log('Không tìm được sản phẩm còn bán phù hợp. Bỏ qua hôm nay.');
-    return 0;
+  const forced = (process.env.FORCE_THEME || process.env.FB_THEME || '').trim();
+  if (forced && (!DRY || !Object.prototype.hasOwnProperty.call(THEME_LABELS, forced))) {
+    log('Bỏ qua chủ đề chỉ định "' + forced.replace(/[^\w-]/g, '') + '": chỉ dùng khi chạy thử và phải là chủ đề hợp lệ.');
   }
-  const facts = productFacts(product);
+  let theme = forced && DRY && Object.prototype.hasOwnProperty.call(THEME_LABELS, forced) ? forced : dailyTheme(today);
+  let facts = null;
+  let landingReach = null;
+  if (theme === 'landing') {
+    const { dealBySku } = await import(path.join(ROOT, 'server', 'deals.js'));
+    const candidates = landingCandidates({ landings: snapshot?.landings, products: catalog.products || [], deals: dealBySku(catalog) }, state, today);
+    const picked = await pickLiveLanding(candidates, { log });
+    if (picked) {
+      facts = picked.facts;
+      landingReach = picked.reach;
+      log('Trang bán công khai: ' + facts.url + ' – HTTP 200');
+    } else if (forced && DRY && forced === 'landing') {
+      log('::error::Không có trang bán công khai nào phù hợp để chạy thử.');
+      return 1;
+    } else {
+      theme = normalThemeForDate(today);
+      log('Không có trang bán công khai phù hợp. Dùng chủ đề thường: ' + THEME_LABELS[theme]);
+    }
+  }
+  if (!facts) {
+    const product = chooseProduct(theme, catalog.products || [], state, today);
+    if (!product) {
+      log('Không tìm được sản phẩm còn bán phù hợp. Bỏ qua hôm nay.');
+      return 0;
+    }
+    facts = productFacts(product);
+  }
   log(`Chủ đề: ${THEME_LABELS[theme]} (${theme})`);
   log(`Sản phẩm: ${facts.name} – ${facts.weight} – ${facts.priceText}${facts.compareText ? ' (giá gốc ' + facts.compareText + ', ' + facts.promoLabel + ')' : ''}`);
 
@@ -259,7 +284,7 @@ async function main() {
     log('Sản phẩm không có ảnh. Bỏ qua hôm nay.');
     return 0;
   }
-  const reach = await imageReachable(image.url);
+  const reach = landingReach || await imageReachable(image.url);
   log(`Ảnh: ${image.url} – HTTP ${reach.status} ${reach.type}${image.convert ? ' (WebP: sẽ đổi sang JPEG trước khi đăng)' : ''}`);
 
   log('----- CAPTION -----');
@@ -277,7 +302,15 @@ async function main() {
   }
 
   let jpegBytes = null;
-  if (image.convert) {
+  if (image.convert && image.remote) {
+    const downloaded = await fetch(image.url, { signal: AbortSignal.timeout(30000) });
+    if (!downloaded.ok) {
+      log('::warning::Không tải được ảnh chia sẻ, bỏ qua hôm nay.');
+      return 0;
+    }
+    const sharp = (await import('sharp')).default;
+    jpegBytes = await sharp(Buffer.from(await downloaded.arrayBuffer())).flatten({ background: '#ffffff' }).jpeg({ quality: 88 }).toBuffer();
+  } else if (image.convert) {
     const file = localImagePath(image.path, mediaDir);
     if (!file || !fs.existsSync(file)) {
       log('::warning::Không thấy file ảnh WebP trong repo để đổi sang JPEG. Bỏ qua hôm nay.');
@@ -289,7 +322,7 @@ async function main() {
 
   const postId = await postPhoto({ pageId, token, caption, imageUrl: image.url, jpegBytes });
   log(`Đã đăng lên Fanpage. Mã bài: ${postId}`);
-  state.posts.push({ date: today, theme, productId: facts.id, sku: facts.sku, fbPostId: postId, at: new Date().toISOString() });
+  state.posts.push({ date: today, theme, productId: facts.id, sku: facts.sku, ...(facts.landingSlug ? { landingId: facts.landingId, landingSlug: facts.landingSlug } : {}), fbPostId: postId, at: new Date().toISOString() });
   saveState(state);
   return 0;
 }

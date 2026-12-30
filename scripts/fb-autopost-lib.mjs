@@ -8,6 +8,7 @@ export const THEME_LABELS = {
   'kien-thuc': 'Kiến thức vui',
   'binh-luan': 'Bài kéo bình luận',
   'tang-ai': 'Gợi ý tặng ai / dịp nào',
+  landing: 'Trang bán sản phẩm / combo',
 };
 export const SITE = 'https://mocqua.com';
 export const REPEAT_DAYS = 10;
@@ -266,6 +267,9 @@ export function templateCaption(theme, f, dateStr) {
   let lines;
   if (theme === 'qua-tet') {
     lines = [`🎁 Quà Tết Mộc Quả: ${f.name}`, priceLine(f), 'Gọn đẹp để biếu, dễ thương để tặng người thân.', `Xem chi tiết và đặt tại: ${f.url}`];
+  } else if (theme === 'landing') {
+    const intro = f.short && !bannedClaim(f.short, f) ? f.short.split(/(?<=\.)\s/)[0] : '';
+    lines = ['✨ ' + f.name, intro, priceLine(f), 'Mời bạn xem chi tiết và đặt tại: ' + f.url];
   } else if (theme === 'san-pham') {
     lines = [`🥭 ${f.name}`, f.short ? f.short.split(/(?<=\.)\s/)[0] : `${f.catName} từ Mộc Quả.`, priceLine(f), `Mời bạn xem tại: ${f.url}`];
   } else if (theme === 'kien-thuc') {
@@ -297,6 +301,7 @@ export function geminiPrompt(theme, f, dateStr) {
   };
   let brief = '';
   if (theme === 'qua-tet') brief = 'Chủ đề: quà Tết / combo. Giới thiệu combo như một món quà Tết, nêu đúng giá bán (và giá gốc nếu có).';
+  else if (theme === 'landing') brief = 'Chủ đề: giới thiệu trang bán của sản phẩm/combo này cho khách. Tả ngắn hương vị dựa trên mô tả trên web, bắt buộc nêu đúng giá bán hiện tại' + (f.compareText ? ', giá gốc ' + f.compareText : '') + (f.promoLabel ? ' và đúng nhãn "' + f.promoLabel + '"' : '') + '. Dẫn khách tới đúng link trang bán.';
   else if (theme === 'san-pham') brief = 'Chủ đề: giới thiệu một sản phẩm lẻ, tả hương vị dựa trên mô tả trên web, nêu đúng giá.';
   else if (theme === 'kien-thuc') {
     const k = knowledgeForDate(dateStr);
@@ -360,6 +365,14 @@ export function validateCaption(text, theme, f, dateStr) {
     const norm = raw.replace(/\s+/g, '').replace(/(₫|vnđ|vnd)$/i, 'đ');
     if (hidePrice) return 'lộ giá ở bài đoán giá';
     if (!allowed.has(norm)) return 'giá lạ ' + raw;
+  }
+  if (theme === 'landing') {
+    if (!t.includes(f.priceText)) return 'thiếu giá bán';
+    if (f.compareText && !t.includes(f.compareText)) return 'thiếu giá gốc';
+    if (f.promoLabel && !t.toLowerCase().includes(f.promoLabel.toLowerCase())) return 'thiếu hoặc sai nhãn khuyến mãi';
+    for (const label of ['giá khuyến mãi', 'khuyến mãi đặc biệt', 'siêu tiết kiệm']) {
+      if (t.toLowerCase().includes(label) && !(f.promoLabel || '').toLowerCase().includes(label)) return 'sai nhãn khuyến mãi';
+    }
   }
   if (/ghi chú|lưu ý nội bộ|\[/i.test(t)) return 'có ghi chú';
   if (/hũ/i.test(t) && !/hũ/i.test(f.name + ' ' + f.weight)) return 'gọi nhầm là hũ';
