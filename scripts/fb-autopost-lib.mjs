@@ -111,11 +111,41 @@ function candidatesFor(theme, products) {
   return pool;
 }
 
+function plainBrand(value) {
+  return String(value || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+}
+
+const VIZA_LABEL = /(?:^|[^a-z0-9])(?:vizabox|viza(?:\s*food)?|good\s*good|cheers|yummy|fresh\s*(?:&|and)?\s*healthy|kita|psdd|premium\s+shrinking|(?:golden|royal)\s+durian)(?=$|[^a-z0-9])/u;
+const VIZA_KEYS = new Set(['fh', 'gg', 'ym', 'kt', 'vz', 'ycnuts']);
+
+export function isVizaFood(p) {
+  if (!p) return false;
+  const fields = [
+    p.maker, p.makerName, p.brandKey, p.brandName, p.brand, p.label, p.supplier,
+    ...(Array.isArray(p.lines) ? p.lines : []),
+    ...(Array.isArray(p.lineNames) ? p.lineNames : []),
+    ...(p.variants || []).flatMap((v) => [v.line, v.lineName]),
+  ].filter((x) => typeof x === 'string' && x.trim());
+  for (const field of fields) {
+    const f = plainBrand(field).trim();
+    if (VIZA_KEYS.has(f) || VIZA_LABEL.test(f)) return true;
+  }
+  // Danh mục ghi rõ là hàng riêng của Mộc Quả thì giữ theo danh mục.
+  if (p.own === true || ['mocqua', 'mq'].includes(plainBrand(p.maker))) return false;
+  if (VIZA_LABEL.test(plainBrand(p.name + ' ' + (p.catalogName || '')))) return true;
+  const skus = [p.sku, p.defaultSku, ...(p.variants || []).map((v) => v.sku)].filter(Boolean).map((x) => String(x).toUpperCase());
+  return skus.some((sku) => /^VZ-/.test(sku) || /^MQ-(?:[A-Z0-9]+-)*(?:GG|YM|FH[A-Z]?|CH[A-Z]?|KT|KITA|VZ|PS)$/.test(sku));
+}
+
 export function chooseProduct(theme, products, state, dateStr) {
   const recent = recentProductIds(state, dateStr);
   const list = candidatesFor(theme, products);
   const fresh = list.filter((p) => !recent.has(p.id));
-  const pool = fresh.length ? fresh : list;
+  let pool = fresh.length ? fresh : list;
+  if (['san-pham', 'qua-tet', 'tang-ai'].includes(theme)) {
+    const viza = fresh.filter(isVizaFood);
+    pool = viza.length ? viza : fresh;
+  }
   if (!pool.length) return null;
   // Trong nhóm đầu (ưu tiên khuyến mãi / chủ lực) xoay theo ngày để không lặp một món.
   const top = pool.slice(0, Math.min(pool.length, 8));

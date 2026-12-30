@@ -1,5 +1,5 @@
 // Bài đăng trang bán /m/...: chỉ lấy trang đã đăng công khai và nội dung công khai từ trang khách đang thấy.
-import { SITE, THEMES, absoluteUrl, dayNumber, isCombo, recentProductIds, vnd } from './fb-autopost-lib.mjs';
+import { SITE, THEMES, absoluteUrl, dayNumber, isCombo, isVizaFood, recentProductIds, vnd } from './fb-autopost-lib.mjs';
 
 export const LANDING_EVERY_DAYS = 3;
 export const LANDING_REPEAT_DAYS = 14;
@@ -54,6 +54,7 @@ export function landingCandidates({ landings, products, deals = new Map() }, sta
     const imagePath = '/m/' + page.slug + '/share.jpg?v=' + stamp;
     out.push({
       id: product.id,
+      viza: isVizaFood(product),
       landingId: page.id || '',
       landingSlug: page.slug,
       name: product.name,
@@ -76,8 +77,34 @@ export function landingCandidates({ landings, products, deals = new Map() }, sta
       _last: last,
     });
   }
-  out.sort((a, b) => a._order - b._order || (a._last === b._last ? 0 : a._last - b._last));
+  const priority = (x) => (x.viza ? 0 : 2) + (Number.isFinite(x._last) ? 1 : 0);
+  out.sort((a, b) => priority(a) - priority(b) || a._order - b._order || (a._last === b._last ? 0 : a._last - b._last));
   return out.map(({ _order, _last, ...facts }) => facts);
+}
+
+// Còn trang bán Viza Food công khai chưa từng đăng thì 11:30 đăng trang bán mỗi ngày.
+export function pendingVizaLandings(bundle, state, dateStr) {
+  return landingCandidates(bundle, state, dateStr)
+    .filter((x) => {
+      if (!x.viza) return false;
+      return !(state?.posts || []).some((p) => p?.date && dayNumber(p.date) <= dayNumber(dateStr) &&
+        (p.landingSlug === x.landingSlug || (p.landingId && p.landingId === x.landingId)));
+    });
+}
+
+export function hasPendingVizaLandings(bundle, state, dateStr) {
+  return pendingVizaLandings(bundle, state, dateStr).length > 0;
+}
+
+// Giữ 120 bài gần nhất và lần đăng cuối của mỗi trang bán để không bắt đầu lại vòng đầu.
+export function retainPostHistory(posts, limit = 120) {
+  const start = Math.max(0, posts.length - limit);
+  const latest = new Map();
+  posts.forEach((p, i) => {
+    if (p?.landingSlug || p?.landingId) latest.set(p.landingId || p.landingSlug, i);
+  });
+  const keep = new Set(latest.values());
+  return posts.filter((_, i) => i >= start || keep.has(i));
 }
 
 function decodeHtml(s) {
