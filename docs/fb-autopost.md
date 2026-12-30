@@ -6,7 +6,7 @@ Mỗi ngày có **3 bài**, khoảng **08:30, 11:30 và 20:00 giờ Việt Nam**
 
 1. Đọc công tắc **"Tự đăng bài lên Facebook (Fanpage)"** trong `store.json` trên nhánh `catalog-live`. Mặc định **Tắt** → ghi log rồi dừng, không đăng.
 2. Nếu thiếu secret `FB_PAGE_ID` hoặc `FB_PAGE_ACCESS_TOKEN` → ghi log rồi dừng bình thường (không báo đỏ).
-3. Mỗi khung giờ chỉ đăng một bài trong ngày; khung giờ đó đã đăng rồi → không đăng thêm. Giờ Việt Nam lúc bắt đầu chạy xác định khung giờ: trước 10:00 là sáng, từ 10:00 đến trước 16:00 là trưa, từ 16:00 là tối. Bài cũ không ghi khung giờ (bài trang bán ngày 30/12/2026) được tính là bài trưa.
+3. Mỗi khung giờ chỉ đăng một bài trong ngày; khung giờ đó đã đăng rồi → không đăng thêm. Lịch tự động xác định khung giờ theo cron đã kích hoạt, nên dù GitHub chạy trễ vẫn đăng đúng loại bài. Chạy tay có thể chọn **slot**; nếu không chọn thì dùng giờ Việt Nam lúc bắt đầu chạy: trước 10:00 là sáng, từ 10:00 đến trước 16:00 là trưa, từ 16:00 là tối. Bài cũ không ghi khung giờ (bài trang bán ngày 30/12/2026) được tính là bài trưa.
 4. Chọn chủ đề theo khung giờ; hai bài trong cùng một ngày không trùng chủ đề:
    - **08:30 (sáng):** luân phiên kiến thức vui và bài kéo bình luận.
    - **11:30 (trưa):** trang bán vào ngày đăng trang bán; các ngày khác giới thiệu một sản phẩm lẻ.
@@ -18,7 +18,7 @@ Mỗi ngày có **3 bài**, khoảng **08:30, 11:30 và 20:00 giờ Việt Nam**
    - Gợi ý tặng ai / dịp nào
    - Cứ 3 ngày một lần (số ngày kể từ 01/01/1970 chia hết cho 3), bài giới thiệu một trang bán công khai /m/... kèm ảnh chia sẻ của trang đó. Các trang này được lấy từ danh sách đã đăng trên catalog-live; chỉ đăng khi trang trả về HTTP 200 và chỉ dùng nội dung khách đang thấy. Không lặp lại cùng một trang bán trong 14 ngày. Nếu không có trang phù hợp thì giới thiệu một sản phẩm lẻ.
 5. Lấy sản phẩm, giá, ảnh từ danh mục đang bán (mã nguồn `main` + giá/ảnh chủ shop sửa trên `catalog-live`). Bỏ món hết hàng, món ẩn, và món đã đăng trong 10 ngày gần nhất.
-6. Gemini viết caption ngắn, giọng người bán. Mỗi bài được chọn ngẫu nhiên một kiểu mở đầu (câu hỏi, cảm giác khi ăn, khoảnh khắc trong ngày, lời khuyên nhỏ…). Nếu 4 từ đầu trùng với một trong 5 bài gần nhất, hoặc Gemini lỗi, caption sai giá / thiếu link thì thử lại một lần rồi dùng mẫu có sẵn.
+6. Gemini viết caption ngắn, giọng người bán, đúng buổi sáng, trưa hoặc tối của khung giờ; caption nhắc sai buổi sẽ bị loại. Bài sáng chỉ trò chuyện nhẹ nhàng và để một link xem thêm, không nêu giá hay kêu gọi mua. Mỗi bài được chọn ngẫu nhiên một kiểu mở đầu (câu hỏi, cảm giác khi ăn, khoảnh khắc trong ngày, lời khuyên nhỏ…). Nếu 4 từ đầu trùng với một trong 5 bài gần nhất, hoặc Gemini lỗi, caption sai giá / thiếu link thì thử lại một lần rồi dùng mẫu có sẵn.
 7. Đăng bài ảnh qua `/{page-id}/photos`. Ảnh bìa WebP được đổi sang JPEG trước khi đăng vì Facebook không nhận WebP.
 8. Ghi ngày, khung giờ, chủ đề, câu mở đầu, mã sản phẩm, mã bài Facebook vào `fb-autopost-state.json` trên nhánh riêng `fb-autopost-state` (không ghi vào `main` nên không làm Render deploy lại).
 
