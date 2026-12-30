@@ -292,7 +292,7 @@ test('chỉ đăng một bài mỗi khung giờ, bài cũ ngày 30/12 tính là 
 test('workflow chạy 08:30, 11:30 và 20:00 giờ VN', () => {
   const wf = fs.readFileSync(new URL('../.github/workflows/fb-autopost.yml', import.meta.url), 'utf8');
   const crons = [...wf.matchAll(/- cron: '([^']+)'/g)].map((m) => m[1]);
-  assert.deepEqual(crons, ['30 1 * * *', '30 4 * * *', '0 13 * * *']);
+  assert.deepEqual(crons, ['45 0 * * *', '30 1 * * *', '45 3 * * *', '30 4 * * *', '15 12 * * *', '0 13 * * *']);
   assert.match(wf, /slot:\n(?:.*\n){0,10}?\s+- morning\n\s+- noon\n\s+- evening/);
   assert.match(wf, /FB_SLOT:/);
 });
@@ -354,7 +354,7 @@ test('lịch tự động xác định khung giờ theo cron dù chạy trễ', 
   const wf = fs.readFileSync(new URL('../.github/workflows/fb-autopost.yml', import.meta.url), 'utf8');
   assert.match(wf, /FB_SCHEDULE: .*github\.event\.schedule/);
   const runner = fs.readFileSync(new URL('../scripts/fb-autopost.mjs', import.meta.url), 'utf8');
-  assert.match(runner, /scheduled: \(process\.env\.FB_SCHEDULE/);
+  assert.match(runner, /FB_SCHEDULE/);
 });
 
 test('caption đúng buổi trong ngày, bài sáng không chào bán', async () => {

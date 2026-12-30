@@ -16,6 +16,13 @@ import {
 import { hasPendingVizaLandings, landingCandidates, pickLiveLanding, retainPostHistory } from './fb-autopost-landing.mjs';
 import { storyDue, chooseStory, storyStateFields } from './fb-autopost-story.mjs';
 import { resolveSlot, slotTheme, postedInSlot, themeUsedToday, SLOT_LABELS } from './fb-autopost-slots.mjs';
+import {
+  DRAFT_CRONS, SLOT_TIME, resolveMode, latestDraft, draftDecision, shouldPublish, expireDrafts,
+  callbackAction, isOwnerChat, ownerChatIds, applyCallback, draftKeyboard, draftMessage, statusLabel,
+  retainDrafts, selectionState, nextDates, mondayOfNextWeek, vnParts,
+} from './fb-autopost-approval.mjs';
+import { telegramConfig, telegramCall, webhookBlocksPolling } from './fb-autopost-telegram.mjs';
+import { STORY_STYLES } from './fb-autopost-story.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CATALOG_BRANCH = process.env.FB_CATALOG_BRANCH || 'catalog-live';
@@ -53,21 +60,34 @@ function showFile(branch, file) {
 
 function readState() {
   if (process.env.FB_STATE_FILE) {
-    try { return JSON.parse(fs.readFileSync(process.env.FB_STATE_FILE, 'utf8')); } catch { return { posts: [] }; }
+    try { return normalizeState(JSON.parse(fs.readFileSync(process.env.FB_STATE_FILE, 'utf8'))); } catch { return { posts: [], drafts: [] }; }
   }
-  if (!fetchBranch(STATE_BRANCH)) return { posts: [] };
+  if (!fetchBranch(STATE_BRANCH)) return { posts: [], drafts: [] };
   const raw = showFile(STATE_BRANCH, STATE_FILE);
-  if (!raw) return { posts: [] };
+  if (!raw) return { posts: [], drafts: [] };
   try {
     const j = JSON.parse(raw.toString('utf8'));
-    return { posts: Array.isArray(j.posts) ? j.posts : [] };
+    return normalizeState(j);
   } catch {
-    return { posts: [] };
+    return { posts: [], drafts: [] };
   }
 }
 
+function normalizeState(j) {
+  const state = j && typeof j === 'object' ? j : {};
+  return {
+    ...state,
+    posts: Array.isArray(state.posts) ? state.posts : [],
+    drafts: Array.isArray(state.drafts) ? state.drafts : [],
+  };
+}
+
 function saveState(state) {
-  const body = JSON.stringify({ posts: retainPostHistory(state.posts) }, null, 2) + '\n';
+  const body = JSON.stringify({
+    ...state,
+    posts: retainPostHistory(state.posts || []),
+    drafts: retainDrafts(state.drafts || []),
+  }, null, 2) + '\n';
   if (process.env.FB_STATE_FILE) {
     fs.writeFileSync(process.env.FB_STATE_FILE, body);
     return;
@@ -220,6 +240,415 @@ async function verifyFacebook({ pageId, token }) {
   log('---------------------------------------');
 }
 
+async function preparePost({ catalog, snapshot, state, today, slot, forced = '', rewrite = null }) {
+  const pickState = selectionState(state);
+  if (forced && (!DRY || !Object.prototype.hasOwnProperty.call(THEME_LABELS, forced))) {
+    log('Bỏ qua chủ đề chỉ định "' + forced.replace(/[^\w-]/g, '') + '": chỉ dùng khi chạy thử và phải là chủ đề hợp lệ.');
+  }
+  let theme = forced && DRY && Object.prototype.hasOwnProperty.call(THEME_LABELS, forced) ? forced : slotTheme(today, slot);
+  if (!(forced && DRY && Object.prototype.hasOwnProperty.call(THEME_LABELS, forced)) && slot === 'noon') {
+    const { dealBySku } = await import(path.join(ROOT, 'server', 'deals.js'));
+    if (hasPendingVizaLandings({ landings: snapshot?.landings, products: catalog.products || [], deals: dealBySku(catalog) }, pickState, today)) {
+      theme = 'landing';
+      log('Vẫn còn trang bán Viza Food chưa đăng: đăng trang bán hằng ngày.');
+    }
+  }
+  let facts = null;
+  let landingReach = null;
+  if (theme === 'landing') {
+    const { dealBySku } = await import(path.join(ROOT, 'server', 'deals.js'));
+    const candidates = landingCandidates({ landings: snapshot?.landings, products: catalog.products || [], deals: dealBySku(catalog) }, pickState, today);
+    const picked = await pickLiveLanding(candidates, { log });
+    if (picked) {
+      facts = picked.facts;
+      landingReach = picked.reach;
+      log('Trang bán công khai: ' + facts.url + ' – HTTP 200');
+    } else if (forced && DRY && forced === 'landing') {
+      log('::error::Không có trang bán công khai nào phù hợp để chạy thử.');
+      return { error: true };
+    } else {
+      theme = 'san-pham';
+      log('Không có trang bán công khai phù hợp. Dùng chủ đề thường: ' + THEME_LABELS[theme]);
+    }
+  }
+  if (!(forced && DRY && Object.prototype.hasOwnProperty.call(THEME_LABELS, forced)) && storyDue(pickState, today, slot)) {
+    theme = 'cau-chuyen';
+  }
+  if (theme === 'cau-chuyen' && !chooseProduct(theme, catalog.products || [], pickState, today) && !(forced && DRY && forced === 'cau-chuyen')) {
+    theme = slotTheme(today, slot);
+    log('Không có sản phẩm phù hợp để kể chuyện. Dùng chủ đề thường: ' + THEME_LABELS[theme]);
+  }
+  if (themeUsedToday(pickState, today, theme)) {
+    if (!DRY) {
+      log('Chủ đề ' + THEME_LABELS[theme] + ' đã đăng hôm nay, không đăng lại.');
+      return null;
+    }
+    log('Lưu ý: chủ đề này đã đăng hôm nay.');
+  }
+  if (!facts) {
+    const product = chooseProduct(theme, catalog.products || [], pickState, today);
+    if (!product) {
+      log('Không tìm được sản phẩm còn bán phù hợp. Bỏ qua hôm nay.');
+      return null;
+    }
+    facts = productFacts(product);
+  }
+  if (theme === 'cau-chuyen') facts = { ...facts, story: chooseStory(pickState, today) };
+  if (rewrite?.story && theme === 'cau-chuyen') {
+    const styles = STORY_STYLES.map((x) => x.id);
+    const i = Math.max(0, styles.indexOf(rewrite.story.style));
+    facts.story = { ...facts.story, style: styles[(i + 1) % styles.length] };
+  }
+  log(`Chủ đề: ${THEME_LABELS[theme]} (${theme})`);
+  if (theme === 'cau-chuyen') log('Lối kể chuyện: ' + facts.story.style + ' – kiểu mở đầu: ' + facts.story.opener);
+  log(`Sản phẩm: ${facts.name} – ${facts.weight} – ${facts.priceText}${facts.compareText ? ' (giá gốc ' + facts.compareText + ', ' + facts.promoLabel + ')' : ''}`);
+
+  const recent = recentOpeners(pickState);
+  if (rewrite?.opener) recent.push(rewrite.opener);
+  const gem = await writeWithGemini({ apiKey: (process.env.GEMINI_API_KEY || '').trim(), model: MODEL, theme, facts, dateStr: today, recent, slot });
+  const caption = gem.caption || variedTemplateCaption(theme, facts, today, recent, slot);
+  log(gem.caption ? `Caption: Gemini (${MODEL})` : `Caption: mẫu có sẵn (${gem.reason})`);
+
+  const image = facts.image;
+  if (!image) {
+    log('Sản phẩm không có ảnh. Bỏ qua hôm nay.');
+    return null;
+  }
+  const reach = landingReach || await imageReachable(image.url);
+  log(`Ảnh: ${image.url} – HTTP ${reach.status} ${reach.type}${image.convert ? ' (WebP: sẽ đổi sang JPEG trước khi đăng)' : ''}`);
+
+  log('----- CAPTION -----');
+  log(caption);
+  log('-------------------');
+  log('Link: ' + facts.url);
+
+  return { theme, facts, caption, image, reach, landingReach };
+}
+
+
+async function pollTelegram(state, { rewriteDraft } = {}) {
+  const cfg = telegramConfig();
+  if (!cfg.enabled) {
+    log('Chưa có TELEGRAM_BOT_TOKEN hoặc TELEGRAM_CHAT_ID nên không đọc nút duyệt.');
+    return { changed: false, blocked: true };
+  }
+  try {
+    if (await webhookBlocksPolling(cfg.token)) {
+      log('::warning::Bot Telegram đang có webhook nên không đọc được nút duyệt bằng getUpdates. Không xoá webhook.');
+      return { changed: false, blocked: true };
+    }
+  } catch (error) {
+    log('Không kiểm tra được webhook Telegram: ' + (error?.message || 'lỗi'));
+  }
+  let changed = false;
+  let offset = Number.isInteger(state.telegramOffset) ? state.telegramOffset : undefined;
+  for (let page = 0; page < 5; page++) {
+    let updates;
+    try {
+      updates = await telegramCall(cfg.token, 'getUpdates', {
+        timeout: 0,
+        limit: 50,
+        allowed_updates: ['callback_query'],
+        ...(offset ? { offset } : {}),
+      });
+    } catch (error) {
+      log('Không đọc được Telegram: ' + (error?.message || 'lỗi'));
+      return { changed, blocked: true };
+    }
+    if (!Array.isArray(updates) || !updates.length) break;
+    for (const update of updates) {
+      offset = update.update_id + 1;
+      state.telegramOffset = offset;
+      changed = true;
+      const cb = update.callback_query;
+      if (!cb) continue;
+      const chatId = cb.message?.chat?.id ?? cb.from?.id;
+      if (!isOwnerChat(chatId, cfg.chatIds)) continue;
+      const parsed = callbackAction(cb.data);
+      if (!parsed) {
+        await telegramCall(cfg.token, 'answerCallbackQuery', { callback_query_id: cb.id, text: 'Nút không hợp lệ.' }).catch(() => {});
+        continue;
+      }
+      const result = applyCallback(state, { ...parsed, now: new Date() });
+      const draft = result.draft;
+      let note = 'Đã ghi nhận.';
+      if (result.reason === 'approved') note = 'Đã duyệt';
+      else if (result.reason === 'rejected') note = 'Đã bỏ';
+      else if (result.reason === 'rewrite') note = 'Đang viết lại';
+      else if (result.reason === 'superseded') note = 'Bản này đã được thay.';
+      else if (result.reason === 'posted') note = 'Bài đã đăng.';
+      else if (result.reason === 'expired') note = 'Bản nháp đã hết hạn.';
+      else if (result.reason === 'missing') note = 'Không thấy bản nháp.';
+      await telegramCall(cfg.token, 'answerCallbackQuery', { callback_query_id: cb.id, text: note }).catch(() => {});
+      if (result.ok && result.reason === 'rewrite' && rewriteDraft) {
+        await rewriteDraft(draft);
+      } else if (draft && cb.message) {
+        await showDraftStatus(cfg, draft, cb.message);
+      }
+    }
+    if (updates.length < 50) break;
+  }
+  return { changed, blocked: false };
+}
+
+async function showDraftStatus(cfg, draft, message) {
+  const link = draft.fbPostId ? 'https://www.facebook.com/' + draft.fbPostId : '';
+  const label = statusLabel(draft.status, link);
+  const text = draftMessage(draft, SLOT_LABELS[draft.slot]) + '\n\nTrạng thái: ' + label;
+  const chatId = message.chat.id;
+  const messageId = message.message_id;
+  const keyboard = draft.status === 'approved'
+    ? { inline_keyboard: [draftKeyboard(draft.id).inline_keyboard[0].filter((b) => !b.callback_data.startsWith('mq:a:'))] }
+    : { inline_keyboard: [] };
+  try {
+    if (message.photo) {
+      await telegramCall(cfg.token, 'editMessageCaption', {
+        chat_id: chatId,
+        message_id: messageId,
+        caption: text.slice(0, 1000),
+        reply_markup: keyboard,
+      });
+    } else {
+      await telegramCall(cfg.token, 'editMessageText', {
+        chat_id: chatId,
+        message_id: messageId,
+        text: text.slice(0, 3900),
+        reply_markup: keyboard,
+        disable_web_page_preview: true,
+      });
+    }
+  } catch (error) {
+    log('Không sửa được tin Telegram: ' + (error?.message || 'lỗi'));
+  }
+}
+
+function makeDraftId(dateStr, slot, version) {
+  return dateStr.replaceAll('-', '') + '-' + slot + '-' + version;
+}
+
+async function sendDraft(draft) {
+  const cfg = telegramConfig();
+  if (!cfg.enabled) {
+    log('Chưa có secret Telegram nên không gửi bản nháp.');
+    return false;
+  }
+  const text = draftMessage(draft, SLOT_LABELS[draft.slot]);
+  const keyboard = draftKeyboard(draft.id);
+  let sent = null;
+  for (const chatId of cfg.chatIds) {
+    try {
+      let photoSent = false;
+      if (draft.imageUrl && text.length <= 1000) {
+        try {
+          sent = await telegramCall(cfg.token, 'sendPhoto', {
+            chat_id: chatId,
+            photo: draft.imageUrl,
+            caption: text.slice(0, 1024),
+            reply_markup: keyboard,
+          });
+          draft.telegramKind = 'photo';
+          photoSent = true;
+        } catch (error) {
+          log('Không gửi được ảnh xem trước, gửi bản nháp dạng chữ.');
+        }
+      }
+      if (!photoSent) {
+        if (draft.imageUrl) {
+          await telegramCall(cfg.token, 'sendPhoto', { chat_id: chatId, photo: draft.imageUrl }).catch(() => null);
+        }
+        sent = await telegramCall(cfg.token, 'sendMessage', {
+          chat_id: chatId,
+          text,
+          reply_markup: keyboard,
+          disable_web_page_preview: false,
+        });
+        draft.telegramKind = 'text';
+      }
+      draft.telegramChatIndex = cfg.chatIds.indexOf(chatId);
+      draft.telegramMessageId = sent?.message_id;
+    } catch (error) {
+      log('Không gửi được bản nháp Telegram: ' + (error?.message || 'lỗi'));
+      return false;
+    }
+  }
+  draft.sentAt = new Date().toISOString();
+  draft.status = 'pending';
+  return true;
+}
+
+function storeDraft(state, { date, slot, prepared, version }) {
+  const facts = prepared.facts;
+  const draft = {
+    id: makeDraftId(date, slot, version),
+    date,
+    slot,
+    version,
+    theme: prepared.theme,
+    themeLabel: THEME_LABELS[prepared.theme] || prepared.theme,
+    productId: facts.id,
+    sku: facts.sku,
+    productName: facts.name,
+    caption: prepared.caption,
+    imageUrl: prepared.image?.url || facts.image?.url || '',
+    imagePath: prepared.image?.path || facts.image?.path || '',
+    imageConvert: Boolean(prepared.image?.convert || facts.image?.convert),
+    link: facts.url,
+    facts,
+    landingSlug: facts.landingSlug,
+    landingId: facts.landingId,
+    opener: openerOf(prepared.caption),
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+    ...storyStateFields(facts),
+  };
+  state.drafts = state.drafts || [];
+  state.drafts.push(draft);
+  return draft;
+}
+
+async function publishDraft(draft, { catalog, mediaDir, state }) {
+  const pageId = (process.env.FB_PAGE_ID || '').trim();
+  const token = (process.env.FB_PAGE_ACCESS_TOKEN || '').trim();
+  if (!pageId || !token) {
+    log('Thiếu secret Facebook, không đăng.');
+    return false;
+  }
+  const facts = draft.facts || {};
+  const image = facts.image || { url: draft.imageUrl, path: draft.imagePath, convert: draft.imageConvert };
+  if (!image?.url) {
+    log('Bản nháp không có ảnh, không đăng.');
+    return false;
+  }
+  const reach = await imageReachable(image.url);
+  if (!reach.ok) {
+    log('::warning::Ảnh không tải được, không đăng bản nháp ' + draft.id);
+    return false;
+  }
+  let jpegBytes = null;
+  if (image.convert && image.remote) {
+    const downloaded = await fetch(image.url, { signal: AbortSignal.timeout(30000) });
+    if (!downloaded.ok) return false;
+    const sharp = (await import('sharp')).default;
+    jpegBytes = await sharp(Buffer.from(await downloaded.arrayBuffer())).flatten({ background: '#ffffff' }).jpeg({ quality: 88 }).toBuffer();
+  } else if (image.convert) {
+    const file = localImagePath(image.path, mediaDir);
+    if (!file || !fs.existsSync(file)) {
+      log('::warning::Không thấy file ảnh WebP. Không đăng.');
+      return false;
+    }
+    const sharp = (await import('sharp')).default;
+    jpegBytes = await sharp(file).flatten({ background: '#ffffff' }).jpeg({ quality: 88 }).toBuffer();
+  }
+  const postId = await postPhoto({ pageId, token, caption: draft.caption, imageUrl: image.url, jpegBytes });
+  draft.status = 'posted';
+  draft.fbPostId = postId;
+  draft.postedAt = new Date().toISOString();
+  state.posts.push({
+    date: draft.date,
+    slot: draft.slot,
+    theme: draft.theme,
+    opener: draft.opener || openerOf(draft.caption),
+    productId: draft.productId,
+    sku: draft.sku,
+    ...(draft.landingSlug ? { landingId: draft.landingId, landingSlug: draft.landingSlug } : {}),
+    fbPostId: postId,
+    at: new Date().toISOString(),
+    ...(draft.storyStyle ? { storyStyle: draft.storyStyle, storyOpener: draft.storyOpener, storyFruit: draft.storyFruit, storyNextGap: draft.storyNextGap } : {}),
+  });
+  log('Đã đăng lên Fanpage. Mã bài: ' + postId);
+  const cfg = telegramConfig();
+  if (cfg.enabled && draft.telegramMessageId && cfg.chatIds[draft.telegramChatIndex || 0]) {
+    await showDraftStatus(cfg, draft, {
+      chat: { id: cfg.chatIds[draft.telegramChatIndex || 0] },
+      message_id: draft.telegramMessageId,
+      photo: draft.telegramKind === 'photo' ? [{}] : undefined,
+    });
+  }
+  return true;
+}
+
+async function rewriteDraft(state, draft, ctx) {
+  const previous = (state.drafts || []).filter((d) => d.date === draft.date && d.slot === draft.slot);
+  const version = Math.max(0, ...previous.map((d) => d.version || 0)) + 1;
+  for (const item of previous) {
+    if (item.status !== 'posted') item.status = 'superseded';
+  }
+  const prepared = await preparePost({
+    catalog: ctx.catalog,
+    snapshot: ctx.snapshot,
+    state,
+    today: draft.date,
+    slot: draft.slot,
+    rewrite: { opener: draft.opener, story: draft.facts?.story },
+  });
+  if (!prepared || prepared.error) {
+    draft.status = 'pending';
+    log('Không viết lại được bản nháp.');
+    return;
+  }
+  const next = storeDraft(state, { date: draft.date, slot: draft.slot, prepared, version });
+  const ok = await sendDraft(next);
+  if (!ok) {
+    next.status = 'superseded';
+    draft.status = 'pending';
+    log('Bản viết lại chưa gửi được Telegram, giữ bản trước.');
+  }
+  const cfg = telegramConfig();
+  if (cfg.enabled && draft.telegramMessageId) {
+    await showDraftStatus(cfg, draft, {
+      chat: { id: cfg.chatIds[draft.telegramChatIndex || 0] },
+      message_id: draft.telegramMessageId,
+      photo: draft.telegramKind === 'photo' ? [{}] : undefined,
+    });
+  }
+}
+
+async function weeklyPlan({ catalog, snapshot, state, today }) {
+  const start = mondayOfNextWeek(today);
+  const lines = ['Kế hoạch Fanpage Mộc Quả tuần ' + start];
+  const sim = selectionState(state);
+  sim.posts = [...(sim.posts || [])];
+  for (const date of nextDates(start, 7)) {
+    for (const slot of ['morning', 'noon', 'evening']) {
+      let theme = slotTheme(date, slot);
+      if (slot === 'noon') {
+        const { dealBySku } = await import(path.join(ROOT, 'server', 'deals.js'));
+        if (hasPendingVizaLandings({ landings: snapshot?.landings, products: catalog.products || [], deals: dealBySku(catalog) }, sim, date)) theme = 'landing';
+        else if (theme === 'landing') {
+          const candidates = landingCandidates({ landings: snapshot?.landings, products: catalog.products || [], deals: dealBySku(catalog) }, sim, date);
+          if (!candidates.length) theme = 'san-pham';
+        }
+      }
+      if (storyDue(sim, date, slot)) theme = 'cau-chuyen';
+      let name = '';
+      if (theme === 'landing') {
+        const { dealBySku } = await import(path.join(ROOT, 'server', 'deals.js'));
+        const candidates = landingCandidates({ landings: snapshot?.landings, products: catalog.products || [], deals: dealBySku(catalog) }, sim, date);
+        const picked = candidates[0];
+        name = picked ? picked.name : '';
+        if (picked) sim.posts.push({ date, slot, theme, productId: picked.id, landingSlug: picked.landingSlug, landingId: picked.landingId });
+      } else {
+        const product = chooseProduct(theme, catalog.products || [], sim, date);
+        name = product?.name || '';
+        if (product) {
+          const story = theme === 'cau-chuyen' ? chooseStory(sim, date) : null;
+          sim.posts.push({ date, slot, theme, productId: product.id, ...(story ? { storyStyle: story.style, storyOpener: story.opener, storyFruit: product.name, storyNextGap: story.nextGap } : {}) });
+        }
+      }
+      lines.push(date + ' ' + SLOT_TIME[slot] + ' · ' + (THEME_LABELS[theme] || theme) + (name ? ' · ' + name : ''));
+    }
+  }
+  lines.push('Đây là kế hoạch dự kiến. Mỗi bài vẫn gửi bản nháp trước giờ đăng để anh duyệt hoặc bỏ.');
+  return lines.join('\n');
+}
+
+function slotInstantSafe(draft) {
+  const mins = { morning: 8 * 60 + 30, noon: 11 * 60 + 30, evening: 20 * 60 }[draft.slot] || 0;
+  const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+  const mm = String(mins % 60).padStart(2, '0');
+  return Date.parse(draft.date + 'T' + hh + ':' + mm + ':00+07:00');
+}
+
 async function main() {
   const startedAt = new Date();
   const today = process.env.FB_DATE || vnDate(startedAt);
@@ -236,18 +665,148 @@ async function main() {
 
   const pageId = (process.env.FB_PAGE_ID || '').trim();
   const token = (process.env.FB_PAGE_ACCESS_TOKEN || '').trim();
-  if (!DRY && (!pageId || !token)) {
-    const missing = [!pageId && 'FB_PAGE_ID', !token && 'FB_PAGE_ACCESS_TOKEN'].filter(Boolean).join(', ');
-    log(`Chưa có secret ${missing} trong GitHub (Settings → Secrets and variables → Actions). Bỏ qua, không đăng bài.`);
-    return 0;
-  }
 
   if (DRY && pageId && token) await verifyFacebook({ pageId, token });
 
-  const slot = resolveSlot({ forced: (process.env.FB_SLOT || '').trim(), scheduled: (process.env.FB_SCHEDULE || '').trim(), now: startedAt });
+  const scheduled = (process.env.FB_SCHEDULE || '').trim();
+  const forcedSlot = (process.env.FB_SLOT || '').trim();
+  const modeInfo = resolveMode({
+    scheduled,
+    forcedMode: (process.env.FB_MODE || '').trim(),
+    forcedSlot,
+    now: startedAt,
+  });
+  const draftSchedule = Boolean(scheduled && DRAFT_CRONS[scheduled]);
+  const slot = modeInfo.slot || resolveSlot({ forced: forcedSlot, scheduled: draftSchedule ? '' : scheduled, now: startedAt });
+  log('Chế độ: ' + modeInfo.mode);
   log('Khung giờ: ' + SLOT_LABELS[slot] + ' (' + slot + ')');
 
   const state = readState();
+  expireDrafts(state, startedAt);
+  const ctx = { catalog, snapshot, mediaDir };
+  let telegramBlocked = false;
+  if (!DRY) {
+    const polled = await pollTelegram(state, { rewriteDraft: (draft) => rewriteDraft(state, draft, ctx) });
+    telegramBlocked = Boolean(polled?.blocked);
+  }
+
+  if (modeInfo.mode === 'draft' && !DRY) {
+    if (postedInSlot(state, today, slot)) {
+      log('Khung giờ này đã đăng, không soạn nháp.');
+      saveState(state);
+      return 0;
+    }
+    const existing = latestDraft(state, today, slot);
+    if (existing && existing.sentAt && existing.status !== 'rejected') {
+      log('Đã có bản nháp cho khung này, không gửi trùng.');
+      saveState(state);
+      return 0;
+    }
+    const prepared = await preparePost({ catalog, snapshot, state, today, slot });
+    if (!prepared || prepared.error) {
+      saveState(state);
+      return 0;
+    }
+    const version = (state.drafts || []).filter((d) => d.date === today && d.slot === slot).length + 1;
+    const draft = storeDraft(state, { date: today, slot, prepared, version });
+    const sent = await sendDraft(draft);
+    log(sent ? 'Đã gửi bản nháp Telegram.' : 'Chưa gửi được bản nháp Telegram.');
+    if (vnParts(startedAt).weekday === 0 && slot === 'evening' && state.weeklyPlanSent !== mondayOfNextWeek(today)) {
+      const plan = await weeklyPlan({ catalog, snapshot, state, today });
+      const cfg = telegramConfig();
+      if (cfg.enabled) {
+        for (const chatId of cfg.chatIds) {
+          await telegramCall(cfg.token, 'sendMessage', { chat_id: chatId, text: plan, disable_web_page_preview: true });
+        }
+        state.weeklyPlanSent = mondayOfNextWeek(today);
+        log('Đã gửi kế hoạch tuần.');
+      }
+    }
+    saveState(state);
+    return 0;
+  }
+
+  if (modeInfo.mode === 'test') {
+    if (process.env.FB_TELEGRAM_TEST !== '1') {
+      log('Chế độ thử không được phép gửi tin và không đăng Facebook.');
+      return 0;
+    }
+    const tomorrow = nextDates(today, 2)[1];
+    const testDate = !process.env.FB_DATE && Date.now() >= Date.parse(today + 'T' + SLOT_TIME[slot] + ':00+07:00') ? tomorrow : today;
+    const prepared = await preparePost({ catalog, snapshot, state, today: testDate, slot });
+    if (!prepared || prepared.error) return 1;
+    const draft = storeDraft({ drafts: [] }, { date: testDate, slot, prepared, version: 1 });
+    draft.id = 'test-' + draft.id;
+    draft.test = true;
+    const ok = await sendDraft(draft);
+    log(ok ? 'Đã gửi một tin thử Telegram. Không đăng Facebook, không ghi lịch sử.' : 'Không gửi được tin thử Telegram.');
+    return ok ? 0 : 1;
+  }
+
+  if (modeInfo.mode === 'plan' && !DRY) {
+    const plan = await weeklyPlan({ catalog, snapshot, state, today });
+    log(plan);
+    const cfg = telegramConfig();
+    if (cfg.enabled) {
+      for (const chatId of cfg.chatIds) {
+        await telegramCall(cfg.token, 'sendMessage', { chat_id: chatId, text: plan, disable_web_page_preview: true });
+      }
+    }
+    saveState(state);
+    return 0;
+  }
+
+  if (!DRY && modeInfo.mode === 'post' && (!pageId || !token)) {
+    const missing = [!pageId && 'FB_PAGE_ID', !token && 'FB_PAGE_ACCESS_TOKEN'].filter(Boolean).join(', ');
+    log('Chưa có secret ' + missing + ' trong GitHub. Không đăng bài.');
+    saveState(state);
+    return 0;
+  }
+
+  if (!DRY && modeInfo.mode === 'post' && telegramBlocked) {
+    log('Không đọc được nút Telegram. Không đăng để khỏi bỏ qua nút Bỏ.');
+    saveState(state);
+    return 0;
+  }
+
+  if (!DRY && modeInfo.mode === 'post') {
+    const draft = latestDraft(state, today, slot);
+    if (postedInSlot(state, today, slot)) {
+      log('Khung giờ này đã đăng rồi, không đăng thêm.');
+      saveState(state);
+      return 0;
+    }
+    if (!draft) {
+      log('Chưa có bản nháp Telegram cho khung này nên không đăng.');
+    } else if (draftDecision(draft) === 'rejected') {
+      log('Bản nháp đã bị bỏ, không đăng.');
+    } else if (!shouldPublish(draft, startedAt)) {
+      log('Bản nháp chưa đủ điều kiện đăng: ' + draftDecision(draft));
+    } else {
+      await publishDraft(draft, { catalog, mediaDir, state });
+    }
+    const overdue = (state.drafts || []).filter((d) => {
+      if (!d || d.status === 'superseded') return false;
+      if (d.date === today && d.slot === slot) return false;
+      if (postedInSlot(state, d.date, d.slot)) return false;
+      const latest = latestDraft(state, d.date, d.slot);
+      if (!latest || latest.id !== d.id) return false;
+      if (slotInstantSafe(d) > startedAt.getTime()) return false;
+      return shouldPublish(d, startedAt);
+    });
+    if (overdue.length) {
+      overdue.sort((a, b) => String(a.date + a.slot).localeCompare(String(b.date + b.slot)));
+      log('Đăng bù một bản nháp đã qua giờ: ' + overdue[0].id);
+      await publishDraft(overdue[0], { catalog, mediaDir, state });
+    }
+    saveState(state);
+    return 0;
+  }
+  if (!DRY) {
+    log('Chế độ này không đăng trực tiếp lên Facebook.');
+    saveState(state);
+    return 0;
+  }
   if (postedInSlot(state, today, slot)) {
     log('Khung giờ ' + SLOT_LABELS[slot] + ' ngày ' + today + ' đã đăng rồi' + (DRY ? '; chạy thử vẫn soạn bài để xem trước.' : ', không đăng thêm.'));
     if (!DRY) return 0;

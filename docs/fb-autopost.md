@@ -26,7 +26,15 @@ Mỗi ngày có **3 bài**, khoảng **08:30, 11:30 và 20:00 giờ Việt Nam**
 
 ## Lịch
 
-- Tự động mỗi ngày: 08:30 giờ VN (cron `30 1 * * *` UTC), 11:30 giờ VN (cron `30 4 * * *` UTC), 20:00 giờ VN (cron `0 13 * * *` UTC). GitHub có thể chạy trễ.
+- Soạn nháp và gửi Telegram khoảng 45 phút trước mỗi khung: 07:45, 10:45 và 19:15 giờ VN (cron `45 0 * * *`, `45 3 * * *`, `15 12 * * *` UTC).
+- Đăng lúc 08:30, 11:30 và 20:00 giờ VN (cron `30 1 * * *`, `30 4 * * *`, `0 13 * * *` UTC). GitHub có thể chạy trễ.
+- Mỗi bản nháp Telegram có khung giờ, chủ đề, sản phẩm, caption đầy đủ, link và ảnh nếu gửi được, kèm ba nút: **✅ Duyệt**, **❌ Bỏ**, **🔄 Viết lại**. Tin nháp ghi: "Không phản hồi sau 45 phút bài sẽ tự đăng."
+- Tới giờ đăng: đăng bản mới nhất nếu đã duyệt hoặc chưa có phản hồi. Chỉ **❌ Bỏ** mới chặn đăng. **🔄 Viết lại** tạo bản mới với lối viết hoặc câu mở đầu khác; bản cũ được đánh dấu đã thay.
+- Nếu duyệt hoặc không phản hồi sau khi giờ đăng đã qua, lần chạy khung kế tiếp đăng bù tối đa một bản. Bản nháp quá khoảng 24 giờ mà chưa đăng thì hết hạn.
+- Chủ nhật, lúc gửi nháp 19:15, bot gửi thêm kế hoạch tuần sau: chủ đề và sản phẩm dự kiến của 21 khung.
+- Chỉ nhận nút từ chat của chủ shop. Nếu bot đang có webhook thì không đọc được nút và không xoá webhook; khi đó không tự đăng, để khỏi bỏ qua một lần bấm Bỏ.
+- Công tắc **Tự đăng bài lên Facebook (Fanpage)** trong /admin vẫn là công tắc chính. Tắt thì không soạn nháp và không đăng.
+- Cần secret GitHub `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` của bot báo đơn Mộc Quả.
 - Chạy tay: tab **Actions** → **Tự đăng bài Fanpage Mộc Quả** → **Run workflow**. Tick **dry_run** để chỉ xem caption và ảnh, không đăng. Chọn **slot** = morning, noon hoặc evening để chỉ định khung giờ. Chọn **force_theme** = landing (hoặc chủ đề khác) để chạy thử riêng chủ đề đó.
 
 ## Thêm 2 secret Facebook
