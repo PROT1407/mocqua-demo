@@ -155,6 +155,62 @@ async function postPhoto({ pageId, token, caption, imageUrl, jpegBytes }) {
   return data.post_id || data.id || '';
 }
 
+// Chạy thử: chỉ đọc thông tin trang và token bằng GET, không bao giờ đăng bài.
+async function verifyFacebook({ pageId, token }) {
+  const safe = (value) => {
+    let out = String(value ?? '');
+    for (const secret of [token, encodeURIComponent(token), (process.env.FB_PAGE_ACCESS_TOKEN || '')].filter(Boolean)) {
+      out = out.split(secret).join('***');
+    }
+    return out
+      .replace(/(access_token|input_token)=[^&\s]+/gi, '$1=***')
+      .replace(/EAA[A-Za-z0-9]+/g, '***')
+      .replace(/[\r\n]+/g, ' ')
+      .slice(0, 500);
+  };
+  const time = (value) => {
+    if (value === 0) return '0 (không bao giờ hết hạn)';
+    if (typeof value !== 'number' || !Number.isFinite(value)) return 'không rõ';
+    const vn = new Date((value + 7 * 3600) * 1000).toISOString().slice(0, 16).replace('T', ' ');
+    return vn + ' (giờ VN)';
+  };
+  const get = async (url, headers = {}) => {
+    const res = await fetch(url, { method: 'GET', headers, signal: AbortSignal.timeout(20000) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data?.error) {
+      const err = data?.error;
+      const code = err?.code != null ? ' (mã ' + err.code + ')' : '';
+      throw new Error('HTTP ' + res.status + code + ': ' + safe(err?.message || 'không có chi tiết'));
+    }
+    return data || {};
+  };
+
+  log('----- KIỂM TRA FACEBOOK (chỉ đọc) -----');
+  try {
+    const page = await get(GRAPH + '/' + encodeURIComponent(pageId) + '?fields=id,name', { authorization: 'Bearer ' + token });
+    log('Trang: ' + safe(page.name) + ' – ID: ' + safe(page.id));
+    if (String(page.id || '') !== pageId) log('::warning::ID trang trả về khác với FB_PAGE_ID.');
+  } catch (error) {
+    log('Không đọc được thông tin trang Facebook: ' + safe(error?.message || error?.name));
+  }
+  try {
+    const query = new URLSearchParams({ input_token: token, access_token: token });
+    const { data } = await get(GRAPH + '/debug_token?' + query.toString());
+    if (!data || typeof data !== 'object') throw new Error('không có dữ liệu token');
+    const scopes = Array.isArray(data.scopes) ? data.scopes.map((x) => safe(x)) : [];
+    log('Loại token: ' + safe(data.type || 'không rõ'));
+    log('is_valid: ' + String(data.is_valid === true));
+    log('expires_at: ' + time(data.expires_at));
+    log('data_access_expires_at: ' + time(data.data_access_expires_at));
+    log('Quyền (scopes): ' + (scopes.length ? scopes.join(', ') : '(không có)'));
+    log('pages_manage_posts: ' + (scopes.includes('pages_manage_posts') ? 'CÓ' : 'THIẾU'));
+    if (data.error) log('Lỗi token: ' + safe(data.error.message || data.error.code));
+  } catch (error) {
+    log('Không kiểm tra được debug_token, bỏ qua bước này: ' + safe(error?.message || error?.name));
+  }
+  log('---------------------------------------');
+}
+
 async function main() {
   const today = process.env.FB_DATE || vnDate();
   log(`Tự đăng bài Fanpage Mộc Quả – ngày ${today} (giờ VN)${DRY ? ' – CHẠY THỬ (dry run, không đăng)' : ''}`);
@@ -175,6 +231,8 @@ async function main() {
     log(`Chưa có secret ${missing} trong GitHub (Settings → Secrets and variables → Actions). Bỏ qua, không đăng bài.`);
     return 0;
   }
+
+  if (DRY && pageId && token) await verifyFacebook({ pageId, token });
 
   const state = readState();
   if (!DRY && state.posts.some((p) => p.date === today)) {
