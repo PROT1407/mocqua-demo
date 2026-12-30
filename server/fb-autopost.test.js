@@ -71,7 +71,7 @@ test('caption mẫu có giá thật, link và hashtag', () => {
 
 test('loại caption Gemini có giá lạ, thiếu link hoặc gọi nhầm hũ', () => {
   const f = lib.productFacts(combo);
-  const good = 'Quà Tết đây ạ\nGiá khuyến mãi 150.000đ\nXem tại ' + f.url + '\n#mocqua #traicaysay';
+  const good = 'Quà Tết đây ạ\nGiá khuyến mãi 150.000đ, giá gốc 167.000đ\nXem tại ' + f.url + '\n#mocqua #traicaysay';
   assert.equal(lib.validateCaption(good, 'qua-tet', f, '2027-01-02'), '');
   assert.match(lib.validateCaption(good.replace('150.000đ', '140.000đ'), 'qua-tet', f, '2027-01-02'), /giá lạ/);
   assert.match(lib.validateCaption(good.replace(f.url, ''), 'qua-tet', f, '2027-01-02'), /link/);
@@ -232,5 +232,113 @@ test('Gemini lỗi thì thử lại đúng một lần rồi mới bỏ để d�
       assert.equal(result.caption, '');
       assert.match(result.reason, /thử lại 1 lần/);
     }
+  }
+});
+
+const slotsLib = await import('../scripts/fb-autopost-slots.mjs');
+
+test('ba khung giờ theo giờ Việt Nam và có thể chọn tay', () => {
+  const at = (vn) => new Date('2026-12-31T' + vn + ':00+07:00');
+  for (const [time, slot] of [['00:00', 'morning'], ['08:30', 'morning'], ['09:59', 'morning'], ['10:00', 'noon'], ['11:30', 'noon'], ['15:59', 'noon'], ['16:00', 'evening'], ['20:00', 'evening'], ['23:59', 'evening']]) {
+    assert.equal(slotsLib.resolveSlot({ now: at(time) }), slot, time);
+  }
+  for (const slot of slotsLib.SLOTS) assert.equal(slotsLib.resolveSlot({ forced: slot, now: at('20:00') }), slot);
+  assert.equal(slotsLib.resolveSlot({ forced: 'auto', now: at('11:30') }), 'noon');
+  assert.throws(() => slotsLib.resolveSlot({ forced: 'night' }));
+});
+
+test('chủ đề theo khung giờ và trang bán cứ 3 ngày một lần', () => {
+  const evening = new Set(), morning = new Set();
+  for (let i = 0; i < 30; i++) {
+    const d = day(i);
+    const m = slotsLib.slotTheme(d, 'morning');
+    const n = slotsLib.slotTheme(d, 'noon');
+    const e = slotsLib.slotTheme(d, 'evening');
+    assert.ok(['kien-thuc', 'binh-luan'].includes(m));
+    assert.notEqual(m, slotsLib.slotTheme(day(i + 1), 'morning'));
+    assert.equal(n, lib.dayNumber(d) % 3 === 0 ? 'landing' : 'san-pham');
+    assert.ok(['qua-tet', 'tang-ai'].includes(e));
+    assert.equal(new Set([m, n, e]).size, 3);
+    evening.add(e);
+    morning.add(m);
+  }
+  assert.equal(evening.size, 2);
+  assert.equal(morning.size, 2);
+  assert.notDeepEqual(lib.knowledgeForDate(day(0)), lib.knowledgeForDate(day(2)));
+  assert.notDeepEqual(lib.askForDate(day(1)), lib.askForDate(day(3)));
+});
+
+test('chỉ đăng một bài mỗi khung giờ, bài cũ ngày 30/12 tính là bài trưa', () => {
+  const legacy = { date: '2026-12-30', theme: 'landing', fbPostId: '1441431622387090_122120959737557522' };
+  const state = { posts: [legacy] };
+  assert.equal(slotsLib.postedInSlot(state, '2026-12-30', 'noon'), true);
+  assert.equal(slotsLib.postedInSlot(state, '2026-12-30', 'morning'), false);
+  assert.equal(slotsLib.postedInSlot(state, '2026-12-30', 'evening'), false);
+  state.posts.push({ date: '2026-12-30', slot: 'morning', theme: 'kien-thuc' });
+  state.posts.push({ date: '2026-12-30', slot: 'evening', theme: 'qua-tet' });
+  for (const slot of slotsLib.SLOTS) {
+    assert.equal(slotsLib.postedInSlot(state, '2026-12-30', slot), true);
+    assert.equal(slotsLib.postedInSlot(state, '2026-12-31', slot), false);
+  }
+  assert.equal(slotsLib.themeUsedToday(state, '2026-12-30', 'landing'), true);
+  assert.equal(slotsLib.themeUsedToday(state, '2026-12-31', 'landing'), false);
+  assert.deepEqual(lib.recentOpeners({ posts: [legacy] }), ['mộc quả mời nhà']);
+  const runner = fs.readFileSync(new URL('../scripts/fb-autopost.mjs', import.meta.url), 'utf8');
+  assert.match(runner, /postedInSlot\(state, today, slot\)/);
+  assert.match(runner, /themeUsedToday\(state, today, theme\)/);
+  assert.match(runner, /state\.posts\.push\(\{ date: today, slot, theme, opener: openerOf\(caption\)/);
+});
+
+test('workflow chạy 08:30, 11:30 và 20:00 giờ VN', () => {
+  const wf = fs.readFileSync(new URL('../.github/workflows/fb-autopost.yml', import.meta.url), 'utf8');
+  const crons = [...wf.matchAll(/- cron: '([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(crons, ['30 1 * * *', '30 4 * * *', '0 13 * * *']);
+  assert.match(wf, /slot:\n(?:.*\n){0,10}?\s+- morning\n\s+- noon\n\s+- evening/);
+  assert.match(wf, /FB_SLOT:/);
+});
+
+test('Gemini đổi câu mở đầu nếu trùng 4 từ đầu của 5 bài gần nhất', async () => {
+  const f = lib.productFacts(single);
+  const dup = '🥭 Mộc Quả, mời anh chị thưởng thức Xoài thử.\nGiá hiện tại là 89.000đ.\nAnh chị xem thêm tại ' + f.url;
+  const good = 'Giờ nghỉ giữa buổi có thêm chút Xoài thử cũng vui.\nGiá hiện tại là 89.000đ.\nAnh chị xem thêm tại ' + f.url;
+  const state = { posts: [
+    { opener: 'câu mở đầu cũ' },
+    { opener: 'một hai ba bốn' },
+    { opener: 'năm sáu bảy tám' },
+    { opener: 'thêm một câu nữa' },
+    { opener: 'trên bàn trà hôm' },
+    { opener: 'mộc quả mời anh' },
+  ] };
+  const recent = lib.recentOpeners(state);
+  assert.equal(recent.length, 5);
+  assert.ok(!recent.includes('câu mở đầu cũ'));
+  assert.equal(lib.repeatedOpener(dup, recent), true);
+
+  for (const outputs of [[dup, good], [dup, dup]]) {
+    const prompts = [];
+    const fetchImpl = async (_url, opts) => {
+      prompts.push(JSON.parse(opts.body).contents[0].parts[0].text);
+      const text = outputs[prompts.length - 1];
+      return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text }] } }] }) };
+    };
+    const result = await lib.writeWithGemini({ apiKey: 'test', model: 'test', theme: 'san-pham', facts: f, dateStr: day(1), fetchImpl, recent, random: () => 0.5 });
+    assert.equal(prompts.length, 2);
+    assert.ok(prompts[0].includes(lib.OPENER_STYLES[3]));
+    assert.ok(prompts[1].includes(lib.OPENER_STYLES[4]));
+    if (outputs[1] === good) assert.ok(result.caption.startsWith('Giờ nghỉ'), result.reason);
+    else {
+      assert.equal(result.caption, '');
+      assert.match(result.reason, /trùng 4 từ mở đầu/);
+    }
+  }
+
+  const comboFacts = lib.productFacts(combo);
+  const base = lib.templateCaption('qua-tet', comboFacts, day(1));
+  const changed = lib.variedTemplateCaption('qua-tet', comboFacts, day(1), [lib.openerOf(base)]);
+  assert.equal(lib.repeatedOpener(changed, [lib.openerOf(base)]), false);
+  assert.equal(lib.validateCaption(changed, 'qua-tet', comboFacts, day(1)), '');
+  for (const theme of ['qua-tet', 'tang-ai']) {
+    const missing = 'Chiều nay nghĩ đến quà cho người thân.\nĐây là Combo thử.\nAnh chị xem thêm tại ' + comboFacts.url + '\n#mocqua';
+    assert.match(lib.validateCaption(missing, theme, comboFacts, day(1)), /thiếu giá bán/);
   }
 });

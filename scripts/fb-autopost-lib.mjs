@@ -187,12 +187,12 @@ const ASK = [
 ];
 
 export function knowledgeForDate(dateStr) {
-  const n = Math.floor(dayNumber(dateStr) / THEMES.length);
+  const n = Math.floor(dayNumber(dateStr) / 2);
   return KNOWLEDGE[((n % KNOWLEDGE.length) + KNOWLEDGE.length) % KNOWLEDGE.length];
 }
 
 export function askForDate(dateStr) {
-  const n = Math.floor(dayNumber(dateStr) / THEMES.length);
+  const n = Math.floor(dayNumber(dateStr) / 2);
   return ASK[((n % ASK.length) + ASK.length) % ASK.length];
 }
 
@@ -286,7 +286,7 @@ export function templateCaption(theme, f, dateStr) {
   return [...lines.filter(Boolean), tags].join('\n');
 }
 
-export function geminiPrompt(theme, f, dateStr) {
+export function geminiPrompt(theme, f, dateStr, { openerHint = '', recent = [] } = {}) {
   const facts = {
     ten: f.name,
     quy_cach: f.weight,
@@ -307,7 +307,7 @@ export function geminiPrompt(theme, f, dateStr) {
     brief = `Chủ đề: kiến thức vui "${k.title}". Ý chính: ${k.points.join(' ')}${k.question ? ' Câu hỏi: ' + k.question : ''} Không cần nêu giá. Link dẫn về trang sản phẩm minh hoạ.`;
   } else if (theme === 'binh-luan') {
     const a = askForDate(dateStr);
-    brief = `Chủ đề: bài kéo bình luận. Mở bằng câu hỏi: "${a.q}" Mời khách trả lời ở bình luận.${a.key === 'doan-gia' ? ' KHÔNG tiết lộ giá trong bài.' : ''}`;
+    brief = `Chủ đề: bài kéo bình luận. Có câu hỏi cùng ý: "${a.q}" Mời khách trả lời ở bình luận.${a.key === 'doan-gia' ? ' KHÔNG tiết lộ giá trong bài.' : ''}`;
   } else brief = 'Chủ đề: gợi ý tặng ai / dịp nào (biếu ông bà, ba mẹ, tặng đồng nghiệp, mang về quê ngày Tết). Nêu đúng giá.';
   return [
     'Bạn là người bán hàng của Mộc Quả (mocqua.com), cửa hàng trực tuyến chuyên trái cây sấy.',
@@ -322,14 +322,20 @@ export function geminiPrompt(theme, f, dateStr) {
     '- Cấm mọi khẳng định về sản phẩm không có trong dữ liệu sản phẩm được cung cấp, ví dụ: "nhà làm", "tự làm", "handmade", "thủ công", "organic", "hữu cơ", "không đường", "không chất bảo quản", nguồn gốc, xuất xứ, vùng miền, chứng nhận, hạn sử dụng.',
     '- Không bịa lời nói, câu hỏi, đánh giá hay câu chuyện của khách hàng (ví dụ không viết "khách hỏi", "khách khen", "khách nhắn").',
     '- Giá phải chép đúng như dữ liệu (ví dụ 150.000đ). Không tự tính giá khác.',
+    theme === 'qua-tet' || theme === 'tang-ai'
+      ? '- Bài quà tặng: bắt buộc nêu đúng giá bán ' + f.priceText + (f.compareText ? ' và giá gốc ' + f.compareText : '') + (f.promoLabel ? ', dùng đúng nhãn "' + f.promoLabel + '"' : '') + '.'
+      : '',
     '- Không đoán màu bao bì, kiểu đóng gói (túi/hũ/hộp) hay số lượng nếu dữ liệu không nói.',
     f.promoLabel ? `- Nếu nhắc tên khuyến mãi thì dùng đúng chữ "${f.promoLabel}".` : '- Không tự thêm chữ khuyến mãi.',
     `- Có lời mời nhẹ nhàng và đúng link: ${f.url}`,
+    openerHint ? '- Cách mở đầu bài này: ' + openerHint : '',
+    '- Đa dạng câu mở đầu. Không mặc định mở đầu bằng lời mời như "Mộc Quả mời anh chị…".',
+    recent.length ? '- Không dùng lại 4 từ đầu của các bài gần đây: ' + recent.map((x) => '"' + x + '"').join(', ') + '.' : '',
     '- Không viết hashtag. Hệ thống sẽ tự thêm hashtag.',
     '- Không dùng Markdown, không tiêu đề in đậm, không ghi chú nội bộ.',
     'Dữ liệu sản phẩm (JSON): ' + JSON.stringify(facts),
     'Chỉ trả về caption, không giải thích.',
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 const EMOJI = /\p{Extended_Pictographic}/gu;
@@ -388,6 +394,57 @@ export function qualityProblem(text, f) {
   return '';
 }
 
+
+export const OPENER_STYLES = [
+  'Mở đầu bằng một câu hỏi gần gũi về sở thích ăn vặt.',
+  'Mở đầu bằng cảm giác khi ăn, chỉ dựa trên độ giòn, độ dẻo hoặc hương vị có trong dữ liệu.',
+  'Mở đầu bằng một khoảnh khắc trong ngày, như giờ nghỉ giữa buổi hoặc lúc cả nhà quây quần.',
+  'Mở đầu bằng một lời khuyên nhỏ, thiết thực về cách chọn đồ ăn vặt theo sở thích.',
+  'Mở đầu bằng một nhận xét ngắn, thú vị về chủ đề của bài.',
+  'Mở đầu bằng hình ảnh một chiếc đĩa đồ ăn vặt đặt trên bàn.',
+];
+
+export function openerOf(caption) {
+  const first = String(caption || '').normalize('NFC').split('\n').find((l) => l.trim()) || '';
+  const words = first.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+  if (words[0] === 'dạ') words.shift();
+  return words.slice(0, 4).join(' ');
+}
+
+// Bài đăng đầu tiên chưa lưu câu mở đầu: "Dạ, Mộc Quả mời nhà mình…".
+const LEGACY_OPENERS = {
+  '1441431622387090_122120959737557522': 'mộc quả mời nhà',
+};
+
+export function recentOpeners(state) {
+  return (state?.posts || []).slice(-5)
+    .map((p) => openerOf(p.opener || p.caption || LEGACY_OPENERS[p.fbPostId] || ''))
+    .filter(Boolean);
+}
+
+export function repeatedOpener(caption, recent = []) {
+  const o = openerOf(caption);
+  return !!o && recent.map(openerOf).includes(o);
+}
+
+export function variedTemplateCaption(theme, f, dateStr, recent = []) {
+  const base = templateCaption(theme, f, dateStr);
+  if (!repeatedOpener(base, recent)) return base;
+  const alternatives = [
+    'Giờ nghỉ giữa ngày có thêm chút đồ ăn vặt cũng vui.',
+    'Trên bàn trà, một đĩa nhỏ cũng đủ làm câu chuyện rôm rả.',
+    'Anh chị thuộc nhóm thích ngọt dịu hay thích chua cay?',
+    'Khi chọn đồ ăn vặt, cứ chọn theo đúng sở thích của mình.',
+    'Một chiếc đĩa nhỏ là bắt đầu được góc ăn vặt hôm nay.',
+    'Mỗi khẩu vị một sở thích, đổi món đôi khi cũng thú vị.',
+  ];
+  for (const alt of alternatives) {
+    const candidate = alt + '\n' + base;
+    if (!repeatedOpener(candidate, recent)) return candidate;
+  }
+  return base;
+}
+
 // Kiểm tra caption Gemini: có link, không có giá lạ, không quá nhiều emoji, độ dài hợp lý.
 export function validateCaption(text, theme, f, dateStr) {
   const t = cleanCaption(text);
@@ -411,7 +468,7 @@ export function validateCaption(text, theme, f, dateStr) {
     if (hidePrice) return 'lộ giá ở bài đoán giá';
     if (!allowed.has(norm)) return 'giá lạ ' + raw;
   }
-  if (theme === 'landing') {
+  if (theme === 'landing' || theme === 'qua-tet' || theme === 'tang-ai') {
     if (!t.includes(f.priceText)) return 'thiếu giá bán';
     if (f.compareText && !t.includes(f.compareText)) return 'thiếu giá gốc';
     if (f.promoLabel && !t.toLowerCase().includes(f.promoLabel.toLowerCase())) return 'thiếu hoặc sai nhãn khuyến mãi';
@@ -427,14 +484,17 @@ export function validateCaption(text, theme, f, dateStr) {
 export async function writeWithGemini(options) {
   if (!options.apiKey) return { caption: '', reason: 'thiếu GEMINI_API_KEY' };
   let last = { caption: '', reason: '' };
+  const random = options.random || Math.random;
+  const hint = Math.min(OPENER_STYLES.length - 1, Math.max(0, Math.floor(random() * OPENER_STYLES.length)));
   for (let attempt = 0; attempt < 2; attempt++) {
-    last = await generateCaptionOnce(options, attempt === 0 ? '' : last.reason);
+    const current = { ...options, openerHint: OPENER_STYLES[(hint + attempt) % OPENER_STYLES.length] };
+    last = await generateCaptionOnce(current, attempt === 0 ? '' : last.reason);
     if (last.caption) return last;
   }
   return { caption: '', reason: last.reason + ' (đã thử lại 1 lần)' };
 }
 
-async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetchImpl = globalThis.fetch, timeoutMs = 25000 }, previousReason = '') {
+async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetchImpl = globalThis.fetch, timeoutMs = 25000, openerHint = '', recent = [] }, previousReason = '') {
   if (!apiKey) return { caption: '', reason: 'thiếu GEMINI_API_KEY' };
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   try {
@@ -442,7 +502,7 @@ async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetch
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: geminiPrompt(theme, facts, dateStr) + (previousReason ? '\nViết lại bài mới. Bài trước bị loại vì: ' + previousReason + '.' : '') }] }],
+        contents: [{ role: 'user', parts: [{ text: geminiPrompt(theme, facts, dateStr, { openerHint, recent }) + (previousReason ? '\nViết lại bài mới. Bài trước bị loại vì: ' + previousReason + '.' : '') }] }],
         generationConfig: { temperature: 0.7, maxOutputTokens: 600 },
       }),
       signal: AbortSignal.timeout(timeoutMs),
@@ -458,7 +518,7 @@ async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetch
     const bodyCount = body ? body.split('\n').length : 0;
     if (body && (bodyCount < 3 || bodyCount > 5)) return { caption: '', reason: 'caption Gemini không đạt: số dòng nội dung ' + bodyCount };
     const caption = body ? body + '\n' + hashtagsFor(facts) : '';
-    const bad = validateCaption(caption, theme, facts, dateStr);
+    const bad = validateCaption(caption, theme, facts, dateStr) || (repeatedOpener(caption, recent) ? 'trùng 4 từ mở đầu với bài gần đây' : '');
     if (bad) return { caption: '', reason: 'caption Gemini không đạt: ' + bad };
     return { caption, reason: '' };
   } catch (error) {
