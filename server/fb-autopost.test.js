@@ -126,7 +126,7 @@ test('Gemini: xoá hashtag tự viết; cụm bị cấm thì bị loại', asyn
   const ok = await run(base);
   assert.equal(ok.reason, '');
   assert.equal(ok.caption, 'Xoài thử mềm dẻo nha\nGiá 89.000đ\nMời bạn xem tại ' + f.url + '\n#mocqua #traicaysay #xoaithu');
-  for (const phrase of ['nhà làm', 'tự làm', 'handmade', 'organic', 'không đường', 'không chất bảo quản', 'xuất xứ Đà Lạt', 'có chứng nhận', 'hạn sử dụng 12 tháng', 'khách hỏi']) {
+  for (const phrase of ['nhà làm', 'tự làm', 'handmade', 'organic', 'không đường', 'không chất bảo quản', 'xuất xứ Đà Lạt', 'có chứng nhận', 'hạn sử dụng 12 tháng', 'khách hỏi', 'khách hay hỏi', 'khách hàng thường nhắn', 'khách nào cũng khen']) {
     const bad = await run('Xoài thử ' + phrase + '\nGiá 89.000đ\nMời bạn xem tại ' + f.url);
     assert.equal(bad.caption, '', phrase);
     assert.match(bad.reason, /cụm không có trong dữ liệu/, phrase);
