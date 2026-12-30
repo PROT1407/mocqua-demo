@@ -195,13 +195,60 @@ export function askForDate(dateStr) {
   return ASK[((n % ASK.length) + ASK.length) % ASK.length];
 }
 
-const TAGS = {
-  'qua-tet': '#mocqua #traicaysay #quatet',
-  'san-pham': '#mocqua #traicaysay #anvat',
-  'kien-thuc': '#mocqua #traicaysay #saythanghoa',
-  'binh-luan': '#mocqua #traicaysay',
-  'tang-ai': '#mocqua #traicaysay #quatang',
-};
+export function hashtagsFor(f) {
+  const tag = String(f?.name || '')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+  const tags = ['#mocqua', '#traicaysay'];
+  if (tag && !tags.includes('#' + tag)) tags.push('#' + tag);
+  return tags.join(' ');
+}
+
+const HASHTAG = /(^|[^\p{L}\p{N}&/#])#[\p{L}\p{M}\p{N}_]+/gu;
+
+export function stripHashtags(text) {
+  return cleanCaption(cleanCaption(text)
+    .split('\n')
+    .map((line) => line.replace(HASHTAG, '$1').replace(/[ \t]{2,}/g, ' ').trim())
+    .join('\n'));
+}
+
+// Cụm từ chỉ được dùng khi dữ liệu sản phẩm có ghi đúng như vậy.
+const BANNED_CLAIMS = [
+  'nhà làm', 'tự làm', 'thủ công', 'handmade', 'home-made', 'homemade',
+  'organic', 'hữu cơ', 'không đường', 'không thêm đường', 'ít đường', 'giảm đường',
+  'không chất bảo quản', 'không dùng chất bảo quản', 'không chứa chất bảo quản', 'không phụ gia',
+  'xuất xứ', 'nguồn gốc', 'vùng trồng', 'nhập khẩu', 'đà lạt', 'miền tây',
+  'chứng nhận', 'chứng chỉ', 'vietgap', 'globalgap', 'haccp', 'iso', 'fda', 'ocop', 'atvstp',
+  'hạn sử dụng', 'hạn dùng', 'để được', 'bảo quản được',
+];
+
+// Không bịa lời khách hàng hay đánh giá của khách.
+const BANNED_CUSTOMER = [
+  'khách hỏi', 'khách hàng hỏi', 'khách nhắn', 'khách hàng nhắn', 'khách khen', 'khách hàng khen',
+  'khách nói', 'khách hàng nói', 'khách review', 'khách phản hồi', 'khách mua lại', 'khách quay lại',
+  'nhiều khách', 'khách quen', 'khách yêu thích', 'được khách', 'khách đặt', 'review của khách',
+];
+
+function hasPhrase(text, phrase) {
+  const escaped = phrase.split('').map((c) => ('\\.^$|?*+()[]{}'.includes(c) ? '\\' + c : c)).join('');
+  return new RegExp('(?<![\\p{L}\\p{N}])' + escaped + '(?![\\p{L}\\p{N}])', 'u').test(text);
+}
+
+export function bannedClaim(text, f) {
+  const t = String(text || '').normalize('NFC').toLowerCase();
+  const data = [f.name, f.short, f.catName, f.weight].filter(Boolean).join(' ').normalize('NFC').toLowerCase();
+  for (const phrase of BANNED_CUSTOMER) {
+    if (hasPhrase(t, phrase)) return phrase;
+  }
+  for (const phrase of BANNED_CLAIMS) {
+    if (hasPhrase(t, phrase) && !hasPhrase(data, phrase)) return phrase;
+  }
+  return '';
+}
 
 function priceLine(f) {
   if (f.compareText) {
@@ -212,7 +259,7 @@ function priceLine(f) {
 }
 
 export function templateCaption(theme, f, dateStr) {
-  const tags = TAGS[theme] || TAGS['san-pham'];
+  const tags = hashtagsFor(f);
   let lines;
   if (theme === 'qua-tet') {
     lines = [`🎁 Quà Tết Mộc Quả: ${f.name}`, priceLine(f), 'Gọn đẹp để biếu, dễ thương để tặng người thân.', `Xem chi tiết và đặt tại: ${f.url}`];
@@ -260,13 +307,15 @@ export function geminiPrompt(theme, f, dateStr) {
     'Viết caption Facebook tiếng Việt, giọng ấm áp, thật thà, ngắn gọn như người bán quen.',
     brief,
     'Quy tắc bắt buộc:',
-    '- 3 đến 6 dòng ngắn, tối đa 3 emoji.',
+    '- 3 đến 5 dòng ngắn, không tính hashtag, tối đa 3 emoji.',
     '- Chỉ dùng thông tin trong dữ liệu dưới đây. Không bịa giá, nguồn gốc vùng trồng, chứng nhận, hạn sử dụng, thành phần.',
+    '- Cấm mọi khẳng định về sản phẩm không có trong dữ liệu sản phẩm được cung cấp, ví dụ: "nhà làm", "tự làm", "handmade", "thủ công", "organic", "hữu cơ", "không đường", "không chất bảo quản", nguồn gốc, xuất xứ, vùng miền, chứng nhận, hạn sử dụng.',
+    '- Không bịa lời nói, câu hỏi, đánh giá hay câu chuyện của khách hàng (ví dụ không viết "khách hỏi", "khách khen", "khách nhắn").',
     '- Giá phải chép đúng như dữ liệu (ví dụ 150.000đ). Không tự tính giá khác.',
     '- Không đoán màu bao bì, kiểu đóng gói (túi/hũ/hộp) hay số lượng nếu dữ liệu không nói.',
     f.promoLabel ? `- Nếu nhắc tên khuyến mãi thì dùng đúng chữ "${f.promoLabel}".` : '- Không tự thêm chữ khuyến mãi.',
     `- Có lời mời nhẹ nhàng và đúng link: ${f.url}`,
-    `- Dòng cuối là 2–4 hashtag, luôn có #mocqua #traicaysay.`,
+    '- Không viết hashtag. Hệ thống sẽ tự thêm hashtag.',
     '- Không dùng Markdown, không tiêu đề in đậm, không ghi chú nội bộ.',
     'Dữ liệu sản phẩm (JSON): ' + JSON.stringify(facts),
     'Chỉ trả về caption, không giải thích.',
@@ -299,6 +348,8 @@ export function validateCaption(text, theme, f, dateStr) {
   const emoji = (t.match(EMOJI) || []).length;
   if (emoji > 3) return 'quá nhiều emoji';
   if (!/#mocqua\b/i.test(t)) return 'thiếu hashtag';
+  const claim = bannedClaim(t, f);
+  if (claim) return 'cụm không có trong dữ liệu "' + claim + '"';
   const allowed = new Set([f.priceText, f.compareText, ...f.otherVariants.map((x) => x.priceText)].filter(Boolean));
   const prices = t.match(/\d{1,3}(?:\.\d{3})+\s*(?:đ|₫|vnđ|vnd|k)?|\d+\s*(?:đ|₫|k)\b/gi) || [];
   const hidePrice = theme === 'binh-luan' && askForDate(dateStr).key === 'doan-gia';
@@ -329,7 +380,11 @@ export async function writeWithGemini({ apiKey, model, theme, facts, dateStr, fe
     const data = await res.json();
     const parts = data?.candidates?.[0]?.content?.parts || [];
     const text = parts.filter((p) => p && !p.thought && p.text).map((p) => p.text).join('\n');
-    const caption = cleanCaption(text);
+    const body = stripHashtags(text);
+    // Kiểm tra cả hashtag gốc: cụm bị cấm vẫn bị loại dù Gemini đặt trong hashtag.
+    const claim = bannedClaim(text, facts);
+    if (claim) return { caption: '', reason: 'caption Gemini không đạt: cụm không có trong dữ liệu "' + claim + '"' };
+    const caption = body ? body + '\n' + hashtagsFor(facts) : '';
     const bad = validateCaption(caption, theme, facts, dateStr);
     if (bad) return { caption: '', reason: 'caption Gemini không đạt: ' + bad };
     return { caption, reason: '' };

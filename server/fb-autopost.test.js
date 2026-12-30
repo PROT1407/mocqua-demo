@@ -101,3 +101,36 @@ test('danh mục thật: chọn được món cho cả 5 chủ đề', async () 
     if (theme === 'qua-tet') assert.equal(f.combo, true);
   }
 });
+
+
+test('hashtag do code tạo từ tên sản phẩm, bỏ dấu tiếng Việt', () => {
+  assert.equal(lib.hashtagsFor({ name: 'Xoài sấy thăng hoa' }), '#mocqua #traicaysay #xoaisaythanghoa');
+  assert.equal(lib.hashtagsFor({ name: 'Đu đủ sấy dẻo · GoodGood' }), '#mocqua #traicaysay #dudusaydeogoodgood');
+  const c = lib.templateCaption('san-pham', lib.productFacts(single), '2027-01-03');
+  assert.equal(c.split('\n').at(-1), '#mocqua #traicaysay #xoaithu');
+});
+
+test('prompt cấm khẳng định ngoài dữ liệu, lời khách bịa và hashtag', () => {
+  const prompt = lib.geminiPrompt('san-pham', lib.productFacts(single), '2027-01-03');
+  for (const phrase of ['nhà làm', 'tự làm', 'handmade', 'organic', 'không đường', 'không chất bảo quản', 'xuất xứ', 'chứng nhận', 'hạn sử dụng', 'khách hỏi']) {
+    assert.ok(prompt.includes(phrase), phrase);
+  }
+  assert.match(prompt, /Không viết hashtag/);
+});
+
+test('Gemini: xoá hashtag tự viết; cụm bị cấm thì bị loại', async () => {
+  const f = lib.productFacts(single);
+  const mock = (text) => async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text }] } }] }) });
+  const run = (text) => lib.writeWithGemini({ apiKey: 'test', model: 'test', theme: 'san-pham', facts: f, dateStr: '2027-01-03', fetchImpl: mock(text) });
+  const base = 'Xoài thử mềm dẻo nha #xoaysay #anol\nGiá 89.000đ\nMời bạn xem tại ' + f.url + '\n#mocqua #traicaysay #sai';
+  const ok = await run(base);
+  assert.equal(ok.reason, '');
+  assert.equal(ok.caption, 'Xoài thử mềm dẻo nha\nGiá 89.000đ\nMời bạn xem tại ' + f.url + '\n#mocqua #traicaysay #xoaithu');
+  for (const phrase of ['nhà làm', 'tự làm', 'handmade', 'organic', 'không đường', 'không chất bảo quản', 'xuất xứ Đà Lạt', 'có chứng nhận', 'hạn sử dụng 12 tháng', 'khách hỏi']) {
+    const bad = await run('Xoài thử ' + phrase + '\nGiá 89.000đ\nMời bạn xem tại ' + f.url);
+    assert.equal(bad.caption, '', phrase);
+    assert.match(bad.reason, /cụm không có trong dữ liệu/, phrase);
+  }
+  const allowed = { ...f, short: 'Xoài không đường.' };
+  assert.equal(lib.bannedClaim('Xoài không đường', allowed), '');
+});
