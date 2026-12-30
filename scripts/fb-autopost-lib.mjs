@@ -244,6 +244,9 @@ export function bannedClaim(text, f) {
   for (const phrase of BANNED_CUSTOMER) {
     if (hasPhrase(t, phrase)) return phrase;
   }
+  // Bắt cả biến thể như "khách hay hỏi", "khách hàng thường nhắn", "khách nào cũng khen".
+  const customer = t.match(/(?<![\p{L}\p{N}])(?:khách(?: hàng)?|người mua)(?:[^\S\n]+[\p{L}]+){0,3}?[^\S\n]+(?:hỏi|nhắn|khen|nói|bảo|review|phản hồi|mua lại|quay lại)(?![\p{L}\p{N}])/u);
+  if (customer && !data.includes(customer[0])) return customer[0];
   for (const phrase of BANNED_CLAIMS) {
     if (hasPhrase(t, phrase) && !hasPhrase(data, phrase)) return phrase;
   }
