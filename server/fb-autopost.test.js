@@ -202,3 +202,35 @@ test('caption trang bán: giá, nhãn khuyến mãi và link đúng', () => {
   assert.match(lib.validateCaption(c.replace('✨', 'Nhà làm'), 'landing', f, day(0)), /cụm không có trong dữ liệu/);
   assert.match(lib.validateCaption(c.replace('150.000đ', '100.000đ'), 'landing', f, day(0)), /giá|thiếu/);
 });
+
+
+test('loại câu mở đầu lạ, xuống dòng giữa câu, ghép danh mục và lặp tên', () => {
+  const f = lib.productFacts(single);
+  const check = (lines) => lib.qualityProblem(lines.join('\n'), f);
+  assert.match(check(['Mạ mời nhà mình ăn thử nhé.', 'Túi nhỏ tiện mang theo.', f.url]), /Mạ/);
+  assert.match(check(['Mộc Quả mời anh chị thử món này với', 'vị ngọt dịu.', f.url]), /xuống dòng/);
+  assert.equal(check(['Mộc Quả mời anh chị ăn thử nhé 🥭', 'món này ngọt dịu.', f.url]), '');
+  assert.match(check(['Trái cây sấy dẻo Xoài thử ngọt dịu.', 'Giá 89.000đ.', f.url]), /danh mục/);
+  assert.match(check(['Mộc Quả mời anh chị thử Xoài thử.', 'Xoài thử giá 89.000đ.', f.url]), /lặp tên/);
+  assert.equal(lib.cleanDescriptionPrefix('Trái cây sấy dẻo Xoài thử ngọt dịu.', f), 'Xoài thử ngọt dịu.');
+  const prompt = lib.geminiPrompt('landing', f, day(0));
+  assert.ok(!prompt.includes('"loai"'));
+  assert.match(prompt, /anh chị/);
+});
+
+test('Gemini lỗi thì thử lại đúng một lần rồi mới bỏ để dùng mẫu', async () => {
+  const f = lib.productFacts(single);
+  const good = 'Mộc Quả mời anh chị thử Xoài thử.\nTúi 200g có giá 89.000đ.\nAnh chị ghé ' + f.url + ' nhé.';
+  const bad = 'Mạ mời anh chị thử nhé.\nTúi 200g có giá 89.000đ.\nAnh chị ghé ' + f.url + ' nhé.';
+  for (const outputs of [[bad, good], [bad, bad, good]]) {
+    let calls = 0;
+    const fetchImpl = async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: outputs[calls++] }] } }] }) });
+    const result = await lib.writeWithGemini({ apiKey: 'test', model: 'test', theme: 'san-pham', facts: f, dateStr: day(0), fetchImpl });
+    assert.equal(calls, 2);
+    if (outputs.length === 2) assert.ok(result.caption.startsWith('Mộc Quả mời'));
+    else {
+      assert.equal(result.caption, '');
+      assert.match(result.reason, /thử lại 1 lần/);
+    }
+  }
+});

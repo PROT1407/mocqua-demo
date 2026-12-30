@@ -268,8 +268,8 @@ export function templateCaption(theme, f, dateStr) {
   if (theme === 'qua-tet') {
     lines = [`🎁 Quà Tết Mộc Quả: ${f.name}`, priceLine(f), 'Gọn đẹp để biếu, dễ thương để tặng người thân.', `Xem chi tiết và đặt tại: ${f.url}`];
   } else if (theme === 'landing') {
-    const intro = f.short && !bannedClaim(f.short, f) ? f.short.split(/(?<=\.)\s/)[0] : '';
-    lines = ['✨ ' + f.name, intro, priceLine(f), 'Mời bạn xem chi tiết và đặt tại: ' + f.url];
+    const intro = f.short && !bannedClaim(f.short, f) ? cleanDescriptionPrefix(f.short, f).split(/(?<=\.)\s/)[0] : '';
+    lines = ['✨ ' + f.name, intro.toLowerCase().includes(f.name.toLowerCase()) ? '' : intro, priceLine(f), 'Anh chị xem chi tiết và đặt tại: ' + f.url];
   } else if (theme === 'san-pham') {
     lines = [`🥭 ${f.name}`, f.short ? f.short.split(/(?<=\.)\s/)[0] : `${f.catName} từ Mộc Quả.`, priceLine(f), `Mời bạn xem tại: ${f.url}`];
   } else if (theme === 'kien-thuc') {
@@ -289,14 +289,13 @@ export function templateCaption(theme, f, dateStr) {
 export function geminiPrompt(theme, f, dateStr) {
   const facts = {
     ten: f.name,
-    loai: f.combo ? 'combo / quà' : f.catName,
     quy_cach: f.weight,
     gia_ban: f.priceText,
     gia_goc_gach: f.compareText || null,
     nhan_khuyen_mai: f.promoLabel || null,
     quy_cach_khac: f.otherVariants,
-    dong_goi: /hũ/i.test(f.name + ' ' + f.weight) ? 'hũ' : 'túi/hộp như tên sản phẩm',
-    mo_ta_tren_web: f.short,
+    ...(/hũ/i.test(f.name + ' ' + f.weight) ? { dong_goi: 'hũ' } : {}),
+    mo_ta_tren_web: cleanDescriptionPrefix(f.short, f),
     link: f.url,
   };
   let brief = '';
@@ -312,10 +311,13 @@ export function geminiPrompt(theme, f, dateStr) {
   } else brief = 'Chủ đề: gợi ý tặng ai / dịp nào (biếu ông bà, ba mẹ, tặng đồng nghiệp, mang về quê ngày Tết). Nêu đúng giá.';
   return [
     'Bạn là người bán hàng của Mộc Quả (mocqua.com), cửa hàng trực tuyến chuyên trái cây sấy.',
-    'Viết caption Facebook tiếng Việt, giọng ấm áp, thật thà, ngắn gọn như người bán quen.',
+    'Viết caption Facebook tiếng Việt tự nhiên, ấm áp như người bán hàng trò chuyện với khách.',
+    'Xưng hô: cửa hàng tự xưng là "Mộc Quả", gọi khách là "anh chị" hoặc "nhà mình". Không dùng cách xưng hô khác.',
     brief,
     'Quy tắc bắt buộc:',
-    '- 3 đến 5 dòng ngắn, không tính hashtag, tối đa 3 emoji.',
+    '- Viết 3 đến 5 dòng, mỗi dòng là một câu hoàn chỉnh, kết thúc bằng dấu câu. Không xuống dòng giữa câu. Tối đa 3 emoji.',
+    '- Dùng đúng tên sản phẩm, không ghép thêm tên danh mục phía trước (sai: "Trái cây sấy dẻo Cóc sấy dẻo..."). Chỉ nhắc tên đầy đủ một lần trong bài.',
+    '- Kiểm tra chính tả trước khi trả lời. Không mở đầu bằng lời chào hay từ lạ, sai chính tả như "Mạ".',
     '- Chỉ dùng thông tin trong dữ liệu dưới đây. Không bịa giá, nguồn gốc vùng trồng, chứng nhận, hạn sử dụng, thành phần.',
     '- Cấm mọi khẳng định về sản phẩm không có trong dữ liệu sản phẩm được cung cấp, ví dụ: "nhà làm", "tự làm", "handmade", "thủ công", "organic", "hữu cơ", "không đường", "không chất bảo quản", nguồn gốc, xuất xứ, vùng miền, chứng nhận, hạn sử dụng.',
     '- Không bịa lời nói, câu hỏi, đánh giá hay câu chuyện của khách hàng (ví dụ không viết "khách hỏi", "khách khen", "khách nhắn").',
@@ -345,6 +347,47 @@ export function cleanCaption(text) {
     .trim();
 }
 
+function escapeRe(value) {
+  return [...String(value)].map((c) => ('\\^$.*+?()[]{}|'.includes(c) ? '\\' + c : c)).join('');
+}
+
+export function cleanDescriptionPrefix(text, f) {
+  const original = String(text || '');
+  let out = original;
+  const prefixes = [...new Set([f?.catName, 'trái cây sấy thăng hoa', 'trái cây sấy dẻo', 'trái cây sấy giòn', 'trái cây sấy khô', 'trái cây sấy'].filter(Boolean))];
+  const name = String(f?.name || '').trim();
+  if (!name) return out;
+  for (const prefix of prefixes.sort((a, b) => b.length - a.length)) {
+    if (name.toLowerCase().startsWith(prefix.toLowerCase())) continue;
+    const re = new RegExp('(?<![\\p{L}\\p{N}])' + escapeRe(prefix) + '[\\s:–-]+(?=' + escapeRe(name) + ')', 'giu');
+    out = out.replace(re, '');
+  }
+  return out;
+}
+
+export function qualityProblem(text, f) {
+  const t = cleanCaption(text).normalize('NFC');
+  const lines = t.split('\n');
+  if (/(?<![\p{L}\p{N}])mạ(?![\p{L}\p{N}])/iu.test(t)) return 'từ mở đầu hoặc chính tả lạ "Mạ"';
+  if (/^(?:[\p{Extended_Pictographic}\s]*)(?:dạ|hello|hey|caption|tiêu đề|nội dung|đây là caption|chúng tôi|shop|tôi)(?![\p{L}\p{N}])/iu.test(lines[0] || '')) {
+    return 'câu mở đầu không tự nhiên';
+  }
+  for (let i = 0; i < lines.length - 1; i++) {
+    const cur = lines[i].trim();
+    const next = lines[i + 1].trim();
+    if (/^https?:\/\/\S+$/i.test(cur)) continue;
+    const ended = /[^\p{L}\p{N}\s]$/u.test(cur);
+    if ((!ended || /[,;]$/.test(cur)) && /^\p{Ll}/u.test(next)) return 'xuống dòng giữa câu';
+  }
+  const plain = lines.filter((l) => !/^#/.test(l)).join('\n').replace(/https?:\/\/\S+/g, '').toLowerCase();
+  const name = String(f?.name || '').normalize('NFC').toLowerCase().trim();
+  if (name) {
+    if (plain.split(name).length - 1 > 1) return 'lặp tên sản phẩm';
+    if (cleanDescriptionPrefix(plain, { ...f, name }) !== plain) return 'ghép danh mục trước tên sản phẩm';
+  }
+  return '';
+}
+
 // Kiểm tra caption Gemini: có link, không có giá lạ, không quá nhiều emoji, độ dài hợp lý.
 export function validateCaption(text, theme, f, dateStr) {
   const t = cleanCaption(text);
@@ -358,6 +401,8 @@ export function validateCaption(text, theme, f, dateStr) {
   if (!/#mocqua\b/i.test(t)) return 'thiếu hashtag';
   const claim = bannedClaim(t, f);
   if (claim) return 'cụm không có trong dữ liệu "' + claim + '"';
+  const quality = qualityProblem(t, f);
+  if (quality) return quality;
   const allowed = new Set([f.priceText, f.compareText, ...f.otherVariants.map((x) => x.priceText)].filter(Boolean));
   const prices = t.match(/\d{1,3}(?:\.\d{3})+\s*(?:đ|₫|vnđ|vnd|k)?|\d+\s*(?:đ|₫|k)\b/gi) || [];
   const hidePrice = theme === 'binh-luan' && askForDate(dateStr).key === 'doan-gia';
@@ -379,7 +424,17 @@ export function validateCaption(text, theme, f, dateStr) {
   return '';
 }
 
-export async function writeWithGemini({ apiKey, model, theme, facts, dateStr, fetchImpl = globalThis.fetch, timeoutMs = 25000 }) {
+export async function writeWithGemini(options) {
+  if (!options.apiKey) return { caption: '', reason: 'thiếu GEMINI_API_KEY' };
+  let last = { caption: '', reason: '' };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    last = await generateCaptionOnce(options, attempt === 0 ? '' : last.reason);
+    if (last.caption) return last;
+  }
+  return { caption: '', reason: last.reason + ' (đã thử lại 1 lần)' };
+}
+
+async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetchImpl = globalThis.fetch, timeoutMs = 25000 }, previousReason = '') {
   if (!apiKey) return { caption: '', reason: 'thiếu GEMINI_API_KEY' };
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   try {
@@ -387,7 +442,7 @@ export async function writeWithGemini({ apiKey, model, theme, facts, dateStr, fe
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: geminiPrompt(theme, facts, dateStr) }] }],
+        contents: [{ role: 'user', parts: [{ text: geminiPrompt(theme, facts, dateStr) + (previousReason ? '\nViết lại bài mới. Bài trước bị loại vì: ' + previousReason + '.' : '') }] }],
         generationConfig: { temperature: 0.7, maxOutputTokens: 600 },
       }),
       signal: AbortSignal.timeout(timeoutMs),
@@ -400,6 +455,8 @@ export async function writeWithGemini({ apiKey, model, theme, facts, dateStr, fe
     // Kiểm tra cả hashtag gốc: cụm bị cấm vẫn bị loại dù Gemini đặt trong hashtag.
     const claim = bannedClaim(text, facts);
     if (claim) return { caption: '', reason: 'caption Gemini không đạt: cụm không có trong dữ liệu "' + claim + '"' };
+    const bodyCount = body ? body.split('\n').length : 0;
+    if (body && (bodyCount < 3 || bodyCount > 5)) return { caption: '', reason: 'caption Gemini không đạt: số dòng nội dung ' + bodyCount };
     const caption = body ? body + '\n' + hashtagsFor(facts) : '';
     const bad = validateCaption(caption, theme, facts, dateStr);
     if (bad) return { caption: '', reason: 'caption Gemini không đạt: ' + bad };
