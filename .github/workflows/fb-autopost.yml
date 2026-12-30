@@ -6,11 +6,23 @@ name: Tự đăng bài Fanpage Mộc Quả
 # Thiếu secret hoặc công tắc trong /admin đang TẮT → ghi log rồi kết thúc bình thường (không báo đỏ).
 on:
   schedule:
+    - cron: '45 0 * * *'
     - cron: '30 1 * * *'
+    - cron: '45 3 * * *'
     - cron: '30 4 * * *'
+    - cron: '15 12 * * *'
     - cron: '0 13 * * *'
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'Chế độ chạy tay: post, draft hoặc plan'
+        required: false
+        type: choice
+        default: post
+        options:
+          - post
+          - draft
+          - plan
       dry_run:
         description: 'Chạy thử: chỉ soạn caption và ảnh, không đăng'
         required: false
@@ -69,5 +81,8 @@ jobs:
           INPUT_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
           FB_SLOT: ${{ github.event_name == 'workflow_dispatch' && inputs.slot || 'auto' }}
           FB_SCHEDULE: ${{ github.event_name == 'schedule' && github.event.schedule || '' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FB_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || '' }}
           FORCE_THEME: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && inputs.force_theme != 'auto' && inputs.force_theme || '' }}
         run: node --disable-warning=ExperimentalWarning scripts/fb-autopost.mjs
