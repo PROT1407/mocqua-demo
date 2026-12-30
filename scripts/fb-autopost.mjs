@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import {
   SITE, THEME_LABELS, chooseProduct, productFacts, vnDate, writeWithGemini, recentOpeners, openerOf, variedTemplateCaption,
 } from './fb-autopost-lib.mjs';
-import { landingCandidates, pickLiveLanding } from './fb-autopost-landing.mjs';
+import { hasPendingVizaLandings, landingCandidates, pickLiveLanding, retainPostHistory } from './fb-autopost-landing.mjs';
 import { resolveSlot, slotTheme, postedInSlot, themeUsedToday, SLOT_LABELS } from './fb-autopost-slots.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -66,7 +66,7 @@ function readState() {
 }
 
 function saveState(state) {
-  const body = JSON.stringify({ posts: state.posts.slice(-120) }, null, 2) + '\n';
+  const body = JSON.stringify({ posts: retainPostHistory(state.posts) }, null, 2) + '\n';
   if (process.env.FB_STATE_FILE) {
     fs.writeFileSync(process.env.FB_STATE_FILE, body);
     return;
@@ -257,6 +257,13 @@ async function main() {
     log('Bỏ qua chủ đề chỉ định "' + forced.replace(/[^\w-]/g, '') + '": chỉ dùng khi chạy thử và phải là chủ đề hợp lệ.');
   }
   let theme = forced && DRY && Object.prototype.hasOwnProperty.call(THEME_LABELS, forced) ? forced : slotTheme(today, slot);
+  if (!(forced && DRY && Object.prototype.hasOwnProperty.call(THEME_LABELS, forced)) && slot === 'noon') {
+    const { dealBySku } = await import(path.join(ROOT, 'server', 'deals.js'));
+    if (hasPendingVizaLandings({ landings: snapshot?.landings, products: catalog.products || [], deals: dealBySku(catalog) }, state, today)) {
+      theme = 'landing';
+      log('Vẫn còn trang bán Viza Food chưa đăng: đăng trang bán hằng ngày.');
+    }
+  }
   let facts = null;
   let landingReach = null;
   if (theme === 'landing') {

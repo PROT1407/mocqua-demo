@@ -403,3 +403,64 @@ test('caption đúng buổi trong ngày, bài sáng không chào bán', async ()
     if (theme === 'binh-luan') assert.ok(c.includes(lib.askForDate(d).q), c);
   }
 });
+
+test('nhận diện Viza Food qua thương hiệu, tên hoặc mã sản phẩm', () => {
+  assert.equal(lib.isVizaFood({ id: 'a', name: 'Thơm dứa', maker: 'viza', brandKey: 'goodgood' }), true);
+  assert.equal(lib.isVizaFood({ id: 'a', name: 'Xoài', brandName: 'Cheers+' }), true);
+  for (const name of ['Xoài Good Good', 'Xoài GoodGood', 'Xoài Cheers+', 'Xoài Yummy', 'Mít Fresh & Healthy', 'Sầu riêng KITA', 'Golden Durian', 'Royal Durian', 'Yummy Durian', 'Xoài Viza Food']) {
+    assert.equal(lib.isVizaFood({ id: 'a', name }), true, name);
+  }
+  for (const sku of ['VZ-MIX-CB2-200', 'MQ-GSR-100-GG', 'MQ-THSR-105-YM', 'MQ-DXM-100-FHR']) {
+    assert.equal(lib.isVizaFood({ id: 'a', name: 'Xoài', variants: [{ sku }] }), true, sku);
+  }
+  assert.equal(lib.isVizaFood({ id: 'a', name: 'Xoài Mộc Quả', maker: 'mocqua', own: true, variants: [{ sku: 'MQ-DXO-100' }] }), false);
+  assert.equal(lib.isVizaFood({ id: 'a', name: 'Ô mai', variants: [{ sku: 'MQZ-OMMO-500' }] }), false);
+});
+
+test('đăng trang bán mỗi ngày đến khi hết trang Viza Food, sau đó 3 ngày một lần', async () => {
+  const vz = { ...single, id: 'vz', name: 'Xoài Viza', maker: 'viza' };
+  const vz2 = { ...single, id: 'vz2', name: 'Mít Viza', brandName: 'GoodGood' };
+  const own = { ...single, id: 'own', name: 'Xoài nhà', maker: 'mocqua', own: true };
+  const page = (id, productId, status = 'published') => ({ id, slug: id, productId, sku: 'S1', status });
+  const data = { products: [own, vz, vz2], landings: { enabled: true, pages: [
+    page('own-page', 'own'), page('vz-page', 'vz'), page('vz2-page', 'vz2'), page('draft-page', 'vz', 'draft'),
+  ] } };
+  const start = Array.from({ length: 6 }, (_, i) => day(i + 1)).find((d) => lib.dayNumber(d) % 3 === 1);
+  const next = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+  const state = { posts: [] };
+  for (const expected of ['vz-page', 'vz2-page']) {
+    const d = next(start, state.posts.length);
+    assert.equal(landingLib.hasPendingVizaLandings(data, state, d), true);
+    const c = landingLib.landingCandidates(data, state, d);
+    assert.equal(c[0].landingSlug, expected);
+    assert.equal(c.at(-1).landingSlug, 'own-page');
+    state.posts.push({ date: d, theme: 'landing', slot: 'noon', productId: c[0].id, landingId: c[0].landingId, landingSlug: c[0].landingSlug });
+  }
+  const done = next(start, 2);
+  assert.equal(landingLib.hasPendingVizaLandings(data, state, done), false);
+  assert.deepEqual(landingLib.landingCandidates(data, state, done).map((c) => c.landingSlug), ['own-page']);
+  assert.deepEqual(landingLib.landingCandidates(data, state, next(start, 13)).map((c) => c.landingSlug), ['own-page']);
+  assert.equal(landingLib.landingCandidates(data, state, next(start, 14))[0].landingSlug, 'vz-page');
+  assert.equal(landingLib.hasPendingVizaLandings(data, state, next(start, 14)), false);
+  assert.equal(slotsLib.slotTheme(done, 'noon'), 'landing'); // epochDay % 3 === 0
+  assert.equal(slotsLib.slotTheme(next(start, 3), 'noon'), 'san-pham');
+
+  const old = [...state.posts, ...Array.from({ length: 120 }, () => ({ date: done, theme: 'san-pham', productId: 'own' }))];
+  const retained = landingLib.retainPostHistory(old);
+  assert.equal(retained.length, 122);
+  assert.equal(landingLib.hasPendingVizaLandings(data, { posts: retained }, next(start, 60)), false);
+});
+
+test('sản phẩm trưa và quà tối ưu tiên Viza Food nhưng không lặp trong 10 ngày', () => {
+  const vzSingle = { ...single, id: 'vz-single', name: 'Xoài nhà phân phối', maker: 'viza' };
+  const vzCombo = { ...combo, id: 'vz-combo', name: 'Combo nhà phân phối', maker: 'viza', variants: [{ sku: 'S1', w: '200g', price: 100000 }] };
+  const pairs = [['san-pham', vzSingle, { ...single, featured: 0 }], ['qua-tet', vzCombo, combo], ['tang-ai', vzCombo, combo]];
+  for (const [theme, viza, own] of pairs) {
+    assert.equal(lib.chooseProduct(theme, [own, viza], { posts: [] }, day(10)).id, viza.id, theme);
+    const recent = { posts: [{ date: day(1), productId: viza.id }] };
+    assert.equal(lib.chooseProduct(theme, [own, viza], recent, day(10)).id, own.id, theme);
+    assert.equal(lib.chooseProduct(theme, [own, viza], recent, day(11)).id, viza.id, theme);
+    const both = { posts: [{ date: day(9), productId: viza.id }, { date: day(9), productId: own.id }] };
+    assert.equal(lib.chooseProduct(theme, [own, viza], both, day(10)), null, theme);
+  }
+});
