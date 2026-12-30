@@ -342,3 +342,64 @@ test('Gemini đổi câu mở đầu nếu trùng 4 từ đầu của 5 bài g�
     assert.match(lib.validateCaption(missing, theme, comboFacts, day(1)), /thiếu giá bán/);
   }
 });
+
+test('lịch tự động xác định khung giờ theo cron dù chạy trễ', () => {
+  const late = new Date('2026-12-31T21:15:00+07:00');
+  assert.equal(slotsLib.resolveSlot({ scheduled: '30 1 * * *', now: late }), 'morning');
+  assert.equal(slotsLib.resolveSlot({ scheduled: '30 4 * * *', now: late }), 'noon');
+  assert.equal(slotsLib.resolveSlot({ scheduled: '0 13 * * *', now: new Date('2026-12-31T08:00:00+07:00') }), 'evening');
+  assert.equal(slotsLib.resolveSlot({ forced: 'auto', scheduled: '', now: late }), 'evening');
+  assert.equal(slotsLib.resolveSlot({ forced: 'noon', now: late }), 'noon');
+  assert.throws(() => slotsLib.resolveSlot({ scheduled: '1 2 * * *', now: late }));
+  const wf = fs.readFileSync(new URL('../.github/workflows/fb-autopost.yml', import.meta.url), 'utf8');
+  assert.match(wf, /FB_SCHEDULE: .*github\.event\.schedule/);
+  const runner = fs.readFileSync(new URL('../scripts/fb-autopost.mjs', import.meta.url), 'utf8');
+  assert.match(runner, /scheduled: \(process\.env\.FB_SCHEDULE/);
+});
+
+test('caption đúng buổi trong ngày, bài sáng không chào bán', async () => {
+  const f = lib.productFacts(single);
+  const check = (t, slot) => lib.slotCaptionProblem(t, slot, f);
+  for (const phrase of ['Chiều nay', 'Buổi chiều', 'Tối nay', 'Sau bữa trưa']) assert.match(check(phrase + ' nhâm nhi chút đồ ăn vặt.', 'morning'), /không khớp/);
+  for (const phrase of ['Sáng nay', 'Trưa nay', 'Chiều nay']) assert.match(check(phrase + ' cả nhà quây quần.', 'evening'), /không khớp/);
+  for (const phrase of ['Sáng nay', 'Tối nay', 'Buổi chiều']) assert.match(check(phrase + ' nghỉ một chút.', 'noon'), /không khớp/);
+  assert.equal(check('Sáng nay anh chị thích món gì?', 'morning'), '');
+  assert.equal(check('Giờ nghỉ trưa có chút đồ ăn vặt cũng vui.', 'noon'), '');
+  assert.equal(check('Tối nay cả nhà quây quần, có món sáng tạo và cách chọn tối ưu.', 'evening'), '');
+  assert.match(check('Anh chị đặt ngay Xoài thử nhé.', 'morning'), /không nên bán hàng/);
+
+  const good = 'Sáng nay anh chị chọn món dẻo hay món giòn?\nĐôi khi chỉ cần một miếng Xoài thử là đổi vị được rồi.\nNếu muốn xem thêm, anh chị có thể ghé ' + f.url;
+  const bads = [
+    good.replace('Sáng nay', 'Chiều nay'),
+    'Sáng nay anh chị chọn món dẻo hay món giòn?\nMỗi người có một sở thích ăn vặt riêng.\nAnh chị mua ngay với giá 89.000đ tại ' + f.url,
+  ];
+  for (const [slot, outputs] of [
+    ['morning', [bads[0], good]],
+    ['morning', [bads[0], bads[0]]],
+    ['morning', [bads[1], bads[1]]],
+  ]) {
+    const prompts = [];
+    const fetchImpl = async (_url, opts) => {
+      prompts.push(JSON.parse(opts.body).contents[0].parts[0].text);
+      const text = outputs[prompts.length - 1];
+      return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text }] } }] }) };
+    };
+    const result = await lib.writeWithGemini({ apiKey: 'test', model: 'test', theme: 'kien-thuc', facts: f, dateStr: day(0), fetchImpl, slot });
+    assert.equal(prompts.length, 2);
+    assert.match(prompts[0], /buổi sáng/);
+    assert.match(prompts[0], /Không bán hàng/);
+    if (outputs[1] === good) assert.ok(result.caption.startsWith('Sáng nay'), result.reason);
+    else assert.equal(result.caption, '');
+  }
+  assert.match(lib.geminiPrompt('san-pham', f, day(1), { slot: 'noon' }), /buổi trưa/);
+  assert.match(lib.geminiPrompt('qua-tet', f, day(1), { slot: 'evening' }), /buổi tối/);
+
+  for (let i = 0; i < 8; i++) {
+    const d = day(i);
+    const theme = slotsLib.slotTheme(d, 'morning');
+    const c = lib.variedTemplateCaption(theme, f, d, [], 'morning');
+    assert.equal(lib.slotCaptionProblem(c, 'morning', f), '', c);
+    assert.ok(c.includes(f.url));
+    if (theme === 'binh-luan') assert.ok(c.includes(lib.askForDate(d).q), c);
+  }
+});

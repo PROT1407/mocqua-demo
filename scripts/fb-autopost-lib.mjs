@@ -286,7 +286,45 @@ export function templateCaption(theme, f, dateStr) {
   return [...lines.filter(Boolean), tags].join('\n');
 }
 
-export function geminiPrompt(theme, f, dateStr, { openerHint = '', recent = [] } = {}) {
+const SLOT_MOMENTS = {
+  morning: 'buổi sáng (08:30)',
+  noon: 'buổi trưa (11:30)',
+  evening: 'buổi tối (20:00)',
+};
+
+export function slotCaptionProblem(caption, slot, f = {}) {
+  if (!SLOT_MOMENTS[slot]) return '';
+  let t = String(caption || '').normalize('NFC').replace(/https?:\/\/\S+/g, ' ').replace(/#[\p{L}\p{N}_]+/gu, ' ').toLowerCase();
+  if (f.name) t = t.split(String(f.name).normalize('NFC').toLowerCase()).join(' ');
+  // Bỏ các nghĩa không chỉ thời gian: sáng tạo, màu tối, tối ưu, chiều cao...
+  t = t
+    .replace(/(?:ánh|làm|tỏa|toả|lung linh|màu|tươi|trong|sắc)\s+sáng/gu, ' ')
+    .replace(/sáng\s+(?:tạo|bóng|ngời|rực|sủa|lạn|màu|mắt|chói|loá|lóa|tinh)/gu, ' ')
+    .replace(/tối\s+(?:ưu|đa|thiểu|cao|tân|quan trọng|màu)/gu, ' ')
+    .replace(/màu\s+tối/gu, ' ')
+    .replace(/chiều\s+(?:cao|dài|rộng|lòng|kích)/gu, ' ');
+
+  const periods = [
+    ['morning', /(?<![\p{L}\p{N}])(sáng|tinh mơ|ban mai|rạng sáng)(?![\p{L}\p{N}])/gu],
+    ['noon', /(?<![\p{L}\p{N}])(trưa)(?![\p{L}\p{N}])/gu],
+    ['afternoon', /(?<![\p{L}\p{N}])(chiều|hoàng hôn)(?![\p{L}\p{N}])/gu],
+    ['evening', /(?<![\p{L}\p{N}])(tối|đêm|ban đêm)(?![\p{L}\p{N}])/gu],
+  ];
+  for (const [period, re] of periods) {
+    if (period === slot) continue;
+    const m = t.match(re);
+    if (m) return 'nhắc thời điểm không khớp khung giờ ' + SLOT_MOMENTS[slot] + ': "' + m[0] + '"';
+  }
+  if (slot === 'morning') {
+    // Câu hỏi đoán giá không phải lời chào bán; giá cụ thể vẫn bị chặn.
+    t = t.replace(/giá bao nhiêu/gu, ' ');
+    const sell = t.match(/(?<![\p{L}\p{N}])(đặt ngay|mua ngay|chốt đơn|chốt liền|đặt hàng|đặt mua|mua|đặt tại|nhắn đặt|săn|khuyến mãi|giảm giá|ưu đãi|giá|rẻ|sale|freeship|đừng bỏ lỡ|nhanh tay)(?![\p{L}\p{N}])|\d[\d.,]*\s*(?:đ|₫|vnđ|vnd|k)(?![\p{L}\p{N}])/u);
+    if (sell) return 'bài sáng không nên bán hàng hoặc nêu giá: "' + sell[0] + '"';
+  }
+  return '';
+}
+
+export function geminiPrompt(theme, f, dateStr, { openerHint = '', recent = [], slot = '' } = {}) {
   const facts = {
     ten: f.name,
     quy_cach: f.weight,
@@ -314,6 +352,8 @@ export function geminiPrompt(theme, f, dateStr, { openerHint = '', recent = [] }
     'Viết caption Facebook tiếng Việt tự nhiên, ấm áp như người bán hàng trò chuyện với khách.',
     'Xưng hô: cửa hàng tự xưng là "Mộc Quả", gọi khách là "anh chị" hoặc "nhà mình". Không dùng cách xưng hô khác.',
     brief,
+    SLOT_MOMENTS[slot] ? 'Bài này đăng vào ' + SLOT_MOMENTS[slot] + '. Chỉ nhắc thời điểm trong ngày phù hợp với khung giờ này; không nhắc buổi khác trong ngày. Có thể dùng lời trung tính như "hôm nay".' : '',
+    slot === 'morning' ? 'Bài sáng nói chuyện nhẹ nhàng, chia sẻ kiến thức ăn vặt hoặc mời cả nhà bình luận. Không bán hàng, không nêu giá, không khuyến mãi, không kêu gọi mua hay đặt hàng. Kết thúc bằng lời gợi ý nhẹ nhàng để xem thêm qua link, ví dụ "Anh chị thích vị nào thì có thể xem thêm ở ..." kèm link.' : '',
     'Quy tắc bắt buộc:',
     '- Viết 3 đến 5 dòng, mỗi dòng là một câu hoàn chỉnh, kết thúc bằng dấu câu. Không xuống dòng giữa câu. Tối đa 3 emoji.',
     '- Dùng đúng tên sản phẩm, không ghép thêm tên danh mục phía trước (sai: "Trái cây sấy dẻo Cóc sấy dẻo..."). Chỉ nhắc tên đầy đủ một lần trong bài.',
@@ -427,8 +467,30 @@ export function repeatedOpener(caption, recent = []) {
   return !!o && recent.map(openerOf).includes(o);
 }
 
-export function variedTemplateCaption(theme, f, dateStr, recent = []) {
-  const base = templateCaption(theme, f, dateStr);
+export function variedTemplateCaption(theme, f, dateStr, recent = [], slot = '') {
+  let base = templateCaption(theme, f, dateStr);
+  if (slot) {
+    let lines = base.split('\n');
+    if (slot === 'morning') {
+      lines = lines.map((line, i) => {
+        if (i === lines.length - 1) return line;
+        if (line.includes(f.url)) {
+          if (slotCaptionProblem(line, slot, f)) return 'Anh chị muốn xem thêm thì ghé: ' + f.url;
+          return line;
+        }
+        if (slotCaptionProblem(line, slot, f)) return line.includes(f.name) ? 'Món minh hoạ hôm nay là ' + f.name + '.' : '';
+        return line;
+      }).filter(Boolean);
+      if (lines.length < 3) {
+        lines.splice(1, 0, 'Mỗi người một gu, đổi món đôi khi cũng vui.', 'Anh chị thích dẻo hay giòn thì kể Mộc Quả nghe nhé.');
+        if (!lines.some((l) => l.includes(f.url))) lines.splice(lines.length - 1, 0, 'Xem thêm: ' + f.url);
+      }
+    } else {
+      lines = lines.filter((line, i) => i === lines.length - 1 || line.includes(f.url) || !slotCaptionProblem(line, slot, f) || i === 0);
+      if (slotCaptionProblem(lines[0], slot, f) && !lines[0].includes(f.url)) lines[0] = f.name;
+    }
+    base = lines.join('\n');
+  }
   if (!repeatedOpener(base, recent)) return base;
   const alternatives = [
     'Giờ nghỉ giữa ngày có thêm chút đồ ăn vặt cũng vui.',
@@ -494,7 +556,7 @@ export async function writeWithGemini(options) {
   return { caption: '', reason: last.reason + ' (đã thử lại 1 lần)' };
 }
 
-async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetchImpl = globalThis.fetch, timeoutMs = 25000, openerHint = '', recent = [] }, previousReason = '') {
+async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetchImpl = globalThis.fetch, timeoutMs = 25000, openerHint = '', recent = [], slot = '' }, previousReason = '') {
   if (!apiKey) return { caption: '', reason: 'thiếu GEMINI_API_KEY' };
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   try {
@@ -502,7 +564,7 @@ async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetch
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: geminiPrompt(theme, facts, dateStr, { openerHint, recent }) + (previousReason ? '\nViết lại bài mới. Bài trước bị loại vì: ' + previousReason + '.' : '') }] }],
+        contents: [{ role: 'user', parts: [{ text: geminiPrompt(theme, facts, dateStr, { openerHint, recent, slot }) + (previousReason ? '\nViết lại bài mới. Bài trước bị loại vì: ' + previousReason + '.' : '') }] }],
         generationConfig: { temperature: 0.7, maxOutputTokens: 600 },
       }),
       signal: AbortSignal.timeout(timeoutMs),
@@ -518,7 +580,7 @@ async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetch
     const bodyCount = body ? body.split('\n').length : 0;
     if (body && (bodyCount < 3 || bodyCount > 5)) return { caption: '', reason: 'caption Gemini không đạt: số dòng nội dung ' + bodyCount };
     const caption = body ? body + '\n' + hashtagsFor(facts) : '';
-    const bad = validateCaption(caption, theme, facts, dateStr) || (repeatedOpener(caption, recent) ? 'trùng 4 từ mở đầu với bài gần đây' : '');
+    const bad = validateCaption(caption, theme, facts, dateStr) || (repeatedOpener(caption, recent) ? 'trùng 4 từ mở đầu với bài gần đây' : '') || slotCaptionProblem(caption, slot, facts);
     if (bad) return { caption: '', reason: 'caption Gemini không đạt: ' + bad };
     return { caption, reason: '' };
   } catch (error) {

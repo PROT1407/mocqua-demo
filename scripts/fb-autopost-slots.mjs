@@ -5,7 +5,18 @@ export const SLOT_LABELS = { morning: 'Sáng 08:30', noon: 'Trưa 11:30', evenin
 
 function mod(n, m) { return ((n % m) + m) % m; }
 
-export function resolveSlot({ forced = '', now = new Date() } = {}) {
+export const SCHEDULE_SLOTS = {
+  '30 1 * * *': 'morning',
+  '30 4 * * *': 'noon',
+  '0 13 * * *': 'evening',
+};
+
+export function resolveSlot({ forced = '', scheduled = '', now = new Date() } = {}) {
+  // Lịch tự động luôn theo cron đã kích hoạt, kể cả khi GitHub chạy trễ.
+  if (scheduled) {
+    if (!Object.prototype.hasOwnProperty.call(SCHEDULE_SLOTS, scheduled)) throw new Error('Lịch chạy không hợp lệ.');
+    return SCHEDULE_SLOTS[scheduled];
+  }
   if (forced && forced !== 'auto') {
     if (!SLOTS.includes(forced)) throw new Error('Khung giờ không hợp lệ.');
     return forced;

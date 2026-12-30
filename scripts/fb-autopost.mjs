@@ -243,7 +243,7 @@ async function main() {
 
   if (DRY && pageId && token) await verifyFacebook({ pageId, token });
 
-  const slot = resolveSlot({ forced: (process.env.FB_SLOT || '').trim(), now: startedAt });
+  const slot = resolveSlot({ forced: (process.env.FB_SLOT || '').trim(), scheduled: (process.env.FB_SCHEDULE || '').trim(), now: startedAt });
   log('Khung giờ: ' + SLOT_LABELS[slot] + ' (' + slot + ')');
 
   const state = readState();
@@ -294,8 +294,8 @@ async function main() {
   log(`Sản phẩm: ${facts.name} – ${facts.weight} – ${facts.priceText}${facts.compareText ? ' (giá gốc ' + facts.compareText + ', ' + facts.promoLabel + ')' : ''}`);
 
   const recent = recentOpeners(state);
-  const gem = await writeWithGemini({ apiKey: (process.env.GEMINI_API_KEY || '').trim(), model: MODEL, theme, facts, dateStr: today, recent });
-  const caption = gem.caption || variedTemplateCaption(theme, facts, today, recent);
+  const gem = await writeWithGemini({ apiKey: (process.env.GEMINI_API_KEY || '').trim(), model: MODEL, theme, facts, dateStr: today, recent, slot });
+  const caption = gem.caption || variedTemplateCaption(theme, facts, today, recent, slot);
   log(gem.caption ? `Caption: Gemini (${MODEL})` : `Caption: mẫu có sẵn (${gem.reason})`);
 
   const image = facts.image;

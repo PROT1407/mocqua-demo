@@ -67,5 +67,6 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           INPUT_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
           FB_SLOT: ${{ github.event_name == 'workflow_dispatch' && inputs.slot || 'auto' }}
+          FB_SCHEDULE: ${{ github.event_name == 'schedule' && github.event.schedule || '' }}
           FORCE_THEME: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && inputs.force_theme != 'auto' && inputs.force_theme || '' }}
         run: node --disable-warning=ExperimentalWarning scripts/fb-autopost.mjs
