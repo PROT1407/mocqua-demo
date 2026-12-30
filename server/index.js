@@ -572,6 +572,15 @@ export function createApp() {
     res.json({ copyPreview: readCopyPreview(), ...(await persistEdits()) });
   }));
 
+  app.get('/api/admin/fb-autopost', requireAdmin, (_req, res) => {
+    res.json({ enabled: getSettings().fbAutoPost === true });
+  });
+
+  app.patch('/api/admin/fb-autopost', requireAdmin, wrap(async (req, res) => {
+    saveSettings({ fbAutoPost: req.body?.enabled === true });
+    res.json({ enabled: getSettings().fbAutoPost === true, ...(await persistEdits()) });
+  }));
+
   app.get('/api/admin/wholesale-tiers', requireAdmin, (_req, res) => {
     res.json({ tiers: readWholesaleTiers() });
   });

@@ -1,7 +1,7 @@
 // Giá, hết hàng và ảnh do chủ shop sửa không nằm trên đĩa Render (đĩa đó bị xoá mỗi lần ngủ hoặc deploy).
 // Một nhánh GitHub riêng (mặc định catalog-live) giữ store.json và file ảnh. Nhánh này không phải nhánh deploy,
 // nên mỗi lần lưu không kéo một lần deploy mới. Máy chủ kéo bản này khi khởi động, rồi phục vụ web và bot từ bộ nhớ.
-import { listGalleryGroups, listProductOverrideRows, listVariantFlagRows, listVariantPriceRows, replaceDurableRows, saveSettings } from './db.js';
+import { listGalleryGroups, listProductOverrideRows, listVariantFlagRows, listVariantPriceRows, replaceDurableRows, saveSettings, getSettings } from './db.js';
 import { normalizeCopyPreview, readCopyPreview } from './copy-preview.js';
 import { readWholesaleTiers, saveWholesaleTiers } from './wholesale.js';
 import { listCatalogPrices } from './danhmuc.js';
@@ -38,6 +38,8 @@ export function collectSnapshot() {
     catalogPrices: listCatalogPrices(),
     content: getContentBundle(),
     copyPreview: readCopyPreview(),
+    // Công tắc "Tự đăng bài lên Facebook (Fanpage)" – GitHub Actions đọc từ store.json trên catalog-live. Mặc định tắt.
+    fbAutoPost: getSettings().fbAutoPost === true,
     wholesaleTiers: readWholesaleTiers(),
     landings: readLandingRow(),
   };
@@ -205,6 +207,7 @@ export async function hydrateEdits({ fetchImpl = globalThis.fetch } = {}) {
     replaceDurableRows(snapshot);
     if (snapshot.content) replaceContentBundle(snapshot.content);
     if (snapshot.copyPreview) saveSettings({ copyPreview: normalizeCopyPreview(snapshot.copyPreview) });
+    if (typeof snapshot.fbAutoPost === 'boolean') saveSettings({ fbAutoPost: snapshot.fbAutoPost });
     if (snapshot.wholesaleTiers) {
       try { saveWholesaleTiers(snapshot.wholesaleTiers); } catch { /* bản cũ hoặc hỏng thì giữ mức đang có */ }
     }
