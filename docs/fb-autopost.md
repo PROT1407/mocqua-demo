@@ -11,6 +11,7 @@ Mỗi ngày có **3 bài**, khoảng **08:30, 11:30 và 20:00 giờ Việt Nam**
    - **08:30 (sáng):** luân phiên kiến thức vui và bài kéo bình luận.
    - **11:30 (trưa):** đăng trang bán mỗi ngày cho đến khi tất cả trang bán công khai của Viza Food đều đã được đăng ít nhất một lần (Viza Food trước, nếu không có thì dùng trang bán khác). Sau đó chỉ đăng trang bán vào ngày đăng trang bán; các ngày khác giới thiệu một sản phẩm lẻ.
    - **20:00 (tối):** luân phiên quà Tết / combo và gợi ý tặng ai / dịp nào, kèm giá thật (giá khuyến mãi nếu có).
+   - **Câu chuyện Mộc Quả** (cau-chuyen): đăng lúc **08:30**, xen kẽ cách 2 và 3 ngày theo lịch sử trên fb-autopost-state. Giữ nguyên bài 11:30 và bài quà Tết / combo 20:00. Ưu tiên một trái trong nhóm Viza Food; kể chuyện không nêu giá, không kêu gọi mua. Xoay vòng ký ức tuổi thơ, thư gửi người xa nhà, chuyện người làm vườn / người chế biến, đối thoại ngày Tết, góc nhìn của trái cây và thơ ngắn; lưu lối viết và kiểu mở đầu để tránh lặp. Học giọng văn từ scripts/fb-story-samples.md, không sao chép; có mẫu dự phòng cho từng lối viết.
    - Quà Tết / combo (giá bán, giá gốc và nhãn khuyến mãi đúng như trên web)
    - Giới thiệu một sản phẩm lẻ (hương vị + giá thật)
    - Kiến thức vui (sấy dẻo / sấy giòn / sấy thăng hoa, ăn vặt ngày Tết)
@@ -21,7 +22,7 @@ Mỗi ngày có **3 bài**, khoảng **08:30, 11:30 và 20:00 giờ Việt Nam**
 5. Lấy sản phẩm, giá, ảnh từ danh mục đang bán (mã nguồn `main` + giá/ảnh chủ shop sửa trên `catalog-live`). Bỏ món hết hàng, món ẩn, và món đã đăng trong 10 ngày gần nhất.
 6. Gemini viết caption ngắn, giọng người bán, đúng buổi sáng, trưa hoặc tối của khung giờ; caption nhắc sai buổi sẽ bị loại. Bài sáng chỉ trò chuyện nhẹ nhàng và để một link xem thêm, không nêu giá hay kêu gọi mua. Mỗi bài được chọn ngẫu nhiên một kiểu mở đầu (câu hỏi, cảm giác khi ăn, khoảnh khắc trong ngày, lời khuyên nhỏ…). Nếu 4 từ đầu trùng với một trong 5 bài gần nhất, hoặc Gemini lỗi, caption sai giá / thiếu link thì thử lại một lần rồi dùng mẫu có sẵn.
 7. Đăng bài ảnh qua `/{page-id}/photos`. Ảnh bìa WebP được đổi sang JPEG trước khi đăng vì Facebook không nhận WebP.
-8. Ghi ngày, khung giờ, chủ đề, câu mở đầu, mã sản phẩm, mã bài Facebook vào `fb-autopost-state.json` trên nhánh riêng `fb-autopost-state` (không ghi vào `main` nên không làm Render deploy lại).
+8. Ghi ngày, khung giờ, chủ đề, câu mở đầu, lối kể chuyện (nếu có), mã sản phẩm, mã bài Facebook vào `fb-autopost-state.json` trên nhánh riêng `fb-autopost-state` (không ghi vào `main` nên không làm Render deploy lại).
 
 ## Lịch
 

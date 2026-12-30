@@ -14,6 +14,7 @@ import {
   SITE, THEME_LABELS, chooseProduct, productFacts, vnDate, writeWithGemini, recentOpeners, openerOf, variedTemplateCaption,
 } from './fb-autopost-lib.mjs';
 import { hasPendingVizaLandings, landingCandidates, pickLiveLanding, retainPostHistory } from './fb-autopost-landing.mjs';
+import { storyDue, chooseStory, storyStateFields } from './fb-autopost-story.mjs';
 import { resolveSlot, slotTheme, postedInSlot, themeUsedToday, SLOT_LABELS } from './fb-autopost-slots.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -282,6 +283,13 @@ async function main() {
       log('Không có trang bán công khai phù hợp. Dùng chủ đề thường: ' + THEME_LABELS[theme]);
     }
   }
+  if (!(forced && DRY && Object.prototype.hasOwnProperty.call(THEME_LABELS, forced)) && storyDue(state, today, slot)) {
+    theme = 'cau-chuyen';
+  }
+  if (theme === 'cau-chuyen' && !chooseProduct(theme, catalog.products || [], state, today) && !(forced && DRY && forced === 'cau-chuyen')) {
+    theme = slotTheme(today, slot);
+    log('Không có sản phẩm phù hợp để kể chuyện. Dùng chủ đề thường: ' + THEME_LABELS[theme]);
+  }
   if (themeUsedToday(state, today, theme)) {
     if (!DRY) {
       log('Chủ đề ' + THEME_LABELS[theme] + ' đã đăng hôm nay, không đăng lại.');
@@ -297,7 +305,9 @@ async function main() {
     }
     facts = productFacts(product);
   }
+  if (theme === 'cau-chuyen') facts = { ...facts, story: chooseStory(state, today) };
   log(`Chủ đề: ${THEME_LABELS[theme]} (${theme})`);
+  if (theme === 'cau-chuyen') log('Lối kể chuyện: ' + facts.story.style + ' – kiểu mở đầu: ' + facts.story.opener);
   log(`Sản phẩm: ${facts.name} – ${facts.weight} – ${facts.priceText}${facts.compareText ? ' (giá gốc ' + facts.compareText + ', ' + facts.promoLabel + ')' : ''}`);
 
   const recent = recentOpeners(state);
@@ -348,7 +358,7 @@ async function main() {
 
   const postId = await postPhoto({ pageId, token, caption, imageUrl: image.url, jpegBytes });
   log(`Đã đăng lên Fanpage. Mã bài: ${postId}`);
-  state.posts.push({ date: today, slot, theme, opener: openerOf(caption), productId: facts.id, sku: facts.sku, ...(facts.landingSlug ? { landingId: facts.landingId, landingSlug: facts.landingSlug } : {}), fbPostId: postId, at: new Date().toISOString() });
+  state.posts.push({ date: today, slot, theme, opener: openerOf(caption), productId: facts.id, sku: facts.sku, ...(facts.landingSlug ? { landingId: facts.landingId, landingSlug: facts.landingSlug } : {}), fbPostId: postId, at: new Date().toISOString(), ...storyStateFields(facts) });
   saveState(state);
   return 0;
 }

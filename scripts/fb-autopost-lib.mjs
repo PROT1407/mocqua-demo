@@ -1,6 +1,8 @@
 // Tự đăng bài lên Fanpage Mộc Quả – phần chọn chủ đề, chọn món, viết caption (không gọi mạng ngoài Gemini).
 // Chạy trong GitHub Actions (scripts/fb-autopost.mjs). Không bịa giá: mọi giá lấy từ danh mục đang bán.
 
+import { storyFood, storyHashtags, storyPrompt, storyTemplate, storyProblem, storyTimeProblem } from './fb-autopost-story.mjs';
+
 export const THEMES = ['qua-tet', 'san-pham', 'kien-thuc', 'binh-luan', 'tang-ai'];
 export const THEME_LABELS = {
   'qua-tet': 'Quà Tết / combo',
@@ -9,6 +11,7 @@ export const THEME_LABELS = {
   'binh-luan': 'Bài kéo bình luận',
   'tang-ai': 'Gợi ý tặng ai / dịp nào',
   landing: 'Trang bán sản phẩm / combo',
+  'cau-chuyen': 'Câu chuyện Mộc Quả',
 };
 export const SITE = 'https://mocqua.com';
 export const REPEAT_DAYS = 10;
@@ -77,6 +80,8 @@ export function recentProductIds(state, dateStr, days = REPEAT_DAYS) {
   const today = dayNumber(dateStr);
   const ids = new Set();
   for (const post of state?.posts || []) {
+    // Bài kể chuyện không làm thay đổi việc chọn món và trang bán của các chủ đề cũ.
+    if (post?.theme === 'cau-chuyen') continue;
     if (!post?.productId || !post?.date) continue;
     const age = today - dayNumber(post.date);
     if (age >= 0 && age < days) ids.add(post.productId);
@@ -138,6 +143,38 @@ export function isVizaFood(p) {
 }
 
 export function chooseProduct(theme, products, state, dateStr) {
+  if (theme === 'cau-chuyen') {
+    const list = products.filter((p) => !p.hidden && !isCombo(p) && pickVariant(p) && pickImage(p) &&
+      ['deo', 'thanghoa', 'gion', 'kho', 'omai', 'hat'].includes(p.cat) && storyFood(p).supported);
+    const viza = list.filter(isVizaFood);
+    const preferred = viza.length ? viza : list;
+    const nonFruit = new Set(['hạt sen', 'hạt điều', 'hạt dẻ cười', 'hạt mắc ca', 'hạt macca', 'khoai lang', 'khoai môn', 'gừng', 'cà chua bi', 'long nhãn']);
+    const fruitsOnly = preferred.filter((p) => p.cat !== 'hat' && !nonFruit.has(storyFood(p).fruit));
+    const pool = fruitsOnly.length ? fruitsOnly : preferred;
+    const history = (state?.posts || []).filter((p) => p?.date && dayNumber(p.date) <= dayNumber(dateStr));
+    const recent = new Set(history.filter((p) => dayNumber(dateStr) - dayNumber(p.date) < REPEAT_DAYS).map((p) => p.productId));
+    const scored = pool.map((p) => {
+      const fruit = storyFood(p).fruit;
+      const used = history.filter((post) => post.theme === 'cau-chuyen' && post.storyFruit === fruit);
+      const lastStory = used.length ? Math.max(...used.map((post) => dayNumber(post.date))) : -1;
+      return { p, fruit, lastStory, recent: recent.has(p.id) ? 1 : 0 };
+    });
+    scored.sort((a, b) => a.lastStory - b.lastStory || a.recent - b.recent ||
+      featuredRank(a.p) - featuredRank(b.p) || a.p.name.localeCompare(b.p.name, 'vi'));
+    if (!scored.length) return null;
+    const fruits = [...new Set(scored.map((x) => x.fruit))];
+    const lastFruit = history.filter((p) => p.theme === 'cau-chuyen').at(-1)?.storyFruit;
+    const eligibleFruits = fruits.length > 1 ? fruits.filter((x) => x !== lastFruit) : fruits;
+    const oldest = scored.find((x) => x.fruit === eligibleFruits[0]).lastStory;
+    const topFruits = eligibleFruits.filter((x) => scored.find((y) => y.fruit === x).lastStory === oldest);
+    const seed = dayNumber(dateStr);
+    const fruit = topFruits[((seed % topFruits.length) + topFruits.length) % topFruits.length];
+    return scored.find((x) => x.fruit === fruit).p;
+  }
+  return chooseRegularProduct(theme, products, state, dateStr);
+}
+
+function chooseRegularProduct(theme, products, state, dateStr) {
   const recent = recentProductIds(state, dateStr);
   const list = candidatesFor(theme, products);
   const fresh = list.filter((p) => !recent.has(p.id));
@@ -293,6 +330,7 @@ function priceLine(f) {
 }
 
 export function templateCaption(theme, f, dateStr) {
+  if (theme === 'cau-chuyen') return storyTemplate(f, dateStr);
   const tags = hashtagsFor(f);
   let lines;
   if (theme === 'qua-tet') {
@@ -322,7 +360,12 @@ const SLOT_MOMENTS = {
   evening: 'buổi tối (20:00)',
 };
 
-export function slotCaptionProblem(caption, slot, f = {}) {
+export function slotCaptionProblem(caption, slot, f = {}, theme = '') {
+  if (theme === 'cau-chuyen') {
+    if (!slot || !SLOT_MOMENTS[slot]) return '';
+    // Ký ức trong câu chuyện có thể diễn ra vào bất kỳ buổi nào; chỉ chặn lời nói sai về hiện tại.
+    return storyTimeProblem(caption, slot);
+  }
   if (!SLOT_MOMENTS[slot]) return '';
   let t = String(caption || '').normalize('NFC').replace(/https?:\/\/\S+/g, ' ').replace(/#[\p{L}\p{N}_]+/gu, ' ').toLowerCase();
   if (f.name) t = t.split(String(f.name).normalize('NFC').toLowerCase()).join(' ');
@@ -354,7 +397,8 @@ export function slotCaptionProblem(caption, slot, f = {}) {
   return '';
 }
 
-export function geminiPrompt(theme, f, dateStr, { openerHint = '', recent = [], slot = '' } = {}) {
+export function geminiPrompt(theme, f, dateStr, { openerHint = '', recent = [], slot = '', retry = false } = {}) {
+  if (theme === 'cau-chuyen') return storyPrompt(f, dateStr, { recent, slot, retry });
   const facts = {
     ten: f.name,
     quy_cach: f.weight,
@@ -498,6 +542,7 @@ export function repeatedOpener(caption, recent = []) {
 }
 
 export function variedTemplateCaption(theme, f, dateStr, recent = [], slot = '') {
+  if (theme === 'cau-chuyen') return storyTemplate(f, dateStr, recent);
   let base = templateCaption(theme, f, dateStr);
   if (slot) {
     let lines = base.split('\n');
@@ -541,6 +586,11 @@ export function variedTemplateCaption(theme, f, dateStr, recent = [], slot = '')
 export function validateCaption(text, theme, f, dateStr) {
   const t = cleanCaption(text);
   if (!t) return 'rỗng';
+  if (theme === 'cau-chuyen') {
+    const claim = bannedClaim(t, f);
+    if (claim) return 'cụm không có trong dữ liệu "' + claim + '"';
+    return storyProblem(t, f, dateStr);
+  }
   const lines = t.split('\n');
   if (lines.length < 3 || lines.length > 8) return 'số dòng ' + lines.length;
   if (t.length > 900) return 'quá dài';
@@ -580,13 +630,13 @@ export async function writeWithGemini(options) {
   const hint = Math.min(OPENER_STYLES.length - 1, Math.max(0, Math.floor(random() * OPENER_STYLES.length)));
   for (let attempt = 0; attempt < 2; attempt++) {
     const current = { ...options, openerHint: OPENER_STYLES[(hint + attempt) % OPENER_STYLES.length] };
-    last = await generateCaptionOnce(current, attempt === 0 ? '' : last.reason);
+    last = await generateCaptionOnce({ ...current, retry: attempt > 0 }, attempt === 0 ? '' : last.reason);
     if (last.caption) return last;
   }
   return { caption: '', reason: last.reason + ' (đã thử lại 1 lần)' };
 }
 
-async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetchImpl = globalThis.fetch, timeoutMs = 25000, openerHint = '', recent = [], slot = '' }, previousReason = '') {
+async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetchImpl = globalThis.fetch, timeoutMs = 25000, openerHint = '', recent = [], slot = '', retry = false }, previousReason = '') {
   if (!apiKey) return { caption: '', reason: 'thiếu GEMINI_API_KEY' };
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   try {
@@ -594,8 +644,8 @@ async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetch
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: geminiPrompt(theme, facts, dateStr, { openerHint, recent, slot }) + (previousReason ? '\nViết lại bài mới. Bài trước bị loại vì: ' + previousReason + '.' : '') }] }],
-        generationConfig: { temperature: 0.7, maxOutputTokens: 600 },
+        contents: [{ role: 'user', parts: [{ text: geminiPrompt(theme, facts, dateStr, { openerHint, recent, slot, retry }) + (previousReason ? '\nViết lại bài mới. Bài trước bị loại vì: ' + previousReason + '.' : '') }] }],
+        generationConfig: theme === 'cau-chuyen' ? { temperature: 0.95, maxOutputTokens: 1400 } : { temperature: 0.7, maxOutputTokens: 600 },
       }),
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -608,9 +658,10 @@ async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetch
     const claim = bannedClaim(text, facts);
     if (claim) return { caption: '', reason: 'caption Gemini không đạt: cụm không có trong dữ liệu "' + claim + '"' };
     const bodyCount = body ? body.split('\n').length : 0;
-    if (body && (bodyCount < 3 || bodyCount > 5)) return { caption: '', reason: 'caption Gemini không đạt: số dòng nội dung ' + bodyCount };
-    const caption = body ? body + '\n' + hashtagsFor(facts) : '';
-    const bad = validateCaption(caption, theme, facts, dateStr) || (repeatedOpener(caption, recent) ? 'trùng 4 từ mở đầu với bài gần đây' : '') || slotCaptionProblem(caption, slot, facts);
+    const maxLines = theme === 'cau-chuyen' ? (facts.story?.style === 'tho-ngan' ? 12 : 8) : 5;
+    if (body && (bodyCount < 3 || bodyCount > maxLines)) return { caption: '', reason: 'caption Gemini không đạt: số dòng nội dung ' + bodyCount };
+    const caption = body ? body + '\n' + (theme === 'cau-chuyen' ? storyHashtags(facts, dateStr) : hashtagsFor(facts)) : '';
+    const bad = validateCaption(caption, theme, facts, dateStr) || (repeatedOpener(caption, recent) ? 'trùng 4 từ mở đầu với bài gần đây' : '') || slotCaptionProblem(caption, slot, facts, theme);
     if (bad) return { caption: '', reason: 'caption Gemini không đạt: ' + bad };
     return { caption, reason: '' };
   } catch (error) {

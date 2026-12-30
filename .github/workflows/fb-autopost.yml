@@ -39,6 +39,7 @@ on:
           - kien-thuc
           - binh-luan
           - tang-ai
+          - cau-chuyen
 
 permissions:
   contents: write
