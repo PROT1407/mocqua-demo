@@ -9,6 +9,20 @@
       "landingSlug": "combo-xoai-muoi-ot-coc-muoi-ot-goodgood-tet-2",
       "fbPostId": "1441431622387090_122120959737557522",
       "at": "2026-12-30T13:46:50.000Z"
+    },
+    {
+      "date": "2026-12-31",
+      "slot": "morning",
+      "theme": "cau-chuyen",
+      "opener": "tiếng chày giã trầu",
+      "productId": "du-du-say-deo",
+      "sku": "MQ-DDU-080-GG",
+      "fbPostId": "1441431622387090_122121144267557522",
+      "at": "2026-12-31T08:12:48.197Z",
+      "storyStyle": "tuoi-tho",
+      "storyOpener": "am-thanh",
+      "storyFruit": "đu đủ",
+      "storyNextGap": 2
     }
   ],
   "drafts": [
@@ -55,7 +69,7 @@
         }
       },
       "opener": "tiếng chày giã trầu",
-      "status": "pending",
+      "status": "posted",
       "createdAt": "2026-12-31T07:26:07.218Z",
       "storyStyle": "tuoi-tho",
       "storyOpener": "am-thanh",
@@ -64,7 +78,9 @@
       "telegramKind": "text",
       "telegramChatIndex": 0,
       "telegramMessageId": 62,
-      "sentAt": "2026-12-31T07:26:09.527Z"
+      "sentAt": "2026-12-31T07:26:09.527Z",
+      "fbPostId": "1441431622387090_122121144267557522",
+      "postedAt": "2026-12-31T08:12:48.197Z"
     }
   ]
 }
