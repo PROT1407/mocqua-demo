@@ -37,14 +37,14 @@ test('robots mở trang bán, sitemap và JSON-LD đúng giá danh mục', async
     assert.match(robots, /^Disallow: \/admin$/m);
     assert.match(robots, /^Disallow: \/gio-hang$/m);
     assert.match(robots, /^Disallow: \/api\/$/m);
-    assert.match(robots, /^Sitemap: https:\/\/mocqua\.onrender\.com\/sitemap\.xml$/m);
+    assert.match(robots, /^Sitemap: https:\/\/mocqua\.com\/sitemap\.xml$/m);
     assert.equal(robots.split('\n').some((line) => line.trim() === 'Disallow: /'), false);
 
     const mapRes = await fetch(base + '/sitemap.xml');
     assert.match(mapRes.headers.get('content-type') || '', /xml/);
     const xml = await mapRes.text();
     for (const path of ['/', '/cua-hang', '/combo', '/danh-muc', '/hop-qua', '/so-sanh', '/cua-hang?cat=thanghoa', '/san-pham/sau-rieng-say-thang-hoa-yummy']) {
-      assert.match(xml, new RegExp(`<loc>https://mocqua\\.onrender\\.com${path.replace(/[/?]/g, '\\$&')}</loc>`));
+      assert.match(xml, new RegExp(`<loc>https://mocqua\\.com${path.replace(/[/?]/g, '\\$&')}</loc>`));
     }
     assert.match(xml, /<lastmod>2026-11-07<\/lastmod>/);
     assert.doesNotMatch(xml, /mqz-xxx|ca-phe/);
@@ -53,9 +53,9 @@ test('robots mở trang bán, sitemap và JSON-LD đúng giá danh mục', async
     assert.match(home, new RegExp(`<title>${homeSeo().title}</title>`));
     assert.ok(homeSeo().title.length <= 70, homeSeo().title);
     assert.ok(homeSeo().description.length <= 155);
-    assert.match(home, /rel="canonical" href="https:\/\/mocqua\.onrender\.com\/"/);
+    assert.match(home, /rel="canonical" href="https:\/\/mocqua\.com\/"/);
     assert.match(home, /property="og:title"/);
-    assert.match(home, /property="og:image" content="https:\/\/mocqua\.onrender\.com\/assets\/products\/real\/xoai-deo-muoi-ot\.webp"/);
+    assert.match(home, /property="og:image" content="https:\/\/mocqua\.com\/assets\/products\/real\/xoai-deo-muoi-ot\.webp"/);
     assert.match(home, /name="twitter:card" content="summary_large_image"/);
     assert.match(home, /name="robots" content="index, follow"/);
     assert.equal(homeResHeaders(await fetch(base + '/')).get('x-robots-tag'), null);
@@ -68,7 +68,7 @@ test('robots mở trang bán, sitemap và JSON-LD đúng giá danh mục', async
 
     const shop = await (await fetch(base + '/cua-hang?cat=thanghoa')).text();
     assert.match(shop, new RegExp(`<title>${shopSeo('thanghoa').title}</title>`));
-    assert.match(shop, /canonical" href="https:\/\/mocqua\.onrender\.com\/cua-hang\?cat=thanghoa"/);
+    assert.match(shop, /canonical" href="https:\/\/mocqua\.com\/cua-hang\?cat=thanghoa"/);
     const combo = await (await fetch(base + '/combo')).text();
     assert.match(combo, new RegExp(`<title>${PAGE_SEO.combo.title}</title>`));
     for (const copy of [shopSeo(''), shopSeo('deo'), shopSeo('gion'), ...Object.values(PAGE_SEO)]) {
@@ -83,7 +83,7 @@ test('robots mở trang bán, sitemap và JSON-LD đúng giá danh mục', async
     const page = await (await fetch(base + '/san-pham/' + yummy.id)).text();
     assert.match(page, /property="og:type" content="product"/);
     const imgRe = String(yummy.cardImg).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    assert.match(page, new RegExp(`property="og:image" content="https://mocqua\\.onrender\\.com${imgRe}"`));
+    assert.match(page, new RegExp(`property="og:image" content="https://mocqua\\.com${imgRe}"`));
     assert.match(page, /property="product:price:amount" content="\d+"/);
     assert.match(page, /property="product:price:currency" content="VND"/);
     assert.match(page, /<details><summary>/);
@@ -165,7 +165,7 @@ test('SEO_INDEXING tắt thì chặn Google, thẻ chia sẻ vẫn còn', async 
     const html = await home.text();
     assert.equal(home.headers.get('x-robots-tag'), 'noindex, nofollow');
     assert.match(html, /name="robots" content="noindex, nofollow"/);
-    assert.match(html, /rel="canonical" href="https:\/\/mocqua\.onrender\.com\/"/);
+    assert.match(html, /rel="canonical" href="https:\/\/mocqua\.com\/"/);
     assert.match(html, /property="og:title"/);
     assert.match(html, /application\/ld\+json/);
     const health = await fetch(base + '/healthz');

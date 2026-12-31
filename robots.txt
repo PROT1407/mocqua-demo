@@ -4,4 +4,4 @@ Disallow: /admin
 Disallow: /gio-hang
 Disallow: /api/
 
-Sitemap: https://mocqua.onrender.com/sitemap.xml
+Sitemap: https://mocqua.com/sitemap.xml

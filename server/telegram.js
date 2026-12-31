@@ -19,7 +19,7 @@ function money(value) {
   return new Intl.NumberFormat('vi-VN').format(n) + 'đ';
 }
 
-export function formatNewOrder(order, { shopUrl = process.env.SHOP_PUBLIC_URL || 'https://mocqua.onrender.com' } = {}) {
+export function formatNewOrder(order, { shopUrl = process.env.SHOP_PUBLIC_URL || 'https://mocqua.com' } = {}) {
   const when = new Date(order.createdAt || Date.now()).toLocaleString('vi-VN', {
     timeZone: 'Asia/Ho_Chi_Minh',
     hour12: false,

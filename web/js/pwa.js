@@ -8,11 +8,12 @@ if ('serviceWorker' in navigator) {
 // Mỗi trình duyệt tối đa một lần mỗi 10 phút (localStorage, không được thì sessionStorage).
 const AI_WARM_KEY = 'mq_ai_warm_at';
 const AI_WARM_GAP_MS = 10 * 60 * 1000;
-const DEFAULT_AI_HEALTH = 'https://ai-server-u9ob.onrender.com/health';
+const DEFAULT_AI_HEALTH = 'https://mocqua-messenger.huydaigia1407.workers.dev/health';
 
 function aiHealthUrl() {
   const meta = document.querySelector('meta[name="mq-ai-health"]');
-  if (!meta) return DEFAULT_AI_HEALTH;
+  // Mặc định tắt, kể cả trang tĩnh hoặc trang cũ còn trong bộ nhớ đệm.
+  if (!meta || meta.dataset.enabled !== 'true') return '';
   const raw = meta.content.trim();
   if (!raw) return '';
   try {
@@ -59,7 +60,7 @@ function warmAiServer() {
   rememberWarm(now);
   fetch(url, {
     method: 'GET',
-    mode: 'cors',
+    mode: 'no-cors', // Chỉ đánh thức, không đọc phản hồi.
     credentials: 'omit',
     cache: 'no-store',
     keepalive: true,

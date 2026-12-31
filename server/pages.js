@@ -46,7 +46,7 @@ const PAGE_PATH = {
 const EDIT_PAGES = new Set(['home', 'shop', 'catalog', 'combo', 'gift', 'product']);
 
 function layout({ title, description, page, body, scripts = [], styles = [], seo = {} }) {
-  const tags = ['/static/js/store.js', '/static/js/pwa.js', ...(EDIT_PAGES.has(page) ? ['/static/js/edit-shortcut.js'] : []), ...scripts]
+  const tags = ['/static/js/store.js', '/static/js/pwa.js?v=61', ...(EDIT_PAGES.has(page) ? ['/static/js/edit-shortcut.js'] : []), ...scripts]
     .map((src) => `<script type="module" src="${src}"></script>`)
     .join('');
   const noindex = seo.noindex ?? NOINDEX_PAGES.has(page);
@@ -66,7 +66,7 @@ function layout({ title, description, page, body, scripts = [], styles = [], seo
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 ${meta}
 <meta name="theme-color" content="#F7F1E8">
-<meta name="mq-ai-health" content="${esc(aiHealthUrl())}">
+<meta name="mq-ai-health" content="${esc(getSettings().aiWarmup === true ? aiHealthUrl() : '')}" data-enabled="${getSettings().aiWarmup === true ? 'true' : 'false'}">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mộc Quả">
@@ -1358,6 +1358,7 @@ export function adminPage() {
       <section id="landing-builder" class="backup" hidden></section>
       <section id="copy-preview" class="backup"></section>
       <section id="fb-autopost" class="backup"></section>
+      <section id="ai-warmup" class="backup"></section>
       <section id="wholesale-tiers" class="backup"></section>
       <section class="backup">
         <h2>Bản sao đơn</h2>
@@ -1405,7 +1406,7 @@ export function adminPage() {
     page: 'admin',
     body,
     styles: ['/static/css/landing.css'],
-    scripts: ['/static/js/admin.js?v=60', '/static/js/landing-admin.js?v=59'],
+    scripts: ['/static/js/admin.js?v=61', '/static/js/landing-admin.js?v=59'],
   });
 }
 

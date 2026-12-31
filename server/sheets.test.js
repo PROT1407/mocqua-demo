@@ -196,13 +196,13 @@ describe('Google Sheet và đánh thức ai-server', { concurrency: 1 }, () => {
     assert.equal(aiHealthUrl({ AI_SERVER_HEALTH_URL: 'https://ai.example.com/health' }), 'https://ai.example.com/health');
     assert.equal(aiHealthUrl({ AI_SERVER_HEALTH_URL: 'off' }), '');
     const csp = contentSecurityPolicy({});
-    assert.match(csp, /connect-src 'self' https:\/\/ai-server-u9ob\.onrender\.com/);
+    assert.match(csp, /connect-src 'self' https:\/\/mocqua-messenger\.huydaigia1407\.workers\.dev/);
     const custom = contentSecurityPolicy({ AI_SERVER_HEALTH_URL: 'https://ai.example.com/health' });
     assert.match(custom, /connect-src 'self' https:\/\/ai\.example\.com/);
-    assert.doesNotMatch(custom, /ai-server-u9ob/);
+    assert.doesNotMatch(custom, /ai-server-u9ob|workers\.dev/);
     const off = contentSecurityPolicy({ AI_SERVER_HEALTH_URL: 'off' });
     assert.match(off, /connect-src 'self'/);
-    assert.doesNotMatch(off, /ai-server-u9ob/);
+    assert.doesNotMatch(off, /ai-server-u9ob|workers\.dev/);
   });
 
   test('script Apps Script có doPost, bí mật và tiêu đề cột', () => {

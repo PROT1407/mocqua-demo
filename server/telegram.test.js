@@ -32,7 +32,7 @@ test('tin đơn mới có đủ mục, không chứa token', () => {
   assert.match(text, /Phí giao: 30\.000đ/);
   assert.match(text, /TỔNG: 320\.000đ/);
   assert.match(text, /Thanh toán: Chuyển khoản/);
-  assert.match(text, /https:\/\/mocqua\.onrender\.com\/admin/);
+  assert.match(text, /https:\/\/mocqua\.com\/admin/);
   assert.doesNotMatch(text, /bot\d+:/);
 });
 

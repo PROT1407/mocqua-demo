@@ -1,5 +1,5 @@
 // Mô tả trang bán. Fact lấy từ danh mục. Thiếu thì nói thật, không bịa hạn dùng hay xuất xứ.
-import { aiHealthUrl } from './warmup.js';
+import { aiHealthUrl, DEFAULT_AI_SERVER_URL } from './warmup.js';
 import { LANDING_SYSTEM } from '../ai-server/src/landing-copy.js';
 import { essayFor } from './landing-essays.js';
 
@@ -136,6 +136,7 @@ export function aiServerOrigin(env = process.env) {
       if (url.protocol === 'https:' || url.protocol === 'http:') return url.origin;
     } catch { /* dùng địa chỉ đánh thức */ }
   }
+  if (!String(env.AI_SERVER_HEALTH_URL || '').trim()) return DEFAULT_AI_SERVER_URL;
   const health = aiHealthUrl(env);
   if (!health) return '';
   try { return new URL(health).origin; } catch { return ''; }

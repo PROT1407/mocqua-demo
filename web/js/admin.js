@@ -245,6 +245,34 @@ async function loadFbAutopost() {
   });
 }
 
+async function loadAiWarmup() {
+  const box = document.querySelector('#ai-warmup');
+  if (!box) return;
+  const data = await api('/api/admin/ai-warmup');
+  box.innerHTML = `<h2>Đánh thức máy chủ AI (ping)</h2>
+    <p class="fine">Bật: khi khách mở cửa hàng, trình duyệt gọi máy chủ AI tối đa một lần mỗi 10 phút. Tắt: không gọi. Mặc định Tắt. Cloudflare Workers không ngủ nên thường không cần bật. Bấm là lưu ngay.</p>
+    ${data.url ? '' : '<p class="fine">Địa chỉ ping đang bị tắt trong cấu hình máy chủ.</p>'}
+    <label class="check"><input type="checkbox" role="switch" id="ai-warmup-on"${data.enabled ? ' checked' : ''}> Đánh thức máy chủ AI (ping)</label>
+    <p class="fine" id="ai-warmup-msg" role="status"></p>`;
+  box.addEventListener('change', async (event) => {
+    const input = event.target.closest('#ai-warmup-on');
+    if (!input) return;
+    const msg = document.querySelector('#ai-warmup-msg');
+    input.disabled = true;
+    try {
+      const result = await api('/api/admin/ai-warmup', { method: 'PATCH', body: JSON.stringify({ enabled: input.checked }) });
+      input.checked = result.enabled === true;
+      const saved = result.durable === false ? 'Đã lưu trên máy này. Chưa ghi được lên GitHub.' : 'Đã lưu.';
+      msg.textContent = `${saved} Đánh thức máy chủ AI đang ${result.enabled ? 'BẬT' : 'TẮT'}.`;
+    } catch (error) {
+      input.checked = !input.checked;
+      msg.textContent = error.message;
+    } finally {
+      input.disabled = false;
+    }
+  });
+}
+
 async function loadWholesale() {
   const box = document.querySelector('#wholesale-tiers');
   if (!box) return;
@@ -535,7 +563,7 @@ async function enter() {
       button.disabled = false;
     }
   };
-  await Promise.all([loadOrders(), loadPrices(), loadPromo(), loadRefs(), loadCatalog(), loadContent(), loadCopyPreview(), loadFbAutopost(), loadWholesale()]);
+  await Promise.all([loadOrders(), loadPrices(), loadPromo(), loadRefs(), loadCatalog(), loadContent(), loadCopyPreview(), loadFbAutopost(), loadAiWarmup(), loadWholesale()]);
   focusEditTarget();
 }
 
