@@ -10,7 +10,6 @@ mocqua-demo.zip
 **/*.sqlite
 **/*.sqlite-shm
 **/*.sqlite-wal
-ai-server
 research
 docs
 Dockerfile
