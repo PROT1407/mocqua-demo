@@ -2,7 +2,7 @@ import { esc, vnd } from './format.js';
 import { shopContact } from './contact.js';
 import { getProductCopy, getSiteCopy } from './content.js';
 
-const DEFAULT_ORIGIN = 'https://mocqua.onrender.com';
+const DEFAULT_ORIGIN = 'https://mocqua.com';
 const DEFAULT_IMAGE = '/assets/products/real/xoai-deo-muoi-ot.webp';
 
 const HOME_TITLE = 'Trái cây sấy cao cấp TP.HCM – Sầu riêng, mít, xoài | Mộc Quả';

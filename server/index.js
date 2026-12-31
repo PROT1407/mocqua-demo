@@ -21,6 +21,7 @@ import { createPriceRef, deletePriceRef, importPriceRefs, listPriceRefs, parseCs
 import { catalogData, catalogWithPrices, importCatalogPrices, listCatalogPrices, setCatalogPrice } from './danhmuc.js';
 import { catalogBuyMap, catalogCodeForShopSku, withShopLinks } from './dm-buy.js';
 import { adminSameOrigin, securityHeaders } from './guard.js';
+import { aiHealthUrl } from './warmup.js';
 import { adminPage, cartPage, checkoutPage, errorPage, homePage, offlinePage, orderPage, productPage, shopPage, trackPage, comparePage, catalogPage, comboPage, giftIndexPage, giftBuilderPage } from './pages.js';
 import { catalogStorageStatus, checkCatalogStorage, durableConfig, hydrateEdits, persistEdits, storageLogLine } from './durable.js';
 import { decodeImage, readMedia, removeMedia, saveUpload } from './media.js';
@@ -579,6 +580,19 @@ export function createApp() {
   app.patch('/api/admin/fb-autopost', requireAdmin, wrap(async (req, res) => {
     saveSettings({ fbAutoPost: req.body?.enabled === true });
     res.json({ enabled: getSettings().fbAutoPost === true, ...(await persistEdits()) });
+  }));
+
+  app.get('/api/admin/ai-warmup', requireAdmin, (_req, res) => {
+    res.json({ enabled: getSettings().aiWarmup === true, url: aiHealthUrl() });
+  });
+
+  app.patch('/api/admin/ai-warmup', requireAdmin, wrap(async (req, res) => {
+    if (typeof req.body?.enabled !== 'boolean') {
+      res.status(400).json({ error: 'Trạng thái công tắc không hợp lệ.' });
+      return;
+    }
+    saveSettings({ aiWarmup: req.body.enabled });
+    res.json({ enabled: getSettings().aiWarmup === true, ...(await persistEdits()) });
   }));
 
   app.get('/api/admin/wholesale-tiers', requireAdmin, (_req, res) => {

@@ -1,10 +1,11 @@
 import { aiHealthUrl } from './warmup.js';
+import { getSettings } from './db.js';
 
 const SCRIPT_HASH = "'sha256-YC1y6SYBbJgtVjvCTt39zRXq8ckidsbf8VJkbACOzP4='";
 
-export function contentSecurityPolicy(env = process.env) {
+export function contentSecurityPolicy(env = process.env, { warmup = true } = {}) {
   const connect = ["'self'"];
-  const health = aiHealthUrl(env);
+  const health = warmup ? aiHealthUrl(env) : '';
   if (health) {
     try {
       const origin = new URL(health).origin;
@@ -35,7 +36,7 @@ export function securityHeaders(req, res, next) {
   res.set('X-Frame-Options', 'DENY');
   res.set('Referrer-Policy', 'same-origin');
   res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
-  res.set('Content-Security-Policy', contentSecurityPolicy());
+  res.set('Content-Security-Policy', contentSecurityPolicy(process.env, { warmup: getSettings().aiWarmup === true }));
   res.set('Cross-Origin-Opener-Policy', 'same-origin');
   if (req.secure) res.set('Strict-Transport-Security', 'max-age=15552000');
   next();

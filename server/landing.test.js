@@ -46,7 +46,7 @@ test('trang bán: tắt mặc định, tạo Yummy, đăng, giỏ và đơn', as
     assert.equal(admin.flagships.find((row) => row.productId === 'sau-rieng-say-thang-hoa-yummy').hasBan4, true);
     const adminPage = await (await fetch(base + '/admin')).text();
     assert.match(adminPage, /\/static\/js\/landing-admin\.js\?v=59/);
-    assert.match(adminPage, /\/static\/js\/admin\.js\?v=60/);
+    assert.match(adminPage, /\/static\/js\/admin\.js\?v=61/);
     assert.equal((await fetch(base + '/static/js/landing-admin.js?v=59')).status, 200);
     assert.equal(JSON.stringify(admin).includes('Ri6'), false);
     const yummy = admin.flagships[0].forms.find((form) => form.sku === 'MQ-THSR-105-YM');

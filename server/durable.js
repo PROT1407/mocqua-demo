@@ -40,6 +40,7 @@ export function collectSnapshot() {
     copyPreview: readCopyPreview(),
     // Công tắc "Tự đăng bài lên Facebook (Fanpage)" – GitHub Actions đọc từ store.json trên catalog-live. Mặc định tắt.
     fbAutoPost: getSettings().fbAutoPost === true,
+    aiWarmup: getSettings().aiWarmup === true,
     wholesaleTiers: readWholesaleTiers(),
     landings: readLandingRow(),
   };
@@ -208,6 +209,7 @@ export async function hydrateEdits({ fetchImpl = globalThis.fetch } = {}) {
     if (snapshot.content) replaceContentBundle(snapshot.content);
     if (snapshot.copyPreview) saveSettings({ copyPreview: normalizeCopyPreview(snapshot.copyPreview) });
     if (typeof snapshot.fbAutoPost === 'boolean') saveSettings({ fbAutoPost: snapshot.fbAutoPost });
+    saveSettings({ aiWarmup: snapshot.aiWarmup === true });
     if (snapshot.wholesaleTiers) {
       try { saveWholesaleTiers(snapshot.wholesaleTiers); } catch { /* bản cũ hoặc hỏng thì giữ mức đang có */ }
     }

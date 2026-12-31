@@ -595,7 +595,7 @@ test('khách xem hàng, giỏ tính chiết khấu theo đơn, VietQR, admin s�
     assert.match(csp, /frame-ancestors 'none'/);
     assert.match(csp, /img\.vietqr\.io/);
     assert.match(csp, /script-src 'self'/);
-    assert.match(csp, /connect-src 'self' https:\/\/ai-server-u9ob\.onrender\.com/);
+    assert.match(csp, /connect-src 'self';/);
     assert.match(csp, /fonts\.googleapis\.com/);
     assert.doesNotMatch(csp, /unsafe-eval/);
     assert.equal(homeRes.headers.get('strict-transport-security'), null);
@@ -605,7 +605,7 @@ test('khách xem hàng, giỏ tính chiết khấu theo đơn, VietQR, admin s�
     assert.match(homeHtml, /apple-mobile-web-app-title/);
     assert.match(homeHtml, /name="theme-color" content="#F7F1E8"/);
     assert.match(homeHtml, /\/static\/js\/pwa\.js/);
-    assert.match(homeHtml, /name="mq-ai-health" content="https:\/\/ai-server-u9ob\.onrender\.com\/health"/);
+    assert.match(homeHtml, /name="mq-ai-health" content="" data-enabled="false"/);
     assert.doesNotMatch(homeHtml, /test-pass|test-secret/);
 
     const secureHealth = await fetch(base + '/api/health', { headers: { 'x-forwarded-proto': 'https' } });
@@ -939,10 +939,10 @@ test('danh mục có nút thêm vào giỏ đúng mã cửa hàng; cửa hàng d
     // Ảnh trang sản phẩm: height auto để không bị thuộc tính height=1125 kéo khung cao rồi cover cắt mất cả túi trên điện thoại.
     assert.match(css, /\.pdp__stage img \{[^}]*height: auto[^}]*object-fit: contain/);
     const sw = await (await fetch(base + '/sw.js')).text();
-    assert.match(sw, /mocqua-shell-v60/);
+    assert.match(sw, /mocqua-shell-v61/);
     const pwa = await (await fetch(base + '/static/js/pwa.js')).text();
     assert.match(pwa, /mq_ai_warm_at/);
-    assert.match(pwa, /ai-server-u9ob\.onrender\.com\/health/);
+    assert.match(pwa, /mocqua-messenger\.huydaigia1407\.workers\.dev\/health/);
     assert.match(pwa, /keepalive:\s*true/);
     assert.match(pwa, /page-admin/);
     assert.match(pwa, /\.catch\(\(\) => \{\}\)/);

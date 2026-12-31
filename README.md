@@ -43,7 +43,8 @@ Xem `.env.example`.
 | `DB_PATH` | File SQLite. Mặc định `data/mocqua.sqlite` |
 | `GOOGLE_SHEETS_WEBHOOK_URL` | URL Web app Apps Script. Trống thì không ghi Sheet. Xem `docs/thong-bao-don-va-facebook.md` |
 | `GOOGLE_SHEETS_SECRET` | Chuỗi chung với Script property cùng tên. Trống thì vẫn gửi nếu có URL |
-| `AI_SERVER_HEALTH_URL` | Địa chỉ GET để trang cửa hàng đánh thức ai-server. Trống thì dùng `https://ai-server-u9ob.onrender.com/health` |
+| `AI_SERVER_HEALTH_URL` | Địa chỉ GET để trang cửa hàng đánh thức máy chủ AI, chỉ khi công tắc **Đánh thức máy chủ AI (ping)** trong `/admin` đang bật (mặc định tắt). Trống thì dùng `https://mocqua-messenger.huydaigia1407.workers.dev/health`; đặt `off` để tắt hẳn |
+| `AI_SERVER_URL` | Địa chỉ máy chủ AI để máy chủ cửa hàng gọi `POST /api/landing-copy`. Trống thì dùng `https://mocqua-messenger.huydaigia1407.workers.dev` |
 
 Biến `BANK_*` / `ACCOUNT_*` để trống thì máy chủ dùng tài khoản Techcombank ở trên, nên mã QR vẫn hiện. Đặt biến trên máy chạy thật nếu cần đổi tài khoản. Đây là số nhận tiền công khai, khác với `ADMIN_PASSWORD`.
 
@@ -80,7 +81,7 @@ Trang chạy gói free của Render (Singapore), ví dụ https://mocqua.onrende
 
 Thói quen của chủ shop: sau mỗi đợt đơn, và luôn trước khi bấm deploy, vào `/admin` rồi bấm **Xuất tất cả (JSON)**. Giữ file đó trên máy. Khi trang lên lại mà danh sách đơn trống, chọn file → **Thêm đơn còn thiếu** → **Nhập bản sao**.
 
-Muốn giữ một bản đơn ngoài Render thì nối Google Sheet (mục 3 trong `docs/thong-bao-don-va-facebook.md`). Muốn máy đỡ ngủ trong giờ bán thì chỉ ping `https://mocqua.onrender.com/healthz` khoảng 7h–23h, không ping cả ai-server suốt ngày, vì cả workspace free chỉ có 750 giờ máy mỗi tháng (mục 4 trong file đó).
+Muốn giữ một bản đơn ngoài Render thì nối Google Sheet (mục 3 trong `docs/thong-bao-don-va-facebook.md`). Web chính đang chạy trên Google Cloud Run tại https://mocqua.com, bot AI chạy trên Cloudflare Workers; Render chỉ là bản dự phòng. Không cần ping Render để giữ máy thức. Nếu quay về Render và cần đánh thức máy chủ AI, bật **Đánh thức máy chủ AI (ping)** trong `/admin`; công tắc này mặc định tắt.
 
 - **Xuất tất cả (JSON)** là bản đầy đủ: mọi đơn, món trong đơn, giá đã sửa và cài đặt giao hàng. Dùng file này để nhập lại.
 - **Xuất đơn (CSV)** để mở bằng Excel. Không dùng CSV để nhập lại.
@@ -92,7 +93,7 @@ Cookie quản trị có `HttpOnly`, `SameSite=Lax`, và `Secure` khi trang chạ
 
 ## Cài lên màn hình điện thoại
 
-Mở https://mocqua.onrender.com bằng Chrome hoặc Safari, đúng địa chỉ có khoá HTTPS.
+Mở https://mocqua.com bằng Chrome hoặc Safari, đúng địa chỉ có khoá HTTPS.
 
 - Android: menu trình duyệt → **Cài đặt ứng dụng** hoặc **Thêm vào Màn hình chính**.
 - iPhone: nút Chia sẻ → **Thêm vào Màn hình chính**.

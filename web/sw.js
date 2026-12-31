@@ -1,4 +1,4 @@
-const CACHE = 'mocqua-shell-v60';
+const CACHE = 'mocqua-shell-v61';
 
 const SHELL = [
   '/',
@@ -11,7 +11,7 @@ const SHELL = [
   '/offline',
   '/static/css/shop.css',
   '/static/js/store.js',
-  '/static/js/pwa.js',
+  '/static/js/pwa.js?v=61',
   '/static/js/home.js',
   '/static/js/cart.js',
   '/static/js/cart-core.js',
