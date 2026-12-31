@@ -1,6 +1,6 @@
 // Bản 4: một khuôn trang bán. Mỗi món một bài. Giá và phí giao gắn lúc render, không ghi số ở đây.
 import { shopContact } from './contact.js';
-import { mark, PROMPTS } from './landing-ban3.js';
+import { applyPlaceholders, mark, PROMPTS } from './landing-ban3.js';
 
 const BAN4 = {
   'vz-gg-cb-xc'(facts) {
@@ -31,7 +31,7 @@ const BAN4 = {
           h: 'Vì sao combo này dễ ăn và tiện mang theo?',
           body: [
             'Hai túi đứng riêng. Hương xoài ở lại túi xoài, hương cóc ở lại túi cóc. Không ai phải ăn một bao đã trộn sẵn.',
-            'Cóc chua là chính, ngọt rất ít, mặn cay nhẹ, miếng vẫn sần sật. Xoài là sấy dẻo muối ớt. Trang túi xoài 100g không chép thêm độ ngọt hay độ cay, nên Mộc Quả không bịa tỉ lệ. Ngọt mặn một bên, chua một bên.',
+            'Cóc chua là chính, ngọt rất ít, mặn cay nhẹ, miếng vẫn sần sật. Xoài là sấy dẻo muối ớt. Ngọt mặn một bên, chua một bên.',
             'Bao bì GoodGood nguyên. Shop không mở ra trộn, không sang chiết.',
           ].join('\n\n'),
         },
@@ -52,12 +52,12 @@ const BAN4 = {
             `Nếu túi rách hoặc hở mép, chụp ảnh gửi Zalo. ${mark('quy trình đổi hoặc bù khi túi rách, hở mép')}`,
           ].join('\n\n'),
         },
+        {
+          h: 'Hợp với ai',
+          body: 'Hợp người muốn xoài muối ớt và cóc muối ớt trong một lần đặt, để ăn vặt hoặc chia hai túi. Ai chỉ ăn một vị thì nhắn Zalo hỏi túi lẻ.',
+        },
       ],
       faqs: [
-        {
-          q: 'Combo này hợp với ai?',
-          a: 'Hợp người muốn xoài muối ớt và cóc muối ớt trong một lần đặt, để ăn vặt hoặc chia hai túi. Ai chỉ ăn một vị thì nhắn Zalo hỏi túi lẻ.',
-        },
         {
           q: 'Có sang chiết không?',
           a: 'Không. Mộc Quả gửi hai túi GoodGood nguyên, không sang chiết, không trộn chung.',
@@ -859,6 +859,54 @@ export function ban4Ids() {
 
 export function hasBan4(productId) {
   return Object.prototype.hasOwnProperty.call(BAN4, productId);
+}
+
+// Chỉ chỉnh khoảng trắng và dấu câu khi hiển thị; chữ anh đã lưu giữ nguyên.
+export function tidyFill(raw) {
+  return String(raw || '').trim().split(/(https?:\/\/\S+|\[\[[^\]]*\]\])/g).map((part, index) => {
+    if (index % 2 === 1) return part;
+    return part
+      .replace(/[^\S\n]+/g, ' ')
+      .replace(/(?<![\p{L}\p{N}])tp(?![\p{L}\p{N}])/giu, 'TP')
+      .replace(/ +([,;!?])/g, '$1')
+      .replace(/(\p{L})([,;!?])(?=\p{L})/gu, '$1$2 ')
+      .replace(/(?<![\p{L}\p{N}\-/])(\d+)(?: +-+ *| *- +)(\d+)(?![\p{L}\p{N}\-/])/gu, '$1–$2');
+  }).join('');
+}
+
+const FILL_LABELS = {
+  [PROMPTS.ship]: 'Thời gian giao hàng',
+  [PROMPTS.pack]: 'Đóng gói',
+};
+
+export function applyBan4Fills(doc, fills, { showMarks = false } = {}) {
+  if (!doc) return doc;
+  const map = fills && typeof fills === 'object' ? fills : {};
+  const rendered = {};
+  for (const [key, value] of Object.entries(map)) {
+    const text = tidyFill(value);
+    if (text) rendered[key] = /[\p{L}\p{N}]$/u.test(text) ? text + '.' : text;
+  }
+  const prepare = (text) => {
+    if (typeof text !== 'string') return text;
+    return text.split('\n').map((line) => {
+      const whole = line.trim().match(/^\(Anh điền:\s*([^)]+?)\)$/);
+      const key = whole?.[1].trim();
+      if (key && FILL_LABELS[key] && (rendered[key] || showMarks)) {
+        return FILL_LABELS[key] + ': ' + line.trim();
+      }
+      return line;
+    }).join('\n');
+  };
+  return applyPlaceholders({
+    ...doc,
+    sections: (doc.sections || []).map((section) => ({
+      ...section,
+      body: prepare(section.body),
+      items: Array.isArray(section.items) ? section.items.map(prepare) : section.items,
+    })),
+    faqs: (doc.faqs || []).map((item) => ({ ...item, a: prepare(item.a) })),
+  }, rendered, { showMarks });
 }
 
 export function applyBan4Tokens(doc, ctx) {

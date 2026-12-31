@@ -45,9 +45,9 @@ test('trang bán: tắt mặc định, tạo Yummy, đăng, giỏ và đơn', as
     assert.equal(admin.flagships.find((row) => row.productId === 'mit-say-gion').hasBan4, true);
     assert.equal(admin.flagships.find((row) => row.productId === 'sau-rieng-say-thang-hoa-yummy').hasBan4, true);
     const adminPage = await (await fetch(base + '/admin')).text();
-    assert.match(adminPage, /\/static\/js\/landing-admin\.js\?v=59/);
+    assert.match(adminPage, /\/static\/js\/landing-admin\.js\?v=60/);
     assert.match(adminPage, /\/static\/js\/admin\.js\?v=61/);
-    assert.equal((await fetch(base + '/static/js/landing-admin.js?v=59')).status, 200);
+    assert.equal((await fetch(base + '/static/js/landing-admin.js?v=60')).status, 200);
     assert.equal(JSON.stringify(admin).includes('Ri6'), false);
     const yummy = admin.flagships[0].forms.find((form) => form.sku === 'MQ-THSR-105-YM');
     assert.ok(yummy.price > 0);
@@ -845,8 +845,14 @@ test('bản 4: chỉ combo xoài cóc, chỗ điền không ra trang khách', as
       body: JSON.stringify({ ...voice.base, intro: 'Câu sửa chữ thắng bản bốn' }),
     });
     const overridden = await (await fetch(base + path + '?xem=v2', { headers: { cookie } })).text();
-    assert.match(overridden, /Câu sửa chữ thắng bản bốn/);
-    assert.doesNotMatch(overridden, /Combo xoài muối ớt \+ cóc muối ớt · GoodGood \(2 × 100g\)/);
+    assert.match(overridden, /land--v4/);
+    assert.doesNotMatch(overridden, /Câu sửa chữ thắng bản bốn/);
+    await fetch(base + '/api/admin/landings/' + id, {
+      method: 'POST', headers, body: JSON.stringify({ edition: 'cuon' }),
+    });
+    const previous = await (await fetch(base + path + '?xem=v2', { headers: { cookie } })).text();
+    assert.match(previous, /Câu sửa chữ thắng bản bốn/);
+    assert.doesNotMatch(previous, /Combo xoài muối ớt \+ cóc muối ớt · GoodGood \(2 × 100g\)/);
 
     await fetch(base + `/api/admin/landings/${id}`, { method: 'DELETE', headers });
     await fetch(base + `/api/admin/landings/${yummy.page.id}`, { method: 'DELETE', headers });
