@@ -81,6 +81,57 @@
       "sentAt": "2026-12-31T07:26:09.527Z",
       "fbPostId": "1441431622387090_122121144267557522",
       "postedAt": "2026-12-31T08:12:48.197Z"
+    },
+    {
+      "id": "20261231-noon-1",
+      "date": "2026-12-31",
+      "slot": "noon",
+      "version": 1,
+      "theme": "landing",
+      "themeLabel": "Trang bán sản phẩm / combo",
+      "productId": "coc-say-deo-muoi-ot-goodgood",
+      "sku": "VZ-GG-COC-100",
+      "productName": "Cóc sấy dẻo muối ớt GoodGood",
+      "caption": "Vị chua chủ đạo hòa quyện cùng chút mặn cay nhẹ và cảm giác sần sật chắc chắn sẽ đánh thức vị giác của anh chị vào bữa trưa hôm nay.\nCóc sấy dẻo muối ớt GoodGood có giá bán hiện tại là 49.000đ tại Mộc Quả.\nMộc Quả mời nhà mình ghé qua trang bán hàng để xem thêm chi tiết tại https://mocqua.com/m/coc-say-deo-muoi-ot-goodgood-anvat.\n#mocqua #traicaysay #cocsaydeomuoiotgoodgood",
+      "imageUrl": "https://mocqua.com/m/coc-say-deo-muoi-ot-goodgood-anvat/share.jpg?v=tpyrbe",
+      "imagePath": "/m/coc-say-deo-muoi-ot-goodgood-anvat/share.jpg?v=tpyrbe",
+      "imageConvert": false,
+      "link": "https://mocqua.com/m/coc-say-deo-muoi-ot-goodgood-anvat",
+      "facts": {
+        "id": "coc-say-deo-muoi-ot-goodgood",
+        "viza": true,
+        "landingId": "lp_8bdfc7e0",
+        "landingSlug": "coc-say-deo-muoi-ot-goodgood-anvat",
+        "name": "Cóc sấy dẻo muối ớt GoodGood",
+        "combo": false,
+        "cat": "deo",
+        "catName": "Trái cây sấy dẻo",
+        "sku": "VZ-GG-COC-100",
+        "weight": "100g · túi đỏ",
+        "price": 49000,
+        "priceText": "49.000đ",
+        "compareAt": null,
+        "compareText": "",
+        "promoLabel": "",
+        "otherVariants": [],
+        "short": "Cóc sấy dẻo muối ớt GoodGood, chua là chính, sần sật, mặn cay nhẹ. Mộc Quả gửi nguyên túi.",
+        "url": "https://mocqua.com/m/coc-say-deo-muoi-ot-goodgood-anvat",
+        "image": {
+          "url": "https://mocqua.com/m/coc-say-deo-muoi-ot-goodgood-anvat/share.jpg?v=tpyrbe",
+          "path": "/m/coc-say-deo-muoi-ot-goodgood-anvat/share.jpg?v=tpyrbe",
+          "convert": false,
+          "remote": true
+        }
+      },
+      "landingSlug": "coc-say-deo-muoi-ot-goodgood-anvat",
+      "landingId": "lp_8bdfc7e0",
+      "opener": "vị chua chủ đạo",
+      "status": "pending",
+      "createdAt": "2026-12-31T11:36:10.765Z",
+      "telegramKind": "photo",
+      "telegramChatIndex": 0,
+      "telegramMessageId": 65,
+      "sentAt": "2026-12-31T11:36:12.968Z"
     }
   ]
 }
