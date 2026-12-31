@@ -35,6 +35,16 @@
       "landingSlug": "coc-say-deo-muoi-ot-goodgood-anvat",
       "fbPostId": "1441431622387090_122121200439557522",
       "at": "2026-12-31T12:39:20.483Z"
+    },
+    {
+      "date": "2027-01-01",
+      "slot": "evening",
+      "theme": "tang-ai",
+      "opener": "buổi tối tĩnh lặng",
+      "productId": "vz-vz-cb2sk",
+      "sku": "VZ-VZ-CB2SK-200",
+      "fbPostId": "1441431622387090_122121298299557522",
+      "at": "2026-12-31T20:17:36.029Z"
     }
   ],
   "drafts": [
@@ -185,12 +195,14 @@
         }
       },
       "opener": "buổi tối tĩnh lặng",
-      "status": "pending",
+      "status": "posted",
       "createdAt": "2026-12-31T19:49:16.305Z",
       "telegramKind": "photo",
       "telegramChatIndex": 0,
       "telegramMessageId": 66,
-      "sentAt": "2026-12-31T19:49:19.923Z"
+      "sentAt": "2026-12-31T19:49:19.923Z",
+      "fbPostId": "1441431622387090_122121298299557522",
+      "postedAt": "2026-12-31T20:17:36.029Z"
     }
   ]
 }
