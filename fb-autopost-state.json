@@ -23,6 +23,18 @@
       "storyOpener": "am-thanh",
       "storyFruit": "đu đủ",
       "storyNextGap": 2
+    },
+    {
+      "date": "2026-12-31",
+      "slot": "noon",
+      "theme": "landing",
+      "opener": "vị chua chủ đạo",
+      "productId": "coc-say-deo-muoi-ot-goodgood",
+      "sku": "VZ-GG-COC-100",
+      "landingId": "lp_8bdfc7e0",
+      "landingSlug": "coc-say-deo-muoi-ot-goodgood-anvat",
+      "fbPostId": "1441431622387090_122121200439557522",
+      "at": "2026-12-31T12:39:20.483Z"
     }
   ],
   "drafts": [
@@ -126,12 +138,14 @@
       "landingSlug": "coc-say-deo-muoi-ot-goodgood-anvat",
       "landingId": "lp_8bdfc7e0",
       "opener": "vị chua chủ đạo",
-      "status": "pending",
+      "status": "posted",
       "createdAt": "2026-12-31T11:36:10.765Z",
       "telegramKind": "photo",
       "telegramChatIndex": 0,
       "telegramMessageId": 65,
-      "sentAt": "2026-12-31T11:36:12.968Z"
+      "sentAt": "2026-12-31T11:36:12.968Z",
+      "fbPostId": "1441431622387090_122121200439557522",
+      "postedAt": "2026-12-31T12:39:20.483Z"
     }
   ]
 }
