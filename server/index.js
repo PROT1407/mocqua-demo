@@ -30,7 +30,7 @@ import { applyContentToCatalog, getProductCopy, getSiteCopy, listContentVersions
 import { notifyNewOrder } from './telegram.js';
 import { notifySheets, sendTestNotifications } from './sheets.js';
 import { mountLanding } from './landing-routes.js';
-import { appendLandingSitemap, noteWithLanding, recordLandingSale } from './landing.js';
+import { appendLandingSitemap, noteWithLanding, publicLandingMap, recordLandingSale } from './landing.js';
 
 dotenv.config({ path: path.join(ROOT, '.env') });
 
@@ -360,6 +360,10 @@ export function createApp() {
     html(res, 200, comparePage(listPriceRefs()));
   });
 
+  function catalogLandings() {
+    try { return { landings: publicLandingMap() }; } catch { return {}; }
+  }
+
   // Danh mục tra cứu. Không gắn limiter của đơn hàng: ai-server gọi GET này.
   // Cache ngắn để Cloudflare trước onrender.com giữ bản vừa tải, đỡ trả 429 cho máy cùng cụm.
   app.get('/api/danh-muc', (req, res) => {
@@ -369,6 +373,7 @@ export function createApp() {
     res.json({
       ...applyContentToCatalog(withShopLinks(catalogWithPrices())),
       shipping: { shipFee: settings.shipFee, freeShip: settings.freeShip },
+      ...catalogLandings(),
       promo: { text: copy.promoText || '', endsAt: copy.promoEnds || '', banner: copy.banner || '' },
     });
   });

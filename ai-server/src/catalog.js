@@ -361,7 +361,18 @@ export function createCatalogSource({
     const payload = await response.json();
     if (!payload || !Array.isArray(payload.products)) throw new Error('catalog-shape');
     const shipping = readShipping(payload.shipping);
-    return { items: compactCatalog(payload, { origin }), updated: clean(payload.updated), ...(shipping ? { shipping } : {}), promo: readPromo(payload.promo) };
+    const items = compactCatalog(payload, { origin });
+    if (Array.isArray(payload.landings)) {
+      for (const landing of payload.landings.slice().reverse()) {
+        const slug = clean(landing?.slug);
+        const productId = clean(landing?.productId);
+        if (!slug || !productId || !/^[a-z0-9-]+$/i.test(slug)) continue;
+        for (const item of items) {
+          if (item.shopId === productId || item.id === productId) item.landingUrl = `${origin}/m/${slug}`;
+        }
+      }
+    }
+    return { items, ...(Array.isArray(payload.landings) ? { landingsLive: true } : {}), updated: clean(payload.updated), ...(shipping ? { shipping } : {}), promo: readPromo(payload.promo) };
   }
 
   async function pull() {

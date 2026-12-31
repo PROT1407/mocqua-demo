@@ -417,7 +417,8 @@ test('Facebook bỏ slogan sau câu chào và giữ câu trả lời ngắn', { 
     const ship = replies(calls)[1];
     assert.match(ship, /30\.000đ/);
     assert.doesNotMatch(ship, /Quả của đất/);
-    assert.ok(ship.split('\n').filter(Boolean).length <= 3);
+    assert.equal(ship.split('\n').filter(Boolean).length, 4);
+    assert.match(ship, /Mộc Quả còn nhiều mẫu nữa./);
     await app.locals.drainFacebook();
   });
 });

@@ -1141,6 +1141,21 @@ export function publicLandingPaths() {
   return bundle.pages.filter((page) => page.status === 'published').map((page) => `${LANDING_PREFIX}/${page.slug}`);
 }
 
+// Chỉ trang bán đã đăng và khách xem được, để bot lấy đúng link landing từ danh mục live.
+export function publicLandingMap() {
+  const bundle = readBundle();
+  if (!bundle.enabled) return [];
+  const rows = [];
+  for (const page of bundle.pages) {
+    if (page.status !== 'published') continue;
+    const product = productById(page.productId);
+    if (!product) continue;
+    rows.push({ slug: page.slug, productId: String(product.id || page.productId) });
+  }
+  // Trang ăn vặt thường dùng trước trang theo mùa.
+  return rows.sort((a, b) => Number(b.slug.endsWith('-anvat')) - Number(a.slug.endsWith('-anvat')));
+}
+
 export function appendLandingSitemap(xml) {
   const paths = publicLandingPaths();
   if (!paths.length) return xml;
