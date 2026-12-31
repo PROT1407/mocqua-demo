@@ -1,0 +1,126 @@
+name: Deploy web Mộc Quả lên Cloud Run
+
+# Chạy tay từ tab Actions. Chỉ bật tự chạy khi push main SAU khi đã chuyển tên miền sang Cloud Run.
+on:
+  workflow_dispatch:
+  # push:
+  #   branches: [main]
+
+permissions:
+  contents: read
+  id-token: write   # cần cho Workload Identity Federation (không dùng khoá JSON)
+
+concurrency:
+  group: deploy-cloudrun
+  cancel-in-progress: false
+
+env:
+  REGION: asia-southeast1
+  SERVICE: mocqua
+  AR_REPO: mocqua
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # Cách chính: Workload Identity Federation, không cần khoá.
+      # Secrets: GCP_PROJECT_ID, GCP_WIF_PROVIDER, GCP_DEPLOY_SA
+      - name: Đăng nhập Google Cloud (Workload Identity Federation)
+        if: ${{ vars.GCP_AUTH_MODE != 'sa-key' }}
+        uses: google-github-actions/auth@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SA }}
+
+      # Dự phòng: chỉ dùng nếu WIF không dùng được. Đặt biến repo GCP_AUTH_MODE=sa-key và secret GCP_SA_KEY.
+      - name: Đăng nhập Google Cloud (khoá service account, dự phòng)
+        if: ${{ vars.GCP_AUTH_MODE == 'sa-key' }}
+        uses: google-github-actions/auth@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build và đẩy ảnh lên Artifact Registry
+        run: |
+          set -euo pipefail
+          IMAGE="$REGION-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/$AR_REPO/$SERVICE"
+          TAG="${GITHUB_SHA::12}"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE:$TAG" -t "$IMAGE:latest" .
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:latest"
+          echo "IMAGE_TAG=$IMAGE:$TAG" >> "$GITHUB_ENV"
+
+      - name: Chuẩn bị biến môi trường
+        env:
+          ADMIN_PASSWORD: ${{ secrets.MOCQUA_ADMIN_PASSWORD }}
+          ADMIN_SECRET: ${{ secrets.MOCQUA_ADMIN_SECRET }}
+          CATALOG_GITHUB_TOKEN: ${{ secrets.MOCQUA_CATALOG_GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.MOCQUA_TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.MOCQUA_TELEGRAM_CHAT_ID }}
+          GOOGLE_SHEETS_WEBHOOK_URL: ${{ secrets.MOCQUA_GOOGLE_SHEETS_WEBHOOK_URL }}
+          GOOGLE_SHEETS_SECRET: ${{ secrets.MOCQUA_GOOGLE_SHEETS_SECRET }}
+          SITE_URL: ${{ vars.MOCQUA_SITE_URL || 'https://mocqua.com' }}
+          SHOP_PUBLIC_URL: ${{ vars.MOCQUA_SITE_URL || 'https://mocqua.com' }}
+          SEO_INDEXING: ${{ vars.MOCQUA_SEO_INDEXING }}
+          BANK_BIN: ${{ vars.MOCQUA_BANK_BIN }}
+          BANK_NAME: ${{ vars.MOCQUA_BANK_NAME }}
+          ACCOUNT_NO: ${{ vars.MOCQUA_ACCOUNT_NO }}
+          ACCOUNT_NAME: ${{ vars.MOCQUA_ACCOUNT_NAME }}
+          AI_SERVER_HEALTH_URL: ${{ vars.MOCQUA_AI_SERVER_HEALTH_URL }}
+        run: |
+          set -euo pipefail
+          for k in ADMIN_PASSWORD CATALOG_GITHUB_TOKEN TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID; do
+            if [ -z "${!k}" ]; then echo "::error::Thiếu GitHub secret cho $k"; exit 1; fi
+          done
+          python3 - <<'PY'
+          import json, os
+          keys = ["ADMIN_PASSWORD", "ADMIN_SECRET", "CATALOG_GITHUB_TOKEN",
+                  "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
+                  "GOOGLE_SHEETS_WEBHOOK_URL", "GOOGLE_SHEETS_SECRET",
+                  "SITE_URL", "SHOP_PUBLIC_URL", "SEO_INDEXING",
+                  "BANK_BIN", "BANK_NAME", "ACCOUNT_NO", "ACCOUNT_NAME",
+                  "AI_SERVER_HEALTH_URL"]
+          env = {k: os.environ[k] for k in keys if os.environ.get(k, "") != ""}
+          env["NODE_ENV"] = "production"
+          with open("/tmp/cloudrun-env.json", "w") as f:
+              json.dump(env, f)
+          print("Biến môi trường:", ", ".join(sorted(env)))
+          PY
+
+      - name: Deploy Cloud Run
+        run: |
+          set -euo pipefail
+          gcloud run deploy "$SERVICE" \
+            --project "${{ secrets.GCP_PROJECT_ID }}" \
+            --region "$REGION" \
+            --image "$IMAGE_TAG" \
+            --platform managed \
+            --allow-unauthenticated \
+            --min-instances 0 \
+            --max-instances 2 \
+            --memory 512Mi \
+            --cpu 1 \
+            --cpu-throttling \
+            --concurrency 80 \
+            --port 8080 \
+            --env-vars-file /tmp/cloudrun-env.json \
+            --quiet
+          rm -f /tmp/cloudrun-env.json
+
+      - name: Kiểm tra /healthz
+        run: |
+          set -euo pipefail
+          URL=$(gcloud run services describe "$SERVICE" --project "${{ secrets.GCP_PROJECT_ID }}" --region "$REGION" --format 'value(status.url)')
+          echo "URL: $URL"
+          for i in 1 2 3 4 5; do
+            if curl -fsS "$URL/healthz"; then echo; exit 0; fi
+            sleep 5
+          done
+          exit 1
