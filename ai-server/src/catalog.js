@@ -343,6 +343,8 @@ export function createCatalogSource({
   timeoutMs = Number(process.env.CATALOG_TIMEOUT_MS) || 25_000,
   failCooldownMs = Number(process.env.CATALOG_FAIL_COOLDOWN_MS) || 60_000,
   bundle = true,
+  // Workers: bản danh mục trong repo được nạp sẵn (không đọc được file bằng fs).
+  bundleData = null,
 } = {}) {
   let cache = null;
   let pending = null;
@@ -373,6 +375,19 @@ export function createCatalogSource({
     }
   }
 
+  function bundledCatalog() {
+    if (bundleData && Array.isArray(bundleData.products) && bundleData.products.length) {
+      const shipping = readShipping(bundleData.shipping);
+      return {
+        items: compactCatalog(bundleData, { origin }),
+        updated: clean(bundleData.updated) || 'bundle',
+        ...(shipping ? { shipping } : {}),
+        promo: readPromo(bundleData.promo),
+      };
+    }
+    return bundle ? readBundle(origin) : null;
+  }
+
   function remember(data, at) {
     cache = { at, data };
     return data;
@@ -391,7 +406,7 @@ export function createCatalogSource({
       console.error('catalog fetch failed', err instanceof Error ? err.message : 'error');
       failedAt = now;
       if (cache) return { ok: true, stale: true, ...cache.data };
-      const seeded = bundle ? readBundle(origin) : null;
+      const seeded = bundledCatalog();
       if (seeded) {
         remember(seeded, now - ttlMs);
         return { ok: true, stale: true, bundled: true, ...seeded };

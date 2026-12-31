@@ -148,6 +148,9 @@ export function createMessenger({
   clearSchedule = (id) => clearTimeout(id),
   pace = true,
   typePaceMs = null,
+  // Workers: lưu cụm tin đang chờ vào kho bền (Durable Object) để trả lời được cả khi máy bị thu hồi giữa chừng.
+  durableBursts = false,
+  onBurstChange = null,
 } = {}) {
   const history = new Map();
   const paused = new Map();
@@ -420,6 +423,7 @@ export function createMessenger({
     const burst = bursts.get(psid);
     if (!burst) return null;
     bursts.delete(psid);
+    burstChanged();
     if (burst.timer != null) {
       clearSchedule(burst.timer);
       burst.timer = null;
@@ -433,21 +437,59 @@ export function createMessenger({
     const seq = burst.seq;
     const elapsed = Math.max(0, now() - burst.startedAt);
     const delay = Math.min(QUIET_MS, Math.max(0, MAX_WAIT_MS - elapsed));
-    burst.timer = schedule(() => onLane(psid, () => {
+    burst.dueAt = now() + delay;
+    if (durableBursts) {
+      burst.timer = null;
+      burstChanged();
+      return;
+    }
+    burst.timer = schedule(() => flushIfCurrent(psid, seq), delay);
+  }
+
+  function flushIfCurrent(psid, seq) {
+    return onLane(psid, () => {
       const current = bursts.get(psid);
       if (!current || current.seq !== seq) return undefined;
       return flushBody(psid);
     }).catch((error) => {
       console.error('facebook', scrubSecret(error));
-    }), delay);
+    });
+  }
+
+  function burstChanged() {
+    if (!durableBursts || typeof onBurstChange !== 'function') return;
+    try {
+      const result = onBurstChange(exportBursts());
+      if (result && typeof result.catch === 'function') result.catch(() => {});
+    } catch {
+      // lưu hỏng thì vẫn trả lời theo bộ nhớ
+    }
+  }
+
+  function exportBursts() {
+    const out = {};
+    for (const [psid, burst] of bursts) {
+      out[psid] = {
+        texts: burst.texts.slice(),
+        startedAt: burst.startedAt,
+        dueAt: burst.dueAt ?? null,
+        seq: burst.seq,
+        typed: Boolean(burst.typed),
+      };
+    }
+    return out;
+  }
+
+  function freshBurst(fields = {}) {
+    let resolve = () => {};
+    const done = new Promise((settle) => { resolve = settle; });
+    return { texts: [], startedAt: now(), done, resolve, timer: null, seq: 0, typed: false, dueAt: null, ...fields };
   }
 
   function pushBurst(psid, text) {
     let burst = bursts.get(psid);
     if (!burst) {
-      let resolve = () => {};
-      const done = new Promise((settle) => { resolve = settle; });
-      burst = { texts: [], startedAt: now(), done, resolve, timer: null, seq: 0, typed: false };
+      burst = freshBurst();
       bursts.set(psid, burst);
     }
     burst.texts.push(text);
@@ -456,7 +498,8 @@ export function createMessenger({
       showTyping(psid);
     }
     arm(psid, burst);
-    return burst.done;
+    // Workers: không chờ cụm tin; alarm của Durable Object sẽ trả lời khi tới hạn.
+    return durableBursts ? undefined : burst.done;
   }
 
   async function flushBody(psid) {
@@ -558,7 +601,7 @@ export function createMessenger({
     return null;
   }
 
-  return async function handle(payload) {
+  const handle = async function handle(payload) {
     if (payload?.object !== 'page') return;
     const waits = [];
     for (const entry of payload.entry || []) {
@@ -569,6 +612,75 @@ export function createMessenger({
     }
     await Promise.all(waits);
   };
+
+  // Chỉ dùng khi durableBursts: khôi phục cụm tin đã lưu (sau khi Durable Object bị thu hồi).
+  handle.restoreBursts = (saved) => {
+    if (!saved || typeof saved !== 'object') return;
+    for (const [psid, item] of Object.entries(saved)) {
+      if (bursts.has(psid) || !item || !Array.isArray(item.texts)) continue;
+      bursts.set(psid, freshBurst({
+        texts: item.texts.map(String),
+        startedAt: Number(item.startedAt) || now(),
+        dueAt: Number.isFinite(item.dueAt) ? item.dueAt : null,
+        seq: Number(item.seq) || 0,
+        typed: Boolean(item.typed),
+      }));
+    }
+  };
+  handle.exportBursts = exportBursts;
+  handle.nextBurstDueAt = () => {
+    let next = null;
+    for (const burst of bursts.values()) {
+      if (burst.dueAt == null) continue;
+      if (next == null || burst.dueAt < next) next = burst.dueAt;
+    }
+    return next;
+  };
+  // Trả lời các cụm đã tới hạn. Gọi từ alarm của Durable Object.
+  handle.flushDueBursts = async () => {
+    const jobs = [];
+    for (const [psid, burst] of [...bursts]) {
+      if (burst.dueAt != null && burst.dueAt <= now()) jobs.push(flushIfCurrent(psid, burst.seq));
+    }
+    await Promise.all(jobs);
+  };
+  // Chờ mọi hàng xử lý theo khách đang chạy xong.
+  handle.idle = async () => {
+    for (let i = 0; i < 50 && lanes.size; i += 1) {
+      await Promise.all([...lanes.values()]);
+    }
+  };
+  handle.exportState = () => ({
+    history: [...history],
+    paused: [...paused],
+    rates: [...rates],
+    warned: [...warned],
+    geminiAlerts: [...geminiAlerts],
+    sentOrders: [...sentOrders],
+    catalogAlerts: [...catalogAlerts],
+    geminiAlertGlobalAt,
+    catalogAlertGlobalAt,
+    catalogItems,
+  });
+  handle.importState = (saved) => {
+    if (!saved || typeof saved !== 'object') return;
+    const fill = (map, entries) => {
+      if (!Array.isArray(entries)) return;
+      map.clear();
+      for (const pair of entries) if (Array.isArray(pair)) map.set(pair[0], pair[1]);
+    };
+    fill(history, saved.history);
+    fill(paused, saved.paused);
+    fill(rates, saved.rates);
+    fill(warned, saved.warned);
+    fill(geminiAlerts, saved.geminiAlerts);
+    fill(sentOrders, saved.sentOrders);
+    fill(catalogAlerts, saved.catalogAlerts);
+    geminiAlertGlobalAt = Number(saved.geminiAlertGlobalAt) || 0;
+    catalogAlertGlobalAt = Number(saved.catalogAlertGlobalAt) || 0;
+    if (Array.isArray(saved.catalogItems) && saved.catalogItems.length) catalogItems = saved.catalogItems;
+  };
+  return handle;
 }
 
 function positiveInt(value, fallback) {

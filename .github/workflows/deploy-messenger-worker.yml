@@ -1,0 +1,92 @@
+# Deploy bot Messenger Mộc Quả lên Cloudflare Workers. CHỈ chạy tay từ tab Actions.
+# Chưa chuyển webhook: deploy Worker không đổi nơi Meta gửi tin (vẫn là Render) cho tới khi anh đổi Callback URL.
+# Cần GitHub Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
+#   MESSENGER_FB_VERIFY_TOKEN, MESSENGER_FB_APP_SECRET, MESSENGER_FB_PAGE_ACCESS_TOKEN, MESSENGER_GEMINI_API_KEY
+#   (MESSENGER_TELEGRAM_BOT_TOKEN, MESSENGER_TELEGRAM_CHAT_ID nếu dùng).
+# Nếu thiếu MESSENGER_FB_PAGE_ACCESS_TOKEN hoặc MESSENGER_GEMINI_API_KEY, dùng FB_PAGE_ACCESS_TOKEN / GEMINI_API_KEY có sẵn.
+# Dùng tiền tố MESSENGER_ để không đụng secret sẵn có của Fanpage.
+# Bật bằng cách đặt biến repo (Variables) CLOUDFLARE_DEPLOY_ENABLED=true sau khi đã thêm token.
+name: Deploy bot Messenger lên Cloudflare Workers
+
+on:
+  workflow_dispatch:
+    inputs:
+      set_secrets:
+        description: "Nạp lại các khóa bí mật của Worker từ GitHub Secrets"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-messenger-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ vars.CLOUDFLARE_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: workers/messenger
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Kiểm tra đã có token Cloudflare
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Thiếu CLOUDFLARE_API_TOKEN hoặc CLOUDFLARE_ACCOUNT_ID trong GitHub Secrets."
+            exit 1
+          fi
+
+      - name: Cài đặt và kiểm thử Worker
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+
+      - name: Deploy Worker mocqua-messenger
+        run: npx wrangler deploy
+
+      - name: Nạp khóa bí mật cho Worker
+        if: ${{ inputs.set_secrets }}
+        env:
+          FB_VERIFY_TOKEN: ${{ secrets.MESSENGER_FB_VERIFY_TOKEN }}
+          FB_APP_SECRET: ${{ secrets.MESSENGER_FB_APP_SECRET }}
+          FB_PAGE_ACCESS_TOKEN: ${{ secrets.MESSENGER_FB_PAGE_ACCESS_TOKEN || secrets.FB_PAGE_ACCESS_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.MESSENGER_GEMINI_API_KEY || secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.MESSENGER_TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.MESSENGER_TELEGRAM_CHAT_ID }}
+        run: |
+          set -euo pipefail
+          for name in FB_VERIFY_TOKEN FB_APP_SECRET FB_PAGE_ACCESS_TOKEN GEMINI_API_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "Thiếu GitHub Secret $name."
+              exit 1
+            fi
+          done
+          for name in FB_VERIFY_TOKEN FB_APP_SECRET FB_PAGE_ACCESS_TOKEN GEMINI_API_KEY TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID; do
+            if [ -n "${!name}" ]; then
+              printf '%s' "${!name}" | npx wrangler secret put "$name" >/dev/null
+              echo "Đã đặt $name"
+            else
+              echo "Bỏ qua $name (không có trong GitHub Secrets)"
+            fi
+          done
+
+      - name: Kiểm tra Worker trả lời
+        run: npx wrangler deployments list >/dev/null && echo "Deploy xong. Xem địa chỉ workers.dev trong log bước Deploy."
+
+  skipped:
+    if: ${{ vars.CLOUDFLARE_DEPLOY_ENABLED != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Chưa bật deploy Cloudflare (biến repo CLOUDFLARE_DEPLOY_ENABLED chưa là true). Không làm gì."

@@ -1,0 +1,26 @@
+# Bot Messenger Mộc Quả trên Cloudflare Workers. Chưa chuyển webhook: Meta vẫn trỏ về Render.
+name = "mocqua-messenger"
+main = "src/index.js"
+compatibility_date = "2026-12-17"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+# Gói miễn phí: không cần KV. Trạng thái hội thoại nằm trong Durable Object SQLite.
+[[durable_objects.bindings]]
+name = "CONVERSATIONS"
+class_name = "Conversation"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Conversation"]
+
+[observability]
+enabled = true
+
+# Biến không bí mật. Khóa bí mật đặt bằng `wrangler secret put` (xem docs/cloudflare-messenger.md):
+# FB_VERIFY_TOKEN, FB_APP_SECRET, FB_PAGE_ACCESS_TOKEN, GEMINI_API_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+[vars]
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+MOCQUA_CATALOG_URL = "https://mocqua.com/api/danh-muc"
+SHOP_PUBLIC_URL = "https://mocqua.com"

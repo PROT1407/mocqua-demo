@@ -1,0 +1,17 @@
+{
+  "name": "mocqua-messenger-worker",
+  "private": true,
+  "type": "module",
+  "description": "Bot Messenger Mộc Quả chạy trên Cloudflare Workers (chuẩn bị, chưa chuyển).",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "test": "vitest run",
+    "deploy": "wrangler deploy",
+    "check-bundle": "wrangler deploy --dry-run --outdir dist"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.177.0"
+  }
+}
