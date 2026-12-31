@@ -8,7 +8,8 @@
 #   PROJECT_ID=mocqua-web BILLING_ACCOUNT=XXXXXX-XXXXXX-XXXXXX bash scripts/gcp-setup.sh
 #
 # Tuỳ chọn: REGION (mặc định asia-southeast1), SERVICE (mocqua), AR_REPO (mocqua),
-#           GITHUB_REPO (PROT1407/mocqua-demo), BUDGET_AMOUNT (1USD), SKIP_BUDGET=1
+#           GITHUB_REPO (PROT1407/mocqua-demo)
+# Ngân sách: chủ shop đã tự đặt cảnh báo 50.000đ/tháng, nên script KHÔNG tạo ngân sách.
 
 set -euo pipefail
 
@@ -18,7 +19,6 @@ REGION="${REGION:-asia-southeast1}"
 SERVICE="${SERVICE:-mocqua}"
 AR_REPO="${AR_REPO:-mocqua}"
 GITHUB_REPO="${GITHUB_REPO:-PROT1407/mocqua-demo}"
-BUDGET_AMOUNT="${BUDGET_AMOUNT:-1USD}"
 SA_NAME="mocqua-deploy"
 POOL="github-pool"
 PROVIDER="github-provider"
@@ -59,7 +59,6 @@ gcloud services enable \
   iam.googleapis.com \
   sts.googleapis.com \
   cloudbilling.googleapis.com \
-  billingbudgets.googleapis.com \
   --project "$PROJECT_ID"
 
 echo "==> Artifact Registry $AR_REPO ($REGION)"
@@ -135,25 +134,7 @@ gcloud iam service-accounts add-iam-policy-binding "$SA_EMAIL" --project "$PROJE
   --role="roles/iam.workloadIdentityUser" \
   --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$POOL/attribute.repository/$GITHUB_REPO" >/dev/null
 
-if [ "${SKIP_BUDGET:-0}" != "1" ] && [ -n "$BILLING_ACCOUNT" ]; then
-  echo "==> Cảnh báo ngân sách $BUDGET_AMOUNT"
-  BUDGET_NAME="Moc Qua Cloud Run 1 USD"
-  EXISTING="$(gcloud billing budgets list --billing-account="$BILLING_ACCOUNT" \
-    --filter="displayName=\"$BUDGET_NAME\"" --format='value(name)' 2>/dev/null | head -n1 || true)"
-  if [ -z "$EXISTING" ]; then
-    gcloud billing budgets create --billing-account="$BILLING_ACCOUNT" \
-      --display-name="$BUDGET_NAME" \
-      --budget-amount="$BUDGET_AMOUNT" \
-      --filter-projects="projects/$PROJECT_ID" \
-      --threshold-rule=percent=0.5 \
-      --threshold-rule=percent=0.9 \
-      --threshold-rule=percent=1.0 \
-      || echo "!! Không tạo được ngân sách tự động. Tạo tay trong Billing > Budgets & alerts (1 USD, 50/90/100%)." >&2
-  else
-    echo "    Đã có ngân sách, bỏ qua."
-  fi
-  echo "    Lưu ý: cảnh báo ngân sách chỉ gửi email, KHÔNG tự chặn chi tiêu."
-fi
+echo "==> Ngân sách: bỏ qua (chủ shop đã tự đặt cảnh báo ngân sách)."
 
 PROVIDER_RESOURCE="projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$POOL/providers/$PROVIDER"
 cat <<EOF
