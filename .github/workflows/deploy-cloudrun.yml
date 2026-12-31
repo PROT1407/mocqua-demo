@@ -114,13 +114,13 @@ jobs:
             --quiet
           rm -f /tmp/cloudrun-env.json
 
-      - name: Kiểm tra /healthz
+      - name: Kiểm tra /api/health (Cloud Run giữ riêng /healthz nên trả 404)
         run: |
           set -euo pipefail
           URL=$(gcloud run services describe "$SERVICE" --project "${{ secrets.GCP_PROJECT_ID }}" --region "$REGION" --format 'value(status.url)')
           echo "URL: $URL"
           for i in 1 2 3 4 5; do
-            if curl -fsS "$URL/healthz"; then echo; exit 0; fi
+            if curl -fsS "$URL/api/health"; then echo; exit 0; fi
             sleep 5
           done
           exit 1
