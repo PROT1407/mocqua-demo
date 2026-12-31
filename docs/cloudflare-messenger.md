@@ -49,6 +49,8 @@ Vào repo `PROT1407/mocqua-demo` → **Settings → Secrets and variables → Ac
 
 Sáu dòng cuối copy từ [Environment của service ai-server trên Render](https://dashboard.render.com/web/srv-dbo0pik9v7es73e01fqg/env). Workflow sẽ đặt lên Worker bằng đúng tên cũ (bỏ tiền tố `MESSENGER_`). Dùng tên riêng trên GitHub để không ghi đè các secret có sẵn mà phần tự đăng bài Fanpage đang dùng.
 
+Nếu `MESSENGER_FB_PAGE_ACCESS_TOKEN` trống, workflow dùng secret có sẵn `FB_PAGE_ACCESS_TOKEN` của phần tự đăng bài Fanpage. Nếu `MESSENGER_GEMINI_API_KEY` trống, workflow dùng secret có sẵn `GEMINI_API_KEY`.
+
 Hai biến Telegram không bắt buộc, nhưng nếu thiếu thì anh không nhận được báo đơn và yêu cầu gặp nhân viên. Hiện danh sách biến của Render `ai-server` chưa có hai biến này; có thể dùng cùng bot Telegram với cửa hàng Mộc Quả nếu muốn bật thông báo.
 
 Các biến còn lại trên Render:
@@ -75,7 +77,7 @@ Chỉ làm khi Worker đã deploy và có đủ khóa. Nên chuyển lúc ít kh
 2. Ghi lại Callback URL hiện tại để phòng khi cần quay về.
 3. Đổi **Callback URL** thành:
    `https://mocqua-messenger.<tên-miền-phụ>.workers.dev/webhook/facebook`
-4. **Verify token**: nhập đúng giá trị `FB_VERIFY_TOKEN` cũ. Bấm **Verify and save**. Giữ nguyên các trường đăng ký (messages, message_echoes, messaging_postbacks) như trước.
+4. **Verify token**: nhập đúng giá trị `FB_VERIFY_TOKEN` đã nạp cho Worker (`MESSENGER_FB_VERIFY_TOKEN`). Bấm **Verify and save**. Giữ nguyên các trường đăng ký (messages, message_echoes, messaging_postbacks) như trước.
 5. Nhắn thử cho Page Mộc Quả một câu hỏi sản phẩm và kiểm tra bot trả lời.
 6. Trước khi đổi bước này, hãy xem app Meta đó có đang nhận webhook cho Page nào khác không. Nếu có Page khác dùng chung Callback URL, toàn bộ tin của các Page đó cũng sẽ chuyển sang Worker.
 
@@ -86,7 +88,7 @@ Sau vài ngày chạy ổn, có thể chuyển phần viết bài landing: trên
 1. Nếu Render `ai-server` đã bị tạm ngừng hoặc đang ngủ: vào Render bật lại service và mở `https://ai-server-u9ob.onrender.com/health` cho tới khi thấy `{"ok":true}`.
 2. Trong app Meta **H79 Fanpage**, đổi lại **Callback URL**:
    `https://ai-server-u9ob.onrender.com/webhook/facebook`
-   dùng cùng **Verify token** cũ, rồi bấm **Verify and save**.
+   dùng **Verify token** cũ đang lưu trên Render `ai-server`, rồi bấm **Verify and save**.
 3. Nếu đã đổi phần web: đặt lại `AI_SERVER_URL` về `https://ai-server-u9ob.onrender.com` (hoặc xóa biến để dùng mặc định) và khôi phục `AI_SERVER_HEALTH_URL`.
 4. Nhắn thử cho Page để kiểm tra.
 
