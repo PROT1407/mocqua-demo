@@ -10,5 +10,61 @@
       "fbPostId": "1441431622387090_122120959737557522",
       "at": "2026-12-30T13:46:50.000Z"
     }
+  ],
+  "drafts": [
+    {
+      "id": "20261231-morning-1",
+      "date": "2026-12-31",
+      "slot": "morning",
+      "version": 1,
+      "theme": "cau-chuyen",
+      "themeLabel": "Câu chuyện Mộc Quả",
+      "productId": "du-du-say-deo",
+      "sku": "MQ-DDU-080-GG",
+      "productName": "Đu đủ sấy dẻo GoodGood",
+      "caption": "*Tiếng chày giã trầu lạch cạch sau hè.*\nNội thường ngồi bên chiếc chõng tre cũ, vừa nhai trầu vừa móm mém kể chuyện đời xưa. Dưới gốc đu đủ góc sân, tôi hay loanh quanh nhặt những chiếc lá vàng rơi, ngước mắt ngắm mấy trái đu đủ xanh tròn lủng lẳng. Có lần trèo hái trái chín cây, bị nội mắng yêu vì sợ ngã, thế mà tôi vẫn cười toe toét.\nLớn lên, rời xa khu vườn nhỏ, mỗi lần nếm miếng đu đủ sấy dẻo dẻo ngọt ngào, lòng lại chùng xuống. Vị ngọt đậm đà ấy bỗng hóa thành tiếng chày giã trầu lạch cạch, hóa thành bóng lưng nội ngồi hóng mát buổi chiều nao. Ký ức tuổi thơ đôi khi chỉ nằm gọn trong một hương vị quen thuộc của ngày cũ.\nQuả ngọt trên cây là nghĩa tình của đất trời.\nKỷ niệm tuổi thơ nào của bạn thường sống lại mỗi khi thưởng thức một món ăn quen thuộc?\n#MocQua #CauChuyenMocQua #DuDuSay #TuoiTho",
+      "imageUrl": "https://mocqua.com/assets/products/ggx-dudu-45.jpg?v=1798701956",
+      "imagePath": "/assets/products/ggx-dudu-45.jpg?v=1798701956",
+      "imageConvert": false,
+      "link": "https://mocqua.com/san-pham/du-du-say-deo",
+      "facts": {
+        "id": "du-du-say-deo",
+        "name": "Đu đủ sấy dẻo GoodGood",
+        "combo": false,
+        "cat": "deo",
+        "catName": "Trái cây sấy dẻo",
+        "sku": "MQ-DDU-080-GG",
+        "weight": "80g",
+        "price": 45000,
+        "priceText": "45.000đ",
+        "compareAt": null,
+        "compareText": "",
+        "promoLabel": "",
+        "otherVariants": [],
+        "short": "Đu đủ chín sấy dẻo, miếng cam tươi, ngọt dịu dễ ăn — túi zip GoodGood màu cam, gói 80g.",
+        "url": "https://mocqua.com/san-pham/du-du-say-deo",
+        "image": {
+          "url": "https://mocqua.com/assets/products/ggx-dudu-45.jpg?v=1798701956",
+          "path": "/assets/products/ggx-dudu-45.jpg?v=1798701956",
+          "convert": false
+        },
+        "story": {
+          "style": "tuoi-tho",
+          "opener": "am-thanh",
+          "nextGap": 2
+        }
+      },
+      "opener": "tiếng chày giã trầu",
+      "status": "pending",
+      "createdAt": "2026-12-31T07:26:07.218Z",
+      "storyStyle": "tuoi-tho",
+      "storyOpener": "am-thanh",
+      "storyFruit": "đu đủ",
+      "storyNextGap": 2,
+      "telegramKind": "text",
+      "telegramChatIndex": 0,
+      "telegramMessageId": 62,
+      "sentAt": "2026-12-31T07:26:09.527Z"
+    }
   ]
 }
