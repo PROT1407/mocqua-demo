@@ -146,6 +146,51 @@
       "sentAt": "2026-12-31T11:36:12.968Z",
       "fbPostId": "1441431622387090_122121200439557522",
       "postedAt": "2026-12-31T12:39:20.483Z"
+    },
+    {
+      "id": "20270101-evening-1",
+      "date": "2027-01-01",
+      "slot": "evening",
+      "version": 1,
+      "theme": "tang-ai",
+      "themeLabel": "Gợi ý tặng ai / dịp nào",
+      "productId": "vz-vz-cb2sk",
+      "sku": "VZ-VZ-CB2SK-200",
+      "productName": "Combo 2 \"Sức Khỏe & Thanh Mát\" (dẻ cười + hạt sen) · Viza Food",
+      "caption": "Buổi tối tĩnh lặng là lúc nhà mình quây quần bên nhau để trò chuyện và thưởng thức chút quà vặt thanh lành.\nMộc Quả gợi ý anh chị chọn Combo 2 \"Sức Khỏe & Thanh Mát\" (dẻ cười + hạt sen) để biếu ông bà, ba mẹ hay tặng đồng nghiệp trong những dịp sum vầy.\nHộp quà ý nghĩa này có giá 185.000đ để nhà mình dễ dàng mang về quê ngày Tết.\nAnh chị hãy ghé thăm Mộc Quả tại https://mocqua.com/san-pham/vz-vz-cb2sk để chọn quà trao gửi yêu thương nhé. 🌳\n#mocqua #traicaysay #combo2suckhoethanhmatdecuoihatsenvizafood",
+      "imageUrl": "https://mocqua.com/assets/products/vz/vz-vz-cb2sk.webp?v=1798746550",
+      "imagePath": "/assets/products/vz/vz-vz-cb2sk.webp?v=1798746550",
+      "imageConvert": true,
+      "link": "https://mocqua.com/san-pham/vz-vz-cb2sk",
+      "facts": {
+        "id": "vz-vz-cb2sk",
+        "name": "Combo 2 \"Sức Khỏe & Thanh Mát\" (dẻ cười + hạt sen) · Viza Food",
+        "combo": true,
+        "cat": "hat",
+        "catName": "Hạt dinh dưỡng",
+        "sku": "VZ-VZ-CB2SK-200",
+        "weight": "2 × 100g",
+        "price": 185000,
+        "priceText": "185.000đ",
+        "compareAt": null,
+        "compareText": "",
+        "promoLabel": "",
+        "otherVariants": [],
+        "short": "Combo 2 \"Sức Khỏe & Thanh Mát\" (dẻ cười + hạt sen) – Viza Food, 2 × 100g.",
+        "url": "https://mocqua.com/san-pham/vz-vz-cb2sk",
+        "image": {
+          "url": "https://mocqua.com/assets/products/vz/vz-vz-cb2sk.webp?v=1798746550",
+          "path": "/assets/products/vz/vz-vz-cb2sk.webp?v=1798746550",
+          "convert": true
+        }
+      },
+      "opener": "buổi tối tĩnh lặng",
+      "status": "pending",
+      "createdAt": "2026-12-31T19:49:16.305Z",
+      "telegramKind": "photo",
+      "telegramChatIndex": 0,
+      "telegramMessageId": 66,
+      "sentAt": "2026-12-31T19:49:19.923Z"
     }
   ]
 }
