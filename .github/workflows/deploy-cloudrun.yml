@@ -1,10 +1,19 @@
 name: Deploy web Mộc Quả lên Cloud Run
 
-# Chạy tay từ tab Actions. Chỉ bật tự chạy khi push main SAU khi đã chuyển tên miền sang Cloud Run.
+# Tự deploy khi push main (đã bật sau khi chuyển mocqua.com sang Cloud Run, 31/12/2026), hoặc chạy tay từ tab Actions.
+# Bỏ qua các thay đổi không nằm trong ảnh Docker đang chạy web:
+#   workers/** (bot Messenger trên Cloudflare), scripts/** (đăng Fanpage, cài đặt GCP), docs/**, research/**, workflow Fanpage.
+# ai-server/** KHÔNG bỏ qua: server/catalog.js và server/danhmuc.js dùng chung mã trong ai-server/src.
 on:
   workflow_dispatch:
-  # push:
-  #   branches: [main]
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'workers/**'
+      - 'scripts/**'
+      - 'docs/**'
+      - 'research/**'
+      - '.github/workflows/fb-autopost.yml'
 
 permissions:
   contents: read
