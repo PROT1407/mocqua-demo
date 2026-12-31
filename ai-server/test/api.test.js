@@ -520,18 +520,18 @@ test('sau 1/12 ICT bot báo giá gốc mít và không nhắc khuyến mãi', ()
   assert.doesNotMatch(laterCatalog, /Mít thái sấy giòn \| 300g \| 74000|Mít thái sấy giòn \| 500g \| 139000/);
 });
 
-test('bỏ slogan trừ lời chào đầu, và trả lời tối đa 3 dòng', () => {
+test('bỏ slogan trừ lời chào đầu, và giữ câu trả lời đầy đủ', () => {
   assert.equal(SLOGAN, 'Quả của đất · Quà của tình');
   assert.doesNotMatch(SYSTEM_PROMPT, /Quả của đất · Quà của tình/);
-  assert.match(SYSTEM_PROMPT, /1–3 câu/);
+  assert.match(SYSTEM_PROMPT, /trả lời ngắn gọn, đủ ý/);
   const withSlogan = `Mít thái sấy giòn 300g là 74.000đ.\n${SLOGAN}`;
   assert.equal(shapeReply(withSlogan, { message: 'mít thái' }), 'Mít thái sấy giòn 300g là 74.000đ.');
   assert.match(shapeReply(withSlogan, { allowSlogan: true, message: 'chào shop' }), /Quả của đất · Quà của tình/);
   assert.equal(shapeReply('Giá 74.000đ. Quả của đất, quà của tình', { message: 'giá sao' }), 'Giá 74.000đ.');
   const long = ['Dòng một.', 'Dòng hai.', 'Dòng ba.', 'Dòng bốn không được hiện.'].join('\n');
   const clamped = shapeReply(long, { message: 'giá mít' });
-  assert.deepEqual(clamped.split('\n'), ['Dòng một.', 'Dòng hai.', 'Dòng ba.']);
-  assert.equal(shapeReply('Một. Hai. Ba. Bốn không hiện.', { message: 'giá mít' }), 'Một. Hai. Ba.');
+  assert.deepEqual(clamped.split('\n'), ['Dòng một.', 'Dòng hai.', 'Dòng ba.', 'Dòng bốn không được hiện.']);
+  assert.equal(shapeReply('Một. Hai. Ba. Bốn cũng hiện.', { message: 'giá mít' }), 'Một. Hai. Ba. Bốn cũng hiện.');
 });
 
 test('prompt không nhét giá sản phẩm có sẵn, và từ chối câu quá dài', () => {

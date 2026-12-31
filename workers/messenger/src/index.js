@@ -8,6 +8,7 @@ import { createCatalogSource } from '../../../ai-server/src/catalog.js';
 import { createMessenger, facebookReady, facebookSettings, verifyChallenge } from '../../../ai-server/src/facebook.js';
 import { generateReply, resolveModel } from '../../../ai-server/src/gemini.js';
 import { notifyOwner, ownerSettings } from '../../../ai-server/src/telegram.js';
+import { attachLandings, createLandingSource } from '../../../ai-server/src/landings.js';
 import bundleData from '../../../server/data/danh-muc.json';
 import { validSignatureWeb } from './signature.js';
 import { handleLanding } from './landing.js';
@@ -149,11 +150,22 @@ export class Conversation extends DurableObject {
 
   async loadMessenger() {
     const env = this.env;
-    const loadCatalog = createCatalogSource({
+    const origin = String(env.SHOP_PUBLIC_URL || 'https://mocqua.com').replace(/\/$/, '');
+    const loadCatalogRaw = createCatalogSource({
       url: env.MOCQUA_CATALOG_URL || undefined,
-      origin: String(env.SHOP_PUBLIC_URL || 'https://mocqua.com').replace(/\/$/, ''),
+      origin,
       bundleData,
     });
+    // Trang landing /m/... đang đăng, để bot dẫn khách vào landing của món Viza Food khi có.
+    const loadLandingSlugs = createLandingSource({ origin });
+    const loadCatalog = async () => {
+      const catalog = await loadCatalogRaw();
+      // Web mới gửi kèm bảng landing chính xác; bản cũ thì đọc sitemap.
+      if (catalog?.landingsLive || !catalog?.items?.length) return catalog;
+      const slugs = await loadLandingSlugs();
+      if (!slugs.length) return catalog;
+      return { ...catalog, items: attachLandings(catalog.items, slugs, origin) };
+    };
     let model = 'gemini-3.5-flash-lite';
     try { model = resolveModel(env.GEMINI_MODEL); } catch { model = 'gemini-3.5-flash-lite'; }
     const telegram = ownerSettings(env);

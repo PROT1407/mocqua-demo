@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { fold } from './catalog.js';
-import { buildAssistant, CATALOG_WARM, isFirstGreeting, shapeReply } from './prompt.js';
+import { buildAssistant, CATALOG_WARM, isFirstGreeting, OFF_TOPIC_REPLY, preferLandingLinks, shapeReply, splitMessengerText } from './prompt.js';
 import { asksShopAddress, shopAddressReply } from './shop-info.js';
 import { notifyOwner, scrubSecret } from './telegram.js';
 
@@ -18,6 +18,41 @@ const ORDER_REPLY = 'Mộc Quả đã ghi nhận thông tin anh/chị gửi. M�
 const FALLBACK = 'Mộc Quả đã nhận tin của anh/chị, nhân viên sẽ trả lời ngay ạ. Anh/chị cũng có thể xem hàng tại https://mocqua.onrender.com.';
 const FAIL_ALERT_PSID_MS = 10 * 60 * 1000;
 const FAIL_ALERT_GLOBAL_MS = 60 * 1000;
+const LEAD_REPLY = 'Dạ em đã nhận số điện thoại của anh/chị ạ. Shop sẽ liên hệ lại để tư vấn hoặc xác nhận đơn cho anh/chị nhé.';
+const LEAD_ASK_GAP = 3;
+const LEAD_TTL_MS = 24 * 60 * 60 * 1000;
+const MESSENGER_PART_LIMIT = 1900;
+
+// Số điện thoại Việt Nam: 0xxxxxxxxx (10 số) hoặc +84xxxxxxxxx, cho phép cách/chấm/gạch.
+export function findVietnamesePhone(text) {
+  const source = String(text || '');
+  const re = /(?<![\d+])(?:\(\+?84\)|\+?84|0)(?:[ \t.\-]?\d){9}(?!\d)/g;
+  for (const match of source.matchAll(re)) {
+    const raw = match[0].replace(/[()]/g, '');
+    const digits = raw.replace(/[^\d+]/g, '');
+    const local = digits.startsWith('+84') ? '0' + digits.slice(3) : digits.startsWith('84') ? '0' + digits.slice(2) : digits;
+    if (/^0[35789]\d{8}$/.test(local) || /^02\d{8,9}$/.test(local)) return local;
+  }
+  return '';
+}
+
+export function asksForPhone(reply) {
+  const folded = fold(reply);
+  return /(so dien thoai|sdt|so dt|so zalo|zalo cua anh|thong tin lien he|de lai so|de lai thong tin)/.test(folded)
+    && /\b(de lai|xin|gui|nhan|cho|cung cap|chia se)\b/.test(folded);
+}
+
+function leadName(text) {
+  const named = fieldAfter(text, 'tên người nhận|người nhận|tên');
+  if (named) return named.split(/[,;]|\s+(?:\+?84|0)(?:[\s.-]?\d){9}/)[0].trim().slice(0, 80);
+  const natural = String(text || '').match(/(?:tên\s+(?:em|mình|tôi|anh|chị)\s+là|em\s+là|mình\s+là|tôi\s+là|anh\s+là|chị\s+là)\s+([^,.;\n\d+]+)/iu);
+  return natural ? natural[1].trim().slice(0, 80) : '';
+}
+
+// Bỏ câu xin số điện thoại nếu đã xin gần đây hoặc khách đã gửi số.
+function withoutPhoneAsk(reply) {
+  return String(reply || '').split('\n').map((line) => line.split(/(?<=[.!?…])\s+/).filter((part) => !asksForPhone(part)).join(' ')).filter((line) => line.trim()).join('\n').trim();
+}
 
 export function facebookSettings(env = process.env) {
   return {
@@ -162,6 +197,75 @@ export function createMessenger({
   const sentOrders = new Map();
   let catalogItems = [];
   let geminiAlertGlobalAt = 0;
+  // Xin số điện thoại / khách đã để lại số: psid -> { phone, name, turns, askedAtTurn, phones: [] }
+  const leads = new Map();
+
+  function leadOf(psid) {
+    let lead = leads.get(psid);
+    if (!lead || now() - (lead.at || 0) > LEAD_TTL_MS) {
+      lead = { phone: '', name: '', turns: 0, askedAtTurn: null, phones: [], at: now() };
+      leads.set(psid, lead);
+    }
+    return lead;
+  }
+
+  function leadHint(psid) {
+    const lead = leads.get(psid);
+    if (!lead || now() - (lead.at || 0) > LEAD_TTL_MS) return '';
+    if (lead.phone) return 'Khách đã để lại số điện thoại rồi: không hỏi số nữa.';
+    if (lead.askedAtTurn != null && lead.turns - lead.askedAtTurn < LEAD_ASK_GAP) {
+      return 'Vừa mời khách để lại số điện thoại ở lượt gần đây: lượt này không hỏi số nữa.';
+    }
+    return '';
+  }
+
+  function rememberPhoneFromHandoff(psid, text) {
+    const phone = findVietnamesePhone(text);
+    if (!phone) return;
+    const lead = leadOf(psid);
+    lead.phone = phone;
+    lead.at = now();
+    const name = leadName(text);
+    if (name) lead.name = name;
+    if (!lead.phones.includes(phone)) lead.phones.push(phone);
+  }
+
+  function humanNote(text) {
+    const phone = findVietnamesePhone(text);
+    const name = leadName(text);
+    return [text.slice(0, 300), phone ? `Điện thoại: ${phone}` : '', phone && name ? `Tên: ${name}` : ''].filter(Boolean).join('\n');
+  }
+
+  async function deliverLead(psid, text, phone) {
+    const lead = leadOf(psid);
+    const turns = remember(psid, 'user', text);
+    lead.turns += 1;
+    lead.at = now();
+    const name = leadName(text) || lead.name;
+    if (name) lead.name = name;
+    const fresh = !lead.phones.includes(phone);
+    lead.phone = phone;
+    if (fresh) {
+      lead.phones.push(phone);
+      const asked = turns.filter((turn) => turn.role === 'user').map((turn) => turn.text).join(' | ').slice(0, 600);
+      const note = [
+        '📞 KHÁCH FACEBOOK ĐỂ LẠI SỐ ĐIỆN THOẠI',
+        `PSID: ${psid}`,
+        `Điện thoại: ${phone}`,
+        lead.name ? `Tên: ${lead.name}` : '',
+        `Khách hỏi: ${asked}`,
+      ].filter(Boolean).join('\n');
+      try {
+        const result = await sendOwner(note);
+        if (result && !result.skipped && result.sent === 0) throw new Error('telegram-not-sent');
+      } catch (error) {
+        lead.phones = lead.phones.filter((value) => value !== phone);
+        console.error('lead alert failed', scrubSecret(error));
+      }
+    }
+    remember(psid, 'model', LEAD_REPLY);
+    await say(psid, LEAD_REPLY);
+  }
   const RATE_MAX = positiveInt(rateMax ?? env.FB_RATE_MAX, DEFAULT_RATE_MAX);
   const RATE_WINDOW_MS = positiveInt(rateWindowMs ?? env.FB_RATE_WINDOW_MS, DEFAULT_RATE_WINDOW_MS);
   const QUIET_MS = positiveInt(quietMs, DEFAULT_QUIET_MS);
@@ -258,16 +362,20 @@ export function createMessenger({
     });
   }
 
+  // Tin dài hơn giới hạn Messenger (2000 ký tự) được chia thành nhiều tin, không cắt giữa link.
   async function say(psid, text) {
-    const body = String(text).slice(0, 1900);
+    const parts = splitMessengerText(text, MESSENGER_PART_LIMIT);
+    if (!parts.length) return;
     await graph({ recipient: { id: psid }, sender_action: 'typing_on' });
-    const delay = pace ? (typeof typePaceMs === 'function' ? typePaceMs(body) : typingDelayMs(body)) : 0;
+    const delay = pace ? (typeof typePaceMs === 'function' ? typePaceMs(parts[0]) : typingDelayMs(parts[0])) : 0;
     if (delay > 0) await wait(delay);
-    await graph({
-      recipient: { id: psid },
-      messaging_type: 'RESPONSE',
-      message: { text: body, metadata: 'mocqua-bot' },
-    });
+    for (const body of parts) {
+      await graph({
+        recipient: { id: psid },
+        messaging_type: 'RESPONSE',
+        message: { text: body, metadata: 'mocqua-bot' },
+      });
+    }
   }
 
   async function deliverOrder(psid, text) {
@@ -286,6 +394,15 @@ export function createMessenger({
     const confirmed = extractConfirmedOrder(blob, catalogItems);
     const summary = turns.map((turn) => `${turn.role === 'model' ? 'Mộc Quả' : 'Khách'}: ${turn.text}`).join('\n');
     const signature = confirmed ? `${confirmed.phone}|${confirmed.items.join('|')}` : loose.phone;
+    {
+      const lead = leadOf(psid);
+      const phone = findVietnamesePhone(text) || loose.phone;
+      lead.phone = phone;
+      lead.at = now();
+      const name = confirmed?.name || leadName(text);
+      if (name) lead.name = name;
+      if (!lead.phones.includes(phone)) lead.phones.push(phone);
+    }
     if (sentOrders.get(psid) !== signature) {
       sentOrders.set(psid, signature);
       const note = confirmed
@@ -356,12 +473,18 @@ export function createMessenger({
     const text = texts.join('\n').trim();
     if (!text) return;
     if (wantsHuman(text)) {
-      await handoff(psid, `Khách nhắn: ${text.slice(0, 300)}`);
+      rememberPhoneFromHandoff(psid, text);
+      await handoff(psid, `Khách nhắn: ${humanNote(text)}`);
       await say(psid, HUMAN_REPLY);
       return;
     }
-    if (texts.length === 1 && extractOrder(text)) {
+    if (extractOrder(text) && (texts.length === 1 || findVietnamesePhone(text))) {
       await deliverOrder(psid, text);
+      return;
+    }
+    const leadPhone = findVietnamesePhone(text);
+    if (leadPhone) {
+      await deliverLead(psid, text, leadPhone);
       return;
     }
     if (!takeSlot(psid)) {
@@ -393,7 +516,7 @@ export function createMessenger({
       } else {
         try {
           remember(psid, 'user', text);
-          const turn = buildAssistant(text, priorTurns, catalog, { consecutive: texts.length > 1 });
+          const turn = buildAssistant(text, priorTurns, catalog, { consecutive: texts.length > 1, leadHint: leadHint(psid) });
           reply = await generate({ apiKey, model, system: turn.system, contents: turn.contents });
           geminiFailed = false;
         } catch (error) {
@@ -410,11 +533,34 @@ export function createMessenger({
       await notifyCatalogDown(psid, text);
       return;
     }
+    const hint = leadHint(psid);
     reply = shapeReply(reply, {
       allowSlogan: !geminiFailed && isFirstGreeting(priorTurns, text),
       message: text,
+      full: true,
     });
+    if (!geminiFailed) reply = preferLandingLinks(reply, catalogItems);
     if (geminiFailed) await notifyGeminiDown(psid, text);
+    if (!geminiFailed) {
+      const lead = leadOf(psid);
+      lead.turns += 1;
+      lead.at = now();
+      // Sau khi báo giá hoặc gợi ý món, mời để lại thông tin nếu chưa mời gần đây.
+      if (!hint && !lead.phone && reply && reply !== OFF_TOPIC_REPLY && !asksForPhone(reply)
+          && /https?:\/\/(?:www\.)?mocqua\.com\/(?:m|san-pham)\//.test(reply)) {
+        reply += '\nAnh/chị cần em tư vấn thêm hoặc muốn đặt hàng, cứ để lại số điện thoại để Mộc Quả gọi lại hỗ trợ nhé.';
+      }
+      if (asksForPhone(reply)) {
+        if (hint && !/(muốn mua|mua|đặt|lấy|chốt|order)/iu.test(text)) {
+          const stripped = withoutPhoneAsk(reply);
+          if (stripped) reply = stripped;
+        } else if (lead.phone) {
+          const stripped = withoutPhoneAsk(reply);
+          if (stripped) reply = stripped;
+        }
+        if (!lead.phone && asksForPhone(reply)) lead.askedAtTurn = lead.turns;
+      }
+    }
     remember(psid, 'model', reply);
     await say(psid, reply);
   }
@@ -522,7 +668,8 @@ export function createMessenger({
       return {
         immediate: (async () => {
           try {
-            await handoff(psid, `Khách nhắn: ${all.slice(0, 300)}`);
+            rememberPhoneFromHandoff(psid, all);
+            await handoff(psid, `Khách nhắn: ${humanNote(all)}`);
             await say(psid, HUMAN_REPLY);
           } finally {
             burst?.resolve();
@@ -530,6 +677,7 @@ export function createMessenger({
         })(),
       };
     }
+    // Số điện thoại đơn lẻ chờ gom cùng các tin tên, địa chỉ hoặc món khách gửi liền sau.
     if (extractOrder(text)) {
       const burst = takeBurst(psid);
       return {
@@ -543,7 +691,7 @@ export function createMessenger({
         })(),
       };
     }
-    if (isOver(psid)) {
+    if (isOver(psid) && !findVietnamesePhone(text)) {
       if (markWarned(psid)) return { immediate: say(psid, RATE_TEXT) };
       return {};
     }
@@ -661,6 +809,7 @@ export function createMessenger({
     geminiAlertGlobalAt,
     catalogAlertGlobalAt,
     catalogItems,
+    leads: [...leads],
   });
   handle.importState = (saved) => {
     if (!saved || typeof saved !== 'object') return;
@@ -676,6 +825,7 @@ export function createMessenger({
     fill(geminiAlerts, saved.geminiAlerts);
     fill(sentOrders, saved.sentOrders);
     fill(catalogAlerts, saved.catalogAlerts);
+    fill(leads, saved.leads);
     geminiAlertGlobalAt = Number(saved.geminiAlertGlobalAt) || 0;
     catalogAlertGlobalAt = Number(saved.catalogAlertGlobalAt) || 0;
     if (Array.isArray(saved.catalogItems) && saved.catalogItems.length) catalogItems = saved.catalogItems;

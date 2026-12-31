@@ -6,7 +6,7 @@ export function resolveModel(value = process.env.GEMINI_MODEL) {
   return model;
 }
 
-export async function generateReply({ apiKey, model, system, contents, fetchImpl = globalThis.fetch, timeoutMs = 20000 }) {
+export async function generateReply({ apiKey, model, system, contents, fetchImpl = globalThis.fetch, timeoutMs = 20000, attempt = 0 }) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const response = await fetchImpl(url, {
     method: 'POST',
@@ -17,7 +17,7 @@ export async function generateReply({ apiKey, model, system, contents, fetchImpl
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents,
-      generationConfig: { temperature: 0.4, maxOutputTokens: 700 },
+      generationConfig: { temperature: 0.4, maxOutputTokens: 2048 },
     }),
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -28,6 +28,17 @@ export async function generateReply({ apiKey, model, system, contents, fetchImpl
   const data = await response.json();
   const parts = data?.candidates?.[0]?.content?.parts || [];
   const reply = parts.filter((part) => part && !part.thought && part.text).map((part) => part.text).join('\n').trim();
+  if (data?.candidates?.[0]?.finishReason === 'MAX_TOKENS') {
+    // Không gửi câu trả lời bị đứt giữa chừng.
+    if (attempt === 0) {
+      return generateReply({
+        apiKey, model, fetchImpl, timeoutMs, attempt: 1,
+        system: system + '\nTrả lời ngắn hơn, chỉ giữ các ý chính, viết trọn câu và trọn link.',
+        contents,
+      });
+    }
+    throw new Error('gemini-truncated');
+  }
   if (!reply) throw new Error('gemini-empty');
   return reply;
 }
