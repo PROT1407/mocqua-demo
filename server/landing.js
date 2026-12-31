@@ -12,7 +12,7 @@ import { esc, problem, vnd } from './format.js';
 import { headTags, absoluteUrl, jsonLdTag } from './seo.js';
 import { SHIP_ANSWER, fallbackCopy, landingFaqs, voiceDocument, writeLandingCopy } from './landing-copy.js';
 import { applyPlaceholders, ban3Document, placeholderKeys } from './landing-ban3.js';
-import { applyBan4Tokens, ban4Document, filledFaqs, hasBan4, renderBan4 } from './landing-ban4.js';
+import { applyBan4Fills, applyBan4Tokens, ban4Document, filledFaqs, hasBan4, renderBan4 } from './landing-ban4.js';
 
 export const LANDING_PREFIX = '/m';
 
@@ -772,7 +772,12 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
   const v2 = seesV2(page, { owner, preview, voice });
   const chosen = v2 ? chooseDocument(page, facts) : { doc: null, kind: 'cu' };
   const fills = readBundle().fills?.[page.productId] || {};
-  const doc = chosen.doc ? applyPlaceholders(chosen.doc, fills, { showMarks: !!(owner && preview) }) : null;
+  const placeholders = (choice, showMarks) => {
+    if (!choice.doc) return null;
+    const apply = choice.kind === 'v4' ? applyBan4Fills : applyPlaceholders;
+    return apply(choice.doc, fills, { showMarks });
+  };
+  const doc = placeholders(chosen, !!(owner && preview));
   const faqs = withLiveShip(doc ? doc.faqs : landingFaqs());
   const story = doc
     ? sectionsHtml(doc.sections, faqs, doc.intro)
@@ -793,11 +798,11 @@ function landingHtml(page, product, offer, { owner, preview, live, enabled, voic
   const zalo = `https://zalo.me/${shopContact.phones[0]?.tel || ''}`;
   const publicV2 = publicSeesV2(page, voice);
   const publicChosen = publicV2 ? chooseDocument(page, facts) : { doc: null, kind: 'cu' };
-  const publicDoc = publicChosen.doc ? applyPlaceholders(publicChosen.doc, fills, { showMarks: false }) : null;
+  const publicDoc = placeholders(publicChosen, false);
   const useBan4 = chosen.kind === 'v4' && doc?.hero;
   const ban4Tokens = ban4TokenCtx(vnd(shown), offer, facts);
   const ban4Doc = useBan4 ? applyBan4Tokens(doc, ban4Tokens) : null;
-  const ban4Public = useBan4 ? applyBan4Tokens(applyPlaceholders(chosen.doc, fills, { showMarks: false }), ban4Tokens) : null;
+  const ban4Public = useBan4 ? applyBan4Tokens(placeholders(chosen, false), ban4Tokens) : null;
   const description = useBan4
     ? String(ban4Public?.meta || ban4Doc?.meta || '')
     : publicDoc
@@ -952,11 +957,12 @@ function sectionParas(section) {
 }
 
 function chooseDocument(page, facts) {
+  // Đã chọn Bản 4 thì dùng Bản 4. Chữ tự sửa vẫn giữ lại cho các bản còn lại.
+  if (page.edition === 'v4' && hasBan4(facts.id)) return { doc: ban4Document(facts), kind: 'v4' };
   const saved = readBundle().copies?.[page.slug];
   if (saved) return { doc: saved, kind: 'saved' };
   if (page.edition === 'cu') return { doc: null, kind: 'cu' };
   if (page.edition === 'v3') return { doc: ban3Document(facts, page.tone), kind: 'v3' };
-  if (page.edition === 'v4' && hasBan4(facts.id)) return { doc: ban4Document(facts), kind: 'v4' };
   return { doc: voiceDocument(facts, page.tone), kind: 'cuon' };
 }
 

@@ -536,7 +536,7 @@ function voiceForm(data, note) {
   </div>`).join('');
   return `<section class="lb-voice">
     <h3>Sửa chữ mới</h3>
-    <p class="fine">${esc(note || '')} Chữ lưu ở đây thắng Bản cũ, Bản 3 và Bản cuốn.</p>
+    <p class="fine">${esc(note || '')} Chữ lưu ở đây thắng Bản cũ, Bản 3 và Bản cuốn. Trang đang chọn Bản 4 vẫn hiện Bản 4.</p>
     <label class="lb__field">Mô tả ngắn <textarea id="vc-meta" maxlength="160">${esc(data.meta)}</textarea></label>
     <label class="lb__field">Mở đầu <textarea id="vc-intro">${esc(data.intro)}</textarea></label>
     <div id="vc-sections">${sections}</div>
@@ -570,15 +570,16 @@ function fillForm(placeholders) {
   </label>`).join('');
   return `<section class="lb-voice">
     <h3>Chỗ cần điền</h3>
-    <p class="fine">Chỗ trống chỉ hiện khi bấm Xem thử. Khách không thấy nếu chưa điền. Chữ đã điền hiện cho khách khi trang đang dùng Bản 3.</p>
+    <p class="fine">Chỗ trống chỉ hiện khi bấm Xem thử. Khách không thấy nếu chưa điền. Chữ đã điền hiện cho khách ở Bản 3 và Bản 4.</p>
     ${rows}
-    <button type="button" class="btn btn--small" id="fill-save">Lưu chỗ điền</button>
-    <p class="fine" id="fill-note"></p>
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px">
+      <button type="button" class="btn btn--small" id="fill-save">Lưu chỗ điền</button>
+      <span class="fine" id="fill-note" role="status" aria-live="polite"></span>
+    </div>
   </section>`;
 }
 
-async function storeFills(id) {
-  const box = root.querySelector('#lb-voice');
+function readFillInputs(box) {
   const fills = {};
   const keys = [...box.querySelectorAll('[data-fill-key]')];
   const values = [...box.querySelectorAll('[data-fill-value]')];
@@ -586,11 +587,39 @@ async function storeFills(id) {
     const text = values[index]?.value.trim();
     if (text) fills[input.value] = text;
   });
+  return fills;
+}
+
+async function storeFills(id) {
+  const box = root.querySelector('#lb-voice');
+  const button = box?.querySelector('#fill-save');
+  if (!button || button.disabled) return;
+  const note = box.querySelector('#fill-note');
+  const fills = readFillInputs(box);
+  const show = (text, color = '') => {
+    if (!note) return;
+    note.textContent = text;
+    note.style.color = color;
+    note.style.fontWeight = text ? '600' : '';
+  };
+  button.disabled = true;
+  button.textContent = 'Đang lưu…';
+  show('');
   try {
-    await api(`/api/admin/landings/${id}/fills`, { method: 'POST', body: JSON.stringify({ fills }) });
-    const note = box.querySelector('#fill-note');
-    if (note) note.textContent = 'Đã lưu chỗ điền.';
-  } catch (error) { fail(error); }
+    await api('/api/admin/landings/' + id + '/fills', { method: 'POST', body: JSON.stringify({ fills }) });
+    const time = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).format(new Date());
+    const changed = JSON.stringify(readFillInputs(box)) !== JSON.stringify(fills);
+    if (changed) show('Đã lưu lúc ' + time + '. Còn thay đổi mới chưa lưu.');
+    else show('Đã lưu lúc ' + time, '#27613b');
+  } catch (error) {
+    show('Chưa lưu được: ' + (error.message || 'anh thử lại nhé.'), '#a12622');
+    fail(error);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Lưu chỗ điền';
+  }
 }
 
 async function renderVoice(id) {
@@ -601,9 +630,19 @@ async function renderVoice(id) {
   const current = data.saved || data.base;
   box.innerHTML = `${fillForm(data.placeholders)}<div id="vc-edit"></div>`;
   box.querySelector('#fill-save')?.addEventListener('click', () => storeFills(id));
+  box.querySelectorAll('[data-fill-value]').forEach((input) => input.addEventListener('input', () => {
+    const note = box.querySelector('#fill-note');
+    if (note) {
+      note.style.color = '';
+      note.style.fontWeight = '';
+      note.textContent = 'Có thay đổi chưa lưu.';
+    }
+  }));
   const edit = box.querySelector('#vc-edit');
   const draw = (form) => {
-    edit.innerHTML = voiceForm(form, data.saved ? 'Đang dùng chữ anh đã lưu.' : 'Đang là bản gốc.');
+    edit.innerHTML = voiceForm(form, data.edition === 'v4'
+      ? 'Trang đang dùng Bản 4. Phần chữ bên dưới được lưu riêng để dùng khi chuyển sang bản khác.'
+      : data.saved ? 'Đang dùng chữ anh đã lưu.' : 'Đang là bản gốc.');
     box.querySelector('#vc-save').addEventListener('click', () => storeVoice(id, false));
     box.querySelector('#vc-preview').addEventListener('click', () => storeVoice(id, true));
     box.querySelector('#vc-reset').addEventListener('click', async () => {
