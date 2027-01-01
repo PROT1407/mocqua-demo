@@ -203,6 +203,51 @@
       "sentAt": "2026-12-31T19:49:19.923Z",
       "fbPostId": "1441431622387090_122121298299557522",
       "postedAt": "2026-12-31T20:17:36.029Z"
+    },
+    {
+      "id": "20270101-morning-1",
+      "date": "2027-01-01",
+      "slot": "morning",
+      "version": 1,
+      "theme": "binh-luan",
+      "themeLabel": "Bài kéo bình luận",
+      "productId": "xoai-say-thang-hoa",
+      "sku": "MQ-THXO-120-CH",
+      "productName": "Xoài sấy thăng hoa",
+      "caption": "Sáng nay góc nhỏ của Mộc Quả thơm lừng hương trái cây quen thuộc.\nXoài sấy thăng hoa giòn xốp, tan nhẹ trong miệng, giữ màu và hương xoài gần như tươi luôn hấp dẫn anh chị nhâm nhi vào đầu ngày.\nKhông biết anh chị nhà mình thuộc team dẻo hay team giòn ạ?\nMộc Quả mời nhà mình cùng chia sẻ cảm nhận ở phần bình luận nhé.\nAnh chị thích vị nào thì có thể xem thêm ở https://mocqua.com/san-pham/xoai-say-thang-hoa.\n#mocqua #traicaysay #xoaisaythanghoa",
+      "imageUrl": "https://mocqua.com/media/xoai-say-thang-hoa-b73995dd.jpg?v=1798768910",
+      "imagePath": "/media/xoai-say-thang-hoa-b73995dd.jpg?v=1798768910",
+      "imageConvert": false,
+      "link": "https://mocqua.com/san-pham/xoai-say-thang-hoa",
+      "facts": {
+        "id": "xoai-say-thang-hoa",
+        "name": "Xoài sấy thăng hoa",
+        "combo": false,
+        "cat": "thanghoa",
+        "catName": "Trái cây sấy thăng hoa",
+        "sku": "MQ-THXO-120-CH",
+        "weight": "100g",
+        "price": 145000,
+        "priceText": "145.000đ",
+        "compareAt": null,
+        "compareText": "",
+        "promoLabel": "",
+        "otherVariants": [],
+        "short": "Xoài sấy thăng hoa giòn xốp, tan nhẹ trong miệng, giữ màu và hương xoài gần như tươi.",
+        "url": "https://mocqua.com/san-pham/xoai-say-thang-hoa",
+        "image": {
+          "url": "https://mocqua.com/media/xoai-say-thang-hoa-b73995dd.jpg?v=1798768910",
+          "path": "/media/xoai-say-thang-hoa-b73995dd.jpg?v=1798768910",
+          "convert": false
+        }
+      },
+      "opener": "sáng nay góc nhỏ",
+      "status": "pending",
+      "createdAt": "2027-01-01T07:40:27.854Z",
+      "telegramKind": "photo",
+      "telegramChatIndex": 0,
+      "telegramMessageId": 67,
+      "sentAt": "2027-01-01T07:40:30.231Z"
     }
   ]
 }
