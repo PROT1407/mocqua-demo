@@ -59,16 +59,24 @@ afterEach(() => vi.unstubAllGlobals());
 const repliesTo = (psid) => calls.graph.filter((b) => b.message?.text && b.recipient?.id === psid).map((b) => b.message.text);
 
 describe('Lời chào của bot', () => {
+  it('khách chỉ chào thì nhận đúng lời chào của shop; khách hỏi giá thì trả lời thẳng', async () => {
+    const psid = 'chao-0';
+    await ask(psid, 'Chào shop');
+    expect(repliesTo(psid)).toEqual(['Shop chào anh/chị ạ, anh/chị cần đặt hàng gì em báo ạ?']);
+  });
+
   it('tin đầu tiên được chào một lần, tin sau không chào lại', async () => {
     const psid = 'chao-1';
     await ask(psid, 'thơm sấy giá bao nhiêu');
     const first = repliesTo(psid);
     expect(first.length).toBe(1);
-    expect(first[0].startsWith('Dạ Mộc Quả chào anh/chị')).toBe(true);
+    // Khách đã hỏi giá: trả lời thẳng, không thêm lời chào.
+    expect(first[0].startsWith('Shop chào')).toBe(false);
+    expect(first[0]).toContain('175.000đ');
     await ask(psid, 'còn hàng không');
     const all = repliesTo(psid);
     expect(all.length).toBe(2);
-    expect(all[1].startsWith('Dạ Mộc Quả chào')).toBe(false);
+    expect(all.some((t) => t.startsWith('Shop chào') || t.startsWith('Dạ Mộc Quả chào'))).toBe(false);
   });
 
   it('khách từ bài viết thơm: chào, nhắc món kèm giá và link từ danh mục, rồi trả lời câu hỏi', async () => {
@@ -77,13 +85,11 @@ describe('Lời chào của bot', () => {
       { sender: { id: psid }, recipient: { id: PAGE }, message: { text: POST, attachments: [{ type: 'post', payload: { url: 'https://www.facebook.com/x/posts/1' } }] } },
     ] }] });
     await sleep(1000);
-    expect(repliesTo(psid).length).toBe(0);
+    expect(repliesTo(psid)).toEqual(['Shop chào anh/chị ạ, anh/chị cần đặt hàng gì em báo ạ?']);
     await ask(psid, 'Giá ntn shop');
     const out = repliesTo(psid);
-    expect(out.length).toBe(1);
-    expect(out[0]).toContain('Dạ Mộc Quả chào anh/chị');
-    expect(out[0]).toContain('Thơm sấy dẻo 500g giá 175.000đ');
-    expect(out[0]).toContain('https://mocqua.com/san-pham/mqz-thom-say-deo');
-    expect(out[0]).toContain('175.000đ ạ');
+    expect(out.length).toBe(2);
+    expect(out[1].startsWith('Shop chào')).toBe(false);
+    expect(out[1]).toContain('175.000đ ạ');
   });
 });

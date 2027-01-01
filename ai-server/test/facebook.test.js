@@ -260,7 +260,7 @@ test('webhook trả 200 ngay, gom một tin sau khoảng 4 giây', { timeout: 40
     assert.equal(calls.generate, 0);
     await clock.advance(1);
     assert.equal(calls.generate, 1);
-    assert.deepEqual(replies(calls), ['Dạ Mộc Quả chào anh/chị ạ 🌿\nGiá lấy từ danh mục.']);
+    assert.deepEqual(replies(calls), ['Giá lấy từ danh mục.']);
     assert.equal(calls.graph.find((body) => body.message?.text).message.metadata, 'mocqua-bot');
     assert.match(calls.prompts[0], /Tin nhắn khách nằm giữa hai dấu/);
     assert.doesNotMatch(calls.prompts[0], /vài tin liên tiếp/);
@@ -283,7 +283,7 @@ test('vài tin sát nhau thành một lần gọi Gemini', { timeout: 4000 }, as
           name: 'Xoài sấy thăng hoa',
           weight: '100g',
           price: 145000,
-          url: 'https://mocqua.onrender.com/san-pham/xoai-say-thang-hoa',
+          url: 'https://mocqua.com/san-pham/xoai-say-thang-hoa',
         }],
       };
     },
@@ -298,7 +298,7 @@ test('vài tin sát nhau thành một lần gọi Gemini', { timeout: 4000 }, as
     await clock.advance(4000);
     assert.equal(calls.generate, 1);
     assert.equal(loads, 1);
-    assert.deepEqual(replies(calls), ['Dạ Mộc Quả chào anh/chị ạ 🌿\nGiá lấy từ danh mục.']);
+    assert.deepEqual(replies(calls), ['Giá lấy từ danh mục.']);
     assert.match(calls.prompts[0], /vài tin liên tiếp/);
     assert.match(calls.prompts[0], /<<<\nchào shop\ncó xoài ko\ngiá sao\n>>>/);
     assert.match(calls.systems[0], /145000/);
@@ -309,7 +309,7 @@ test('vài tin sát nhau thành một lần gọi Gemini', { timeout: 4000 }, as
     assert.equal(calls.generate, 2);
     assert.equal(loads, 2);
     assert.match(calls.prompts[1], /Khách: chào shop\ncó xoài ko\ngiá sao/);
-    assert.match(calls.prompts[1], /Mộc Quả: (Dạ Mộc Quả chào anh\/chị ạ 🌿\n)?Giá lấy từ danh mục/);
+    assert.match(calls.prompts[1], /Mộc Quả: Giá lấy từ danh mục/);
     assert.doesNotMatch(calls.prompts[1], /vài tin liên tiếp/);
     await app.locals.drainFacebook();
   });
@@ -409,8 +409,8 @@ test('Facebook bỏ slogan sau câu chào và giữ câu trả lời ngắn', { 
   await withServer(app, async (base) => {
     await send(base, textEvent('U40', 'chào shop'));
     await clock.advance(4000);
-    assert.match(replies(calls)[0], /Quả của đất · Quà của tình/);
-    assert.ok(replies(calls)[0].split('\n').length <= 3);
+    assert.equal(replies(calls)[0], 'Shop chào anh/chị ạ, anh/chị cần đặt hàng gì em báo ạ?');
+    
 
     await send(base, textEvent('U40', 'ship sao'));
     await clock.advance(4000);
@@ -431,7 +431,7 @@ test('2 đến 5 tin sát nhau vẫn được trả lời bình thường', { ti
     }
     await clock.advance(4000);
     assert.equal(calls.generate, 1);
-    assert.deepEqual(replies(calls), ['Dạ Mộc Quả chào anh/chị ạ 🌿\nGiá lấy từ danh mục.']);
+    assert.deepEqual(replies(calls), ['Giá lấy từ danh mục.']);
     assert.equal(calls.prompts[0].includes('chào shop') && calls.prompts[0].includes('ship sao'), true);
     await app.locals.drainFacebook();
   });
@@ -584,7 +584,7 @@ test('nút bấm, đơn hàng và ảnh không bị hoãn 4 giây', { timeout: 4
   });
 });
 
-const WARM_FALLBACK = 'Mộc Quả đã nhận tin của anh/chị, nhân viên sẽ trả lời ngay ạ. Anh/chị cũng có thể xem hàng tại https://mocqua.onrender.com.';
+const WARM_FALLBACK = 'Dạ tin của anh/chị Mộc Quả đã nhận rồi ạ. Anh/chị xem hàng tại https://mocqua.com nhé. Cần hỏi nhanh, anh/chị gọi hoặc nhắn Zalo 0919 997 283 · 0931 330 248 giúp em ạ.';
 
 test('Gemini lỗi thì báo chủ một lần và trả lời ấm cho khách', { timeout: 4000 }, async () => {
   let hits = 0;
@@ -599,7 +599,7 @@ test('Gemini lỗi thì báo chủ một lần và trả lời ấm cho khách',
     await send(base, textEvent('U20', 'có xoài access_token=leaked-token'));
     await clock.advance(4000);
     assert.equal(hits, 1);
-    assert.deepEqual(replies(calls), ['Dạ Mộc Quả chào anh/chị ạ 🌿\n' + WARM_FALLBACK]);
+    assert.deepEqual(replies(calls), [WARM_FALLBACK]);
     assert.equal(calls.owner.length, 1);
     assert.match(calls.owner[0], /Gemini lỗi/);
     assert.match(calls.owner[0], /PSID: U20/);
@@ -647,7 +647,7 @@ test('thiếu khóa hoặc danh mục lỗi cũng báo chủ, Gemini ổn thì k
     await send(base, textEvent('U30', 'có xoài không'));
     await missing.clock.advance(4000);
     assert.equal(missing.calls.generate, 0);
-    assert.deepEqual(replies(missing.calls), ['Dạ Mộc Quả chào anh/chị ạ 🌿\n' + WARM_FALLBACK]);
+    assert.deepEqual(replies(missing.calls), [WARM_FALLBACK]);
     assert.equal(missing.calls.owner.length, 1);
     assert.match(missing.calls.owner[0], /PSID: U30/);
     assert.doesNotMatch(missing.calls.owner[0], /test-key/);
@@ -664,7 +664,7 @@ test('thiếu khóa hoặc danh mục lỗi cũng báo chủ, Gemini ổn thì k
     await send(base, textEvent('U31', 'giá mít'));
     await broken.clock.advance(4000);
     assert.equal(broken.calls.generate, 0);
-    assert.deepEqual(replies(broken.calls), ['Dạ Mộc Quả chào anh/chị ạ 🌿\n' + CATALOG_WARM]);
+    assert.deepEqual(replies(broken.calls), [CATALOG_WARM]);
     assert.match(broken.calls.owner[0], /danh mục/);
     assert.match(broken.calls.owner[0], /PSID: U31/);
     assert.doesNotMatch(broken.calls.owner[0], /shop-down|access_token=nope/);
@@ -676,7 +676,7 @@ test('thiếu khóa hoặc danh mục lỗi cũng báo chủ, Gemini ổn thì k
   await withServer(ok.app, async (base) => {
     await send(base, textEvent('U32', 'có xoài không'));
     await ok.clock.advance(4000);
-    assert.deepEqual(replies(ok.calls), ['Dạ Mộc Quả chào anh/chị ạ 🌿\nGiá lấy từ danh mục.']);
+    assert.deepEqual(replies(ok.calls), ['Giá lấy từ danh mục.']);
     assert.deepEqual(ok.calls.owner, []);
     await ok.app.locals.drainFacebook();
   });

@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { fold, relatedItems } from './catalog.js';
 import { buildAssistant, CATALOG_WARM, isFirstGreeting, OFF_TOPIC_REPLY, preferLandingLinks, shapeReply, splitMessengerText } from './prompt.js';
 import { asksShopAddress, shopAddressReply, shopInfo } from './shop-info.js';
+
 import { notifyOwner, scrubSecret } from './telegram.js';
 import { comboMention, holidayGreeting, holidayKey } from './holiday-bot.js';
 
@@ -15,8 +16,9 @@ const DEFAULT_QUIET_MS = 4000;
 const DEFAULT_MAX_WAIT_MS = 12 * 1000;
 const RATE_TEXT = 'Anh/chị nhắn hơi nhanh. Mộc Quả trả lời tiếp sau ít phút.';
 const HUMAN_REPLY = 'Mộc Quả đã báo nhân viên. Anh/chị chờ một chút, Mộc Quả sẽ trả lời trực tiếp.';
-const ORDER_REPLY = 'Mộc Quả đã ghi nhận thông tin anh/chị gửi. Mộc Quả sẽ liên hệ để xác nhận. Anh/chị cũng có thể tự đặt trên https://mocqua.onrender.com. Mộc Quả chưa nhận thanh toán trong khung chat này.';
-const FALLBACK = 'Mộc Quả đã nhận tin của anh/chị, nhân viên sẽ trả lời ngay ạ. Anh/chị cũng có thể xem hàng tại https://mocqua.onrender.com.';
+const ORDER_REPLY = 'Mộc Quả đã ghi nhận thông tin anh/chị gửi. Mộc Quả sẽ liên hệ để xác nhận. Anh/chị cũng có thể tự đặt trên https://mocqua.com. Mộc Quả chưa nhận thanh toán trong khung chat này.';
+const SHOP_CONTACT_TEXT = (shopInfo.phones || []).map((p) => p.display).join(' · ');
+const FALLBACK = `Dạ tin của anh/chị Mộc Quả đã nhận rồi ạ. Anh/chị xem hàng tại https://mocqua.com nhé. Cần hỏi nhanh, anh/chị gọi hoặc nhắn Zalo ${SHOP_CONTACT_TEXT} giúp em ạ.`;
 const FAIL_ALERT_PSID_MS = 10 * 60 * 1000;
 const FAIL_ALERT_GLOBAL_MS = 60 * 1000;
 const LEAD_REPLY = 'Dạ em đã nhận số điện thoại của anh/chị ạ. Shop sẽ liên hệ lại để tư vấn hoặc xác nhận đơn cho anh/chị nhé.';
@@ -224,6 +226,58 @@ function productIntro(item) {
   const pack = item.weight ? ` ${item.weight}` : '';
   const priceText = Number.isInteger(price) && price > 0 ? ` giá ${money(price)}` : '';
   return `Anh/chị đang xem ${item.name}${pack}${priceText} phải không ạ?${link ? `\n${link}` : ''}`;
+}
+
+
+const WELCOME_TEXT = 'Shop chào anh/chị ạ, anh/chị cần đặt hàng gì em báo ạ?';
+
+function isGreetingOnly(text) {
+  const lines = String(text || '').split(/\n/).map((line) => line.trim()).filter(Boolean);
+  if (!lines.length || lines.length > 2) return false;
+  return lines.every((line) => /^(xin chao|chao( shop| moc qua| ban| anh| chi| em| a| ad)?|hello|hi|hey|alo|shop oi|ad oi)[!.… ?]*$/.test(fold(line)));
+}
+
+function vndText(value) {
+  return `${Number(value).toLocaleString('vi-VN')}đ`;
+}
+
+// Gemini lỗi: vẫn trả lời giá từ danh mục nếu nhận ra món khách hỏi.
+function catalogAnswer(catalog, text) {
+  const items = Array.isArray(catalog?.items) ? catalog.items : [];
+  if (!items.length) return '';
+  const folded = fold(text);
+  const wantsZip = /tui zip|zip/.test(folded);
+  let related = relatedItems(items, text, 12).filter((item) => !item.oos && Number.isInteger(item.price) && item.price > 0);
+  // Giữ món khớp tên trái cây khách hỏi, bỏ món chỉ trùng "túi zip" hay khối lượng.
+  const fruit = ['mit', 'xoai', 'thom', 'sau rieng', 'mang cut', 'coc', 'oi', 'chuoi', 'vu sua', 'mang cau'].filter((f) => ` ${fold(text).replace(/[^a-z0-9]+/g, ' ')} `.replace(/ soai /g, ' xoai ').includes(` ${f} `));
+  if (fruit.length) {
+    const named = related.filter((item) => fruit.some((f) => fold(`${item.name} ${(item.aliases || []).join(' ')}`).includes(f)));
+    if (named.length) related = named;
+  }
+  if (wantsZip) {
+    const zip = related.filter((item) => /zip/.test(fold(item.weight)));
+    if (zip.length) related = zip;
+  }
+  if (!related.length) return '';
+  const wantsMq = /moc qua/.test(folded) || wantsZip;
+  if (wantsMq) {
+    const own = related.filter((item) => fold(item.brand) === 'moc qua');
+    if (own.length) related = [...own, ...related.filter((item) => !own.includes(item))];
+  }
+  const rows = [];
+  const seen = new Set();
+  for (const item of related) {
+    const key = `${item.name}|${item.weight}|${item.brand}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const shopId = item.shopId || item.id;
+    const link = item.landingUrl && /viza|good|cheers|yummy|fresh|kita/i.test(String(item.brand))
+      ? item.landingUrl
+      : item.url || (shopId ? `https://mocqua.com/san-pham/${encodeURIComponent(shopId)}` : 'https://mocqua.com/cua-hang');
+    rows.push(`• ${[item.brand, item.name].filter(Boolean).join(' ')}${item.weight ? ' ' + item.weight : ''}: ${vndText(item.price)}${link ? `\n${link}` : ''}`);
+    if (rows.length >= 3) break;
+  }
+  return `Dạ Mộc Quả gửi anh/chị giá tham khảo ạ:\n${rows.join('\n')}\nAnh/chị cần em tư vấn thêm cứ nhắn em nhé. Hotline/Zalo: ${SHOP_CONTACT_TEXT}`;
 }
 
 export function createMessenger({
@@ -713,7 +767,7 @@ export function createMessenger({
           geminiFailed = false;
         } catch (error) {
           console.error('facebook assistant failed', scrubSecret(error));
-          reply = FALLBACK;
+          reply = catalogAnswer(catalog, text) || FALLBACK;
           geminiFailed = true;
         }
       }
@@ -767,36 +821,20 @@ export function createMessenger({
         if (!lead.phone && asksForPhone(reply)) lead.askedAtTurn = lead.turns;
       }
     }
-    reply = await withWelcome(psid, reply, priorTurns, geminiFailed);
+    reply = await withWelcome(psid, reply, priorTurns, geminiFailed, text);
     remember(psid, 'model', reply);
     await say(psid, reply);
   }
 
   // Lời chào của bot ở tin đầu tiên của khách (thay cho tin chào tự động của Meta).
   // Khách đến từ bài viết sản phẩm: nhắc ngắn món đó kèm link landing/trang món và giá từ danh mục.
-  async function withWelcome(psid, reply, priorTurns, geminiFailed) {
+  // Chỉ chào khi tin đầu của khách chỉ là lời chào. Khách đã hỏi món/giá thì trả lời thẳng, không thêm lời chào.
+  async function withWelcome(psid, reply, priorTurns, geminiFailed, asked = '') {
     if (welcomed.has(psid) || (priorTurns && priorTurns.length) || !String(reply || '').trim()) return reply;
     welcomed.add(psid);
     if (reply === OFF_TOPIC_REPLY) return reply;
-    const lines = ['Dạ Mộc Quả chào anh/chị ạ 🌿'];
-    const context = postContextOf(psid);
-    if (context && !geminiFailed) {
-      let items = catalogItems;
-      const cached = turnCatalog.get(psid);
-      if (cached && Array.isArray(cached.items)) items = cached.items;
-      else if (!items.length) {
-        try {
-          const loaded = await loadCatalog();
-          if (loaded?.ok !== false && Array.isArray(loaded?.items)) items = loaded.items;
-        } catch {
-          // không có danh mục thì chỉ chào
-        }
-      }
-      const intro = productIntro(productFromPost(items, context));
-      if (intro && !String(reply).includes(intro.split('\n')[0])) lines.push(intro);
-    }
-    if (fold(reply).startsWith('da moc qua chao')) return reply;
-    return `${lines.join('\n')}\n${reply}`;
+    if (isGreetingOnly(asked)) return WELCOME_TEXT;
+    return reply;
   }
 
   function takeBurst(psid) {
@@ -982,7 +1020,9 @@ export function createMessenger({
     if (isSharedPost(message)) {
       const shared = typeof message.text === 'string' ? message.text.trim() : '';
       rememberPostContext(psid, shared || sharedPostText(message));
-      return null;
+      if (welcomed.has(psid) || historyOf(psid).length || isPaused(psid)) return null;
+      welcomed.add(psid);
+      return say(psid, WELCOME_TEXT);
     }
     const text = typeof message.text === 'string' ? message.text.trim() : '';
     if (!text && message.attachments?.length) {

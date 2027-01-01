@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import { listPriceForGrams, promoLabel, resolveSale } from './sale.js';
 
-const DEFAULT_URL = 'https://mocqua.onrender.com/api/danh-muc';
-const DEFAULT_ORIGIN = 'https://mocqua.onrender.com';
+const DEFAULT_URL = 'https://mocqua.com/api/danh-muc';
+const DEFAULT_ORIGIN = 'https://mocqua.com';
 
 function asInt(value) {
   return Number.isInteger(value) ? value : null;
@@ -179,9 +179,13 @@ function weightForms(value) {
   return forms;
 }
 
+// Lỗi gõ thường gặp: soài/xòai -> xoài.
+const SYNONYMS = { soai: 'xoai', xoiai: 'xoai', mitt: 'mit' };
+
 function queryTokens(message) {
   const out = new Set();
-  for (const token of fold(message).split(/[^a-z0-9]+/).filter(Boolean)) {
+  for (const raw of fold(message).split(/[^a-z0-9]+/).filter(Boolean)) {
+    const token = SYNONYMS[raw] || raw;
     if (STOP.has(token) || UNITS.has(token) || token.length < 2) continue;
     out.add(token);
     for (const form of weightForms(token)) out.add(form);

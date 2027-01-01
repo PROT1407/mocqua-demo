@@ -6,7 +6,7 @@ export function resolveModel(value = process.env.GEMINI_MODEL) {
   return model;
 }
 
-export async function generateReply({ apiKey, model, system, contents, fetchImpl = globalThis.fetch, timeoutMs = 20000, attempt = 0 }) {
+export async function generateReply({ apiKey, model, system, contents, fetchImpl = globalThis.fetch, timeoutMs = 20000, attempt = 0, noRetry = false }) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const response = await fetchImpl(url, {
     method: 'POST',
@@ -23,6 +23,11 @@ export async function generateReply({ apiKey, model, system, contents, fetchImpl
   });
   if (!response.ok) {
     console.error('gemini request failed', response.status);
+    // 503/429/500 là lỗi tạm thời phía Gemini: thử lại tối đa 2 lần, cách nhau ngắn.
+    if ([429, 500, 502, 503, 504].includes(response.status) && attempt < 2 && !noRetry) {
+      await new Promise((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
+      return generateReply({ apiKey, model, system, contents, fetchImpl, timeoutMs, attempt: attempt + 1, noRetry });
+    }
     throw new Error('gemini-http');
   }
   const data = await response.json();
