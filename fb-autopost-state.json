@@ -315,6 +315,52 @@
       "telegramChatIndex": 0,
       "telegramMessageId": 69,
       "sentAt": "2027-01-01T11:52:08.789Z"
+    },
+    {
+      "id": "20270101-evening-1",
+      "date": "2027-01-01",
+      "slot": "evening",
+      "version": 1,
+      "theme": "tang-ai",
+      "themeLabel": "Gợi ý tặng ai / dịp nào",
+      "productId": "vz-vz-cb2dm",
+      "sku": "VZ-VZ-CB2DM-200",
+      "productName": "Combo 2: hạt điều + macca · Viza Food",
+      "caption": "🎁 Combo 2: hạt điều + macca · Viza Food – một món quà nhỏ mà tinh tế\nGiá 95.000đ / 2 × 100g\nHợp để biếu người thân, tặng đồng nghiệp hay mang về quê ngày Tết.\nXem chi tiết: https://mocqua.com/san-pham/vz-vz-cb2dm\nNhờ ngọn gió đầu năm 2027 mang đến nhà mình lời chúc an yên và ấm áp.\n#mocqua #traicaysay #combo2hatdieumaccavizafood",
+      "imageUrl": "https://mocqua.com/assets/products/vz/vz-vz-cb2dm.webp?v=1798805718",
+      "imagePath": "/assets/products/vz/vz-vz-cb2dm.webp?v=1798805718",
+      "imageConvert": true,
+      "link": "https://mocqua.com/san-pham/vz-vz-cb2dm",
+      "facts": {
+        "id": "vz-vz-cb2dm",
+        "name": "Combo 2: hạt điều + macca · Viza Food",
+        "combo": true,
+        "cat": "hat",
+        "catName": "Hạt dinh dưỡng",
+        "sku": "VZ-VZ-CB2DM-200",
+        "weight": "2 × 100g",
+        "price": 95000,
+        "priceText": "95.000đ",
+        "compareAt": null,
+        "compareText": "",
+        "promoLabel": "",
+        "otherVariants": [],
+        "short": "Combo 2: hạt điều + macca – Viza Food, 2 × 100g.",
+        "url": "https://mocqua.com/san-pham/vz-vz-cb2dm",
+        "image": {
+          "url": "https://mocqua.com/assets/products/vz/vz-vz-cb2dm.webp?v=1798805718",
+          "path": "/assets/products/vz/vz-vz-cb2dm.webp?v=1798805718",
+          "convert": true
+        }
+      },
+      "opener": "combo 2 hạt điều",
+      "seasonalGreeting": "Nhờ ngọn gió đầu năm 2027 mang đến nhà mình lời chúc an yên và ấm áp.",
+      "status": "pending",
+      "createdAt": "2027-01-01T12:15:41.607Z",
+      "telegramKind": "photo",
+      "telegramChatIndex": 0,
+      "telegramMessageId": 70,
+      "sentAt": "2027-01-01T12:15:44.540Z"
     }
   ],
   "messages": [
