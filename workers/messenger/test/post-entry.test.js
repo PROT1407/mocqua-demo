@@ -73,7 +73,7 @@ describe('Khách bấm "Gửi tin nhắn" trên bài viết', () => {
     await sleep(4500);
     await alarm(psid);
     await sleep(500);
-    expect(repliesTo(psid).length).toBe(0);
+    expect(repliesTo(psid).map((b) => b.message.text)).toEqual(['Shop chào anh/chị ạ, anh/chị cần đặt hàng gì em báo ạ?']);
     expect(calls.gemini.length).toBe(0);
 
     await post({ object: 'page', entry: [{ id: PAGE, standby: [
@@ -82,8 +82,8 @@ describe('Khách bấm "Gửi tin nhắn" trên bài viết', () => {
     await sleep(4500);
     await alarm(psid);
     const end = Date.now() + 10000;
-    while (!repliesTo(psid).length && Date.now() < end) await sleep(200);
-    expect(repliesTo(psid).length).toBe(1);
+    while (repliesTo(psid).length < 2 && Date.now() < end) await sleep(200);
+    expect(repliesTo(psid).map((b) => b.message.text)[0]).toBe('Shop chào anh/chị ạ, anh/chị cần đặt hàng gì em báo ạ?');
     expect(calls.gemini.length).toBe(1);
     const prompt = JSON.stringify(calls.gemini[0]);
     expect(prompt).toContain('Giá ntn shop');
@@ -119,8 +119,9 @@ describe('Khách bấm "Gửi tin nhắn" trên bài viết', () => {
     await runInDurableObject(poller, (instance) => instance.pollInbox());
     await alarm(psid);
     const end = Date.now() + 10000;
-    while (!repliesTo(psid).length && Date.now() < end) await sleep(200);
-    expect(repliesTo(psid).length).toBe(1);
+    while (repliesTo(psid).length < 2 && Date.now() < end) await sleep(200);
+    expect(repliesTo(psid).map((b) => b.message.text)[0]).toBe('Shop chào anh/chị ạ, anh/chị cần đặt hàng gì em báo ạ?');
+    expect(repliesTo(psid).length).toBe(2);
     expect(calls.gemini.length).toBe(1);
     expect(JSON.stringify(calls.gemini[0])).toContain('Giá ntn shop');
   });

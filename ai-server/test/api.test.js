@@ -130,7 +130,7 @@ test('Mộc Quả: thiếu khóa, thiếu câu hỏi, CORS, và trả reply khi 
   assert.match(seen[0].system, /Sản phẩm liên quan/);
   assert.match(seen[0].system, /145000/);
   assert.match(seen[0].system, /100g/);
-  assert.match(seen[0].system, /https:\/\/mocqua\.onrender\.com\/san-pham\/xoai-say-thang-hoa/);
+  assert.match(seen[0].system, /https:\/\/mocqua\.com\/san-pham\/xoai-say-thang-hoa/);
   assert.doesNotMatch(seen[0].system, /\/san-pham\/vz-ch-xth/);
   assert.doesNotMatch(seen[0].system, /nội bộ|secret\.webp/);
   const userText = seen[0].contents[0].parts[0].text;
@@ -201,7 +201,7 @@ test('danh mục công khai chỉ giữ tên, nhãn, khối lượng, giá và l
   assert.equal(lines[0].weight, '200g');
   assert.equal(lines[0].price, 89000);
   assert.equal(lines[0].shopId, 'xoai-say-deo');
-  assert.equal(lines[0].url, 'https://mocqua.onrender.com/san-pham/xoai-say-deo');
+  assert.equal(lines[0].url, 'https://mocqua.com/san-pham/xoai-say-deo');
   const combo = compactCatalog({
     products: [{
       id: 'vz-mix-cb-ymo',
@@ -211,13 +211,13 @@ test('danh mục công khai chỉ giữ tên, nhãn, khối lượng, giá và l
       variants: [{ code: 'VZ-MIX', weightLabel: '105g + 200g', weightG: 305, price: 271000 }],
     }],
   });
-  assert.equal(combo[0].url, 'https://mocqua.onrender.com/san-pham/vz-mix-cb-ymo');
+  assert.equal(combo[0].url, 'https://mocqua.com/san-pham/vz-mix-cb-ymo');
   const linked = buildAssistant('combo yummy và xoài', [], { ok: true, stale: false, items: [...lines, ...combo], updated: '' });
-  assert.match(linked.system, /https:\/\/mocqua\.onrender\.com\/san-pham\/xoai-say-deo/);
-  assert.match(linked.system, /https:\/\/mocqua\.onrender\.com\/san-pham\/vz-mix-cb-ymo/);
+  assert.match(linked.system, /https:\/\/mocqua\.com\/san-pham\/xoai-say-deo/);
+  assert.match(linked.system, /https:\/\/mocqua\.com\/san-pham\/vz-mix-cb-ymo/);
   const text = formatCatalog(lines);
   assert.match(text, /89000/);
-  assert.match(text, /https:\/\/mocqua\.onrender\.com\/san-pham\/xoai-say-deo/);
+  assert.match(text, /https:\/\/mocqua\.com\/san-pham\/xoai-say-deo/);
   assert.doesNotMatch(text, /nội bộ|secret|MQ-DXO-200-FHV/);
 });
 
@@ -232,7 +232,7 @@ test('câu hỏi khớp tên thì đưa món đó lên trước, giá lấy từ
   const related = relatedItems(items, 'Xoài sấy thăng hoa Cheers+ giá bao nhiêu?');
   assert.equal(related[0].id, 'vz-ch-xth');
   assert.equal(related[0].price, 145000);
-  assert.equal(related[0].url, 'https://mocqua.onrender.com/san-pham/xoai-say-thang-hoa');
+  assert.equal(related[0].url, 'https://mocqua.com/san-pham/xoai-say-thang-hoa');
   const bare = compactCatalog({
     products: [{ id: 'vz-ch-xth', name: 'Xoài sấy thăng hoa', label: 'Cheers+', variants: [{ code: 'B', weightLabel: '100g', weightG: 100, price: 145000 }] }],
   });

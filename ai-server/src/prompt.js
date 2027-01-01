@@ -12,7 +12,7 @@ const MAX_REPLY_CHARS = 1800;
 
 export const SLOGAN = 'Quả của đất · Quà của tình';
 
-export const CATALOG_WARM = 'Mộc Quả đã nhận tin của anh/chị. Anh/chị xem hàng tại https://mocqua.onrender.com/cua-hang, hoặc nhắn lại giúp một lát.';
+export const CATALOG_WARM = 'Mộc Quả đã nhận tin của anh/chị. Anh/chị xem hàng tại https://mocqua.com/cua-hang, hoặc nhắn lại giúp một lát.';
 
 export const PROMO_FALLBACK = 'Mít sấy Thái đang giảm giá đến hết 30/11, sau đó về giá gốc.';
 
