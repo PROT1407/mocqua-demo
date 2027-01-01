@@ -3,6 +3,7 @@
 // nên mỗi lần lưu không kéo một lần deploy mới. Máy chủ kéo bản này khi khởi động, rồi phục vụ web và bot từ bộ nhớ.
 import { listGalleryGroups, listProductOverrideRows, listVariantFlagRows, listVariantPriceRows, replaceDurableRows, saveSettings, getSettings } from './db.js';
 import { normalizeCopyPreview, readCopyPreview } from './copy-preview.js';
+import { readHolidaySettings } from './holiday.js';
 import { readWholesaleTiers, saveWholesaleTiers } from './wholesale.js';
 import { listCatalogPrices } from './danhmuc.js';
 import { mediaExists, writeMedia } from './media.js';
@@ -41,6 +42,8 @@ export function collectSnapshot() {
     // Công tắc "Tự đăng bài lên Facebook (Fanpage)" – GitHub Actions đọc từ store.json trên catalog-live. Mặc định tắt.
     fbAutoPost: getSettings().fbAutoPost === true,
     aiWarmup: getSettings().aiWarmup === true,
+    // Cài đặt "Khuyến mãi dịp lễ" (công tắc từng dịp, %, khung ngày, sản phẩm áp dụng). Mặc định Tắt.
+    holidayPromo: readHolidaySettings(),
     wholesaleTiers: readWholesaleTiers(),
     landings: readLandingRow(),
   };
@@ -210,6 +213,7 @@ export async function hydrateEdits({ fetchImpl = globalThis.fetch } = {}) {
     if (snapshot.copyPreview) saveSettings({ copyPreview: normalizeCopyPreview(snapshot.copyPreview) });
     if (typeof snapshot.fbAutoPost === 'boolean') saveSettings({ fbAutoPost: snapshot.fbAutoPost });
     saveSettings({ aiWarmup: snapshot.aiWarmup === true });
+    if (snapshot.holidayPromo && typeof snapshot.holidayPromo === 'object') saveSettings({ holidayPromo: readHolidaySettings({ holidayPromo: snapshot.holidayPromo }) });
     if (snapshot.wholesaleTiers) {
       try { saveWholesaleTiers(snapshot.wholesaleTiers); } catch { /* bản cũ hoặc hỏng thì giữ mức đang có */ }
     }

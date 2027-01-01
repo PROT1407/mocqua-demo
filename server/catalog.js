@@ -8,6 +8,7 @@ import { applyCopy } from './content.js';
 import { problem, specialPromoLabel, vnd } from './format.js';
 import { resolveSale } from '../ai-server/src/sale.js';
 import { catalogData } from './danhmuc.js';
+import { applyHoliday } from './holiday.js';
 import { CATALOG_TO_SHOP } from './dm-buy.js';
 import { productGallery } from '../web/js/gallery-list.js';
 
@@ -418,7 +419,7 @@ function presentProduct(mq, product, { detail = false, now = new Date() } = {}) 
     const flag = overrides.flags.get(variant.sku);
     const overridden = overrides.prices.has(variant.sku);
     const price = overridden ? overrides.prices.get(variant.sku) : (variant.p ?? null);
-    const sale = applyCompare(saleFor(product, variant, price, overridden, now), flag, variant, overridden);
+    const sale = applyHoliday(applyCompare(saleFor(product, variant, price, overridden, now), flag, variant, overridden), product, now);
     return presentVariant(mq, product, variant, sale, flagOos(variant, flag));
   });
   const multiLine = new Set(variants.map((v) => v.line).filter(Boolean)).size > 1;
@@ -716,7 +717,7 @@ export function lookupSku(sku, { allowHidden = false, now = new Date() } = {}) {
   const flag = overrides.flags.get(key);
   const overridden = overrides.prices.has(key);
   const stored = overridden ? overrides.prices.get(key) : (hit.variant.p ?? null);
-  const sale = applyCompare(saleFor(hit.product, hit.variant, stored, overridden, now), flag, hit.variant, overridden);
+  const sale = applyHoliday(applyCompare(saleFor(hit.product, hit.variant, stored, overridden, now), flag, hit.variant, overridden), hit.product, now);
   const oos = flagOos(hit.variant, flag);
   return {
     sku: key,
@@ -744,4 +745,14 @@ export function skuExists(sku) {
 export function brandOrder(key) {
   const i = BRAND_ORDER.indexOf(key);
   return i < 0 ? 50 : i;
+}
+
+// Sản phẩm cửa hàng ứng với một mã danh mục (để áp khuyến mãi dịp lễ theo sản phẩm).
+export function shopProductForCode(code) {
+  const { mq, bySku } = loadBase();
+  const key = String(code || '');
+  const alias = mq.SKU_ALIAS?.[key];
+  const mapped = CATALOG_TO_SHOP[key];
+  const hit = bySku.get(key) || (alias && bySku.get(alias)) || (mapped && bySku.get(mapped)) || null;
+  return hit ? hit.product : null;
 }

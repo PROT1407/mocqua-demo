@@ -25,6 +25,9 @@ import { telegramConfig, telegramCall, webhookBlocksPolling } from './fb-autopos
 import { STORY_STYLES } from './fb-autopost-story.mjs';
 import { scheduledTarget, validTarget, draftAt, postAt, repairMisdatedEvening, dateVN, endsAt } from './fb-autopost-time.mjs';
 import { addSeasonalGreeting, recentSeasonal, NEWYEAR_MESSAGE, messageKey } from './fb-autopost-season.mjs';
+import { GREETING_SLOT } from './fb-autopost-holiday.mjs';
+import { remindersDue, reminderText, greetingDue, greetingCaption, renderGreetingCard, greetingDraftId } from './fb-autopost-holiday.mjs';
+import { findOccurrence, occurrenceConfig, readHolidaySettings } from '../server/holiday.js';
 import { bannedClaim, slotCaptionProblem } from './fb-autopost-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -787,6 +790,181 @@ async function publishMessage(today) {
   return saved ? 0 : 1;
 }
 
+
+// ---- Khuyến mãi dịp lễ: nhắc Telegram + bài chúc dịp lễ (kèm lượt sáng 07:45 / 08:30) ----
+function holidayTelegram() {
+  const token = (process.env.MOCQUA_TELEGRAM_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  const chatIds = String(process.env.MOCQUA_TELEGRAM_CHAT_ID || process.env.TELEGRAM_CHAT_ID || '').split(',').map((s) => s.trim()).filter(Boolean);
+  return { token, chatIds, enabled: Boolean(token && chatIds.length) };
+}
+
+async function sendTelegramPhotoBytes(token, chatId, bytes, caption, keyboard) {
+  const form = new FormData();
+  form.set('chat_id', String(chatId));
+  form.set('photo', new Blob([bytes], { type: 'image/jpeg' }), 'thiep-chuc.jpg');
+  if (caption) form.set('caption', caption.slice(0, 1024));
+  if (keyboard) form.set('reply_markup', JSON.stringify(keyboard));
+  const res = await fetch('https://api.telegram.org/bot' + token + '/sendPhoto', { method: 'POST', body: form, signal: AbortSignal.timeout(60000) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok === false) throw new Error('Telegram không nhận ảnh: HTTP ' + res.status);
+  return data.result;
+}
+
+function holidaySaved(snapshot) {
+  return readHolidaySettings({ holidayPromo: snapshot?.holidayPromo && typeof snapshot.holidayPromo === 'object' ? snapshot.holidayPromo : {} });
+}
+
+// Nhắc một lần cho mỗi dịp, ghi vào state.holidayReminders.
+async function holidayReminders(state, snapshot, day) {
+  const due = remindersDue(day, holidaySaved(snapshot), state);
+  if (!due.length) return false;
+  const cfg = holidayTelegram();
+  if (!cfg.enabled) {
+    log('Chưa có Telegram để nhắc khuyến mãi dịp lễ.');
+    return false;
+  }
+  let changed = false;
+  for (const c of due) {
+    let ok = true;
+    for (const chatId of cfg.chatIds) {
+      try {
+        await telegramCall(cfg.token, 'sendMessage', { chat_id: chatId, text: reminderText(c, day), disable_web_page_preview: true });
+      } catch (error) {
+        ok = false;
+        log('Chưa gửi được nhắc dịp lễ: ' + String(error?.message || 'lỗi').split(cfg.token).join('***'));
+      }
+    }
+    if (ok) {
+      state.holidayReminders = { ...(state.holidayReminders || {}), [c.id]: new Date().toISOString() };
+      changed = true;
+      log('Đã nhắc khuyến mãi dịp lễ: ' + c.name);
+    }
+  }
+  return changed;
+}
+
+function greetingDraftText(draft) {
+  return [
+    'Bản nháp bài chúc dịp lễ – Fanpage Mộc Quả',
+    'Đăng lúc 08:30 · ' + draft.date,
+    '',
+    draft.caption || '',
+    '',
+    'Không phản hồi sau 45 phút bài sẽ tự đăng.',
+    'Bấm ❌ Bỏ để không đăng. Bấm ✅ Duyệt để đăng đúng giờ.',
+  ].join('\n');
+}
+
+async function sendGreetingDraft(draft, bytes) {
+  const cfg = telegramConfig();
+  if (!cfg.enabled) return false;
+  const keyboard = { inline_keyboard: [draftKeyboard(draft.id).inline_keyboard[0].filter((b) => !b.callback_data.startsWith('mq:w:'))] };
+  for (const chatId of cfg.chatIds) {
+    try {
+      const sent = await sendTelegramPhotoBytes(cfg.token, chatId, bytes, greetingDraftText(draft), keyboard);
+      draft.telegramKind = 'photo';
+      draft.telegramChatIndex = cfg.chatIds.indexOf(chatId);
+      draft.telegramMessageId = sent?.message_id;
+    } catch (error) {
+      log('Chưa gửi được bản nháp bài chúc: ' + (error?.message || 'lỗi'));
+      return false;
+    }
+  }
+  draft.sentAt = new Date().toISOString();
+  draft.status = 'pending';
+  return true;
+}
+
+// Lượt soạn nháp sáng: ngày chính của một dịp thì gửi thêm bản nháp bài chúc (không kèm sản phẩm).
+async function holidayGreetingDraft(state, snapshot, day) {
+  const c = greetingDue(day, holidaySaved(snapshot));
+  if (!c) return false;
+  const existing = latestDraft(state, day, GREETING_SLOT);
+  if (existing) {
+    log('Đã có bản nháp bài chúc cho ' + c.name + ', không gửi trùng.');
+    return false;
+  }
+  const version = (state.drafts || []).filter((d) => d.date === day && d.slot === GREETING_SLOT).length + 1;
+  const draft = {
+    id: greetingDraftId(day, version),
+    date: day,
+    slot: GREETING_SLOT,
+    version,
+    theme: 'loi-chuc',
+    themeLabel: 'Lời chúc ' + c.name,
+    holidayId: c.id,
+    productId: '',
+    productName: '',
+    caption: greetingCaption(c),
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+  };
+  state.drafts = state.drafts || [];
+  state.drafts.push(draft);
+  const bytes = await renderGreetingCard(c);
+  const sent = await sendGreetingDraft(draft, bytes);
+  if (!sent) draft.status = 'superseded';
+  log(sent ? 'Đã gửi bản nháp bài chúc ' + c.name + '.' : 'Chưa gửi được bản nháp bài chúc ' + c.name + '.');
+  return true;
+}
+
+// Lượt đăng sáng: đăng bài chúc nếu đã duyệt hoặc không bị bỏ.
+async function holidayGreetingPublish(state, day, { telegramBlocked, startedAt }) {
+  const draft = latestDraft(state, day, GREETING_SLOT);
+  if (!draft || draft.status === 'posted') return false;
+  if ((state.posts || []).some((p) => p.date === day && p.slot === GREETING_SLOT)) return false;
+  if (telegramBlocked) {
+    log('Không đọc được nút Telegram, chưa đăng bài chúc.');
+    return false;
+  }
+  if (draftDecision(draft) === 'rejected') {
+    log('Bài chúc đã bị bỏ, không đăng.');
+    return false;
+  }
+  const asMorning = { ...draft, slot: 'morning' };
+  if (!shouldPublish(asMorning, startedAt)) return false;
+  if (waitingForApproval(state, asMorning, Date.now())) return false;
+  const pageId = (process.env.FB_PAGE_ID || '').trim();
+  const token = (process.env.FB_PAGE_ACCESS_TOKEN || '').trim();
+  if (!pageId || !token || pageId !== '1441431622387090') {
+    log('Thiếu secret Facebook hoặc sai trang, không đăng bài chúc.');
+    return false;
+  }
+  const occ = findOccurrence(draft.holidayId);
+  if (!occ) return false;
+  const bytes = await renderGreetingCard(occurrenceConfig(occ, {}));
+  const postId = await postPhoto({ pageId, token, caption: draft.caption, jpegBytes: bytes });
+  draft.status = 'posted';
+  draft.fbPostId = postId;
+  draft.postedAt = new Date().toISOString();
+  state.posts.push({ date: day, slot: GREETING_SLOT, theme: 'loi-chuc', holidayId: draft.holidayId, fbPostId: postId, at: new Date().toISOString() });
+  log('Đã đăng bài chúc ' + occ.name + ' lên Fanpage. Mã bài: ' + postId);
+  const cfg = telegramConfig();
+  if (cfg.enabled && draft.telegramMessageId && cfg.chatIds[draft.telegramChatIndex || 0]) {
+    await showDraftStatus(cfg, draft, { chat: { id: cfg.chatIds[draft.telegramChatIndex || 0] }, message_id: draft.telegramMessageId, photo: draft.telegramKind === 'photo' ? [{}] : undefined }).catch(() => {});
+  }
+  return true;
+}
+// ---- hết phần dịp lễ ----
+
+function morningDraftRun(startedAt) {
+  const scheduled = (process.env.FB_SCHEDULE || '').trim();
+  if (scheduled) return DRAFT_CRONS[scheduled] === 'morning';
+  if ((process.env.FB_MODE || '').trim() !== 'draft') return false;
+  const slot = (process.env.FB_SLOT || '').trim();
+  return slot === 'morning' || !slot || slot === 'auto';
+}
+
+async function holidayMorningReminder(snapshot, today, startedAt) {
+  if (DRY || !morningDraftRun(startedAt)) return;
+  try {
+    const st = readState();
+    if (await holidayReminders(st, snapshot, today)) saveState(st);
+  } catch (error) {
+    log('Nhắc dịp lễ lỗi, bỏ qua: ' + (error?.message || 'lỗi'));
+  }
+}
+
 function automaticExpired(t, now) {
   return t.slot === 'evening' ? now >= endsAt(t) : dateVN(now) !== t.date;
 }
@@ -838,6 +1016,8 @@ async function main() {
   }
 
   const { catalog, snapshot, mediaDir } = await loadCatalog();
+  // Nhắc khuyến mãi dịp lễ: kèm lượt soạn nháp sáng, kể cả khi công tắc tự đăng đang tắt.
+  await holidayMorningReminder(snapshot, today, startedAt);
   const enabled = snapshot?.fbAutoPost === true;
   log(`Công tắc "Tự đăng bài lên Facebook (Fanpage)" trong /admin: ${enabled ? 'BẬT' : 'TẮT'}`);
   if (!enabled && !DRY) {
@@ -879,6 +1059,14 @@ async function main() {
   if (!DRY) {
     const polled = await pollTelegram(state, { rewriteDraft: (draft) => rewriteDraft(state, draft, ctx) });
     telegramBlocked = Boolean(polled?.blocked);
+  }
+
+  if (modeInfo.mode === 'draft' && !DRY && slot === 'morning') {
+    try {
+      if (await holidayGreetingDraft(state, snapshot, today)) saveState(state);
+    } catch (error) {
+      log('Bài chúc dịp lễ lỗi, bỏ qua: ' + (error?.message || 'lỗi'));
+    }
   }
 
   if (modeInfo.mode === 'draft' && !DRY) {
@@ -947,6 +1135,14 @@ async function main() {
     return 0;
   }
 
+  if (!DRY && modeInfo.mode === 'post' && slot === 'morning') {
+    try {
+      if (await holidayGreetingPublish(state, today, { telegramBlocked, startedAt })) saveState(state);
+    } catch (error) {
+      log('Đăng bài chúc dịp lễ lỗi, bỏ qua: ' + (error?.message || 'lỗi'));
+    }
+  }
+
   if (!DRY && modeInfo.mode === 'post' && (!pageId || !token)) {
     const missing = [!pageId && 'FB_PAGE_ID', !token && 'FB_PAGE_ACCESS_TOKEN'].filter(Boolean).join(', ');
     log('Chưa có secret ' + missing + ' trong GitHub. Không đăng bài.');
@@ -981,7 +1177,7 @@ async function main() {
       await publishDraft(draft, { catalog, mediaDir, state });
     }
     const overdue = (state.drafts || []).filter((d) => {
-      if (!d || d.status === 'superseded') return false;
+      if (!d || d.status === 'superseded' || d.slot === GREETING_SLOT) return false;
       if (d.date === today && d.slot === slot) return false;
       if (postedInSlot(state, d.date, d.slot)) return false;
       const latest = latestDraft(state, d.date, d.slot);
