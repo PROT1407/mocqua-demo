@@ -55,3 +55,9 @@ Vào **mocqua.com/admin**, mục **"Tự đăng bài lên Facebook (Fanpage)"** 
 ```
 FB_STORE_FILE=store.json FB_NO_GIT=1 node scripts/fb-autopost.mjs --dry-run
 ```
+
+## Lời chúc theo dịp và thông điệp riêng
+
+- Từ **01/01/2027 đến hết 07/01/2027** (giờ Việt Nam), bài tự động thêm một câu chúc năm 2027 ở đầu hoặc cuối bài. Sửa khoảng ngày tại **SEASONAL_WINDOWS** trong scripts/fb-autopost-season.mjs. Cấu hình Tết Nguyên Đán đang tắt.
+- Chạy tay workflow với **mode=message** để đăng ngay một bài chỉ có chữ, không chờ duyệt Telegram. **message_text** để trống dùng lời chúc năm mới 2027; điền nội dung thì đăng đúng nội dung đó. Bật **dry_run** để chỉ xem trước.
+- Thông điệp riêng được ghi vào mảng **messages** trên nhánh fb-autopost-state, không chiếm khung giờ đăng tự động. Cùng một thông điệp sẽ không được đăng lần hai.
