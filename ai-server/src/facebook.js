@@ -361,6 +361,7 @@ export function createMessenger({
       const safe = scrubSecret(detail).split(token).join('<hidden>').slice(0, 500);
       console.error('facebook send failed', response.status, safe);
     }
+    return response.ok;
   }
 
   function showTyping(psid) {
@@ -393,20 +394,29 @@ export function createMessenger({
     return greeting + '\n' + text;
   }
 
+  // Khi đang trả lời bình luận, mọi tin gửi đi dùng comment_id thay cho PSID.
+  let sendTarget = null;
+  let lastCommentSendOk = true;
+
   async function say(psid, text) {
     text = await withHolidayGreeting(psid, text);
     const parts = splitMessengerText(text, MESSENGER_PART_LIMIT);
     if (!parts.length) return;
-    await graph({ recipient: { id: psid }, sender_action: 'typing_on' });
-    const delay = pace ? (typeof typePaceMs === 'function' ? typePaceMs(parts[0]) : typingDelayMs(parts[0])) : 0;
+    const recipient = sendTarget || { id: psid };
+    if (!sendTarget) await graph({ recipient: { id: psid }, sender_action: 'typing_on' });
+    const delay = pace && !sendTarget ? (typeof typePaceMs === 'function' ? typePaceMs(parts[0]) : typingDelayMs(parts[0])) : 0;
     if (delay > 0) await wait(delay);
+    let ok = true;
     for (const body of parts) {
-      await graph({
-        recipient: { id: psid },
-        messaging_type: 'RESPONSE',
+      const sent = await graph({
+        recipient,
+        ...(sendTarget ? {} : { messaging_type: 'RESPONSE' }),
         message: { text: body, metadata: 'mocqua-bot' },
       });
+      if (sent === false) ok = false;
     }
+    if (sendTarget && !ok) lastCommentSendOk = false;
+    return ok;
   }
 
   async function deliverOrder(psid, text) {
@@ -499,8 +509,50 @@ export function createMessenger({
     }
   }
 
-  async function respond(psid, texts) {
-    if (isPaused(psid)) return;
+  // Trả lời riêng (private reply) cho khách bình luận vào bài viết của Page.
+  // Bình luận không đi qua webhook messages, nên phải gửi bằng comment_id.
+  const commentReplied = new Map();
+  const commentBusy = new Set();
+  async function replyToComment(comment) {
+    const commentId = String(comment?.commentId || '');
+    const text = String(comment?.text || '').trim();
+    if (!commentId || !text) return { sent: false, reason: 'empty' };
+    if (commentReplied.has(commentId) || commentBusy.has(commentId)) return { sent: false, reason: 'duplicate' };
+    commentBusy.add(commentId);
+    const key = `comment:${commentId}`;
+    const previousTarget = sendTarget;
+    sendTarget = { comment_id: commentId };
+    try {
+      const postText = String(comment?.postText || '').trim().slice(0, 600);
+      const asked = postText
+        ? `${text}
+(Khách bình luận vào bài viết của Page. Nội dung bài viết: ${postText})`
+        : `${text}
+(Khách bình luận vào một bài viết của Page.)`;
+      turnCatalog.delete(key);
+      turnCatalogTried.delete(key);
+      lastCommentSendOk = true;
+      await respond(key, [asked], { comment: true });
+      const ok = lastCommentSendOk;
+      // Gửi hỏng (ví dụ thiếu quyền) thì không ghi đã trả lời, để lần gửi lại của Meta còn thử lại.
+      if (ok === false) return { sent: false, reason: 'send-failed' };
+      commentReplied.set(commentId, now());
+      if (commentReplied.size > 500) {
+        for (const [id, at] of commentReplied) {
+          if (now() - at > 7 * 24 * 60 * 60 * 1000) commentReplied.delete(id);
+        }
+      }
+      return { sent: true };
+    } finally {
+      sendTarget = previousTarget;
+      commentBusy.delete(commentId);
+      turnCatalog.delete(key);
+      turnMessage.delete(key);
+    }
+  }
+
+  async function respond(psid, texts, options = {}) {
+    if (!options.comment && isPaused(psid)) return;
     const text = texts.join('\n').trim();
     if (!text) return;
     turnCatalog.delete(psid);
@@ -806,6 +858,14 @@ export function createMessenger({
       }
     }
     await Promise.all(waits);
+  };
+
+  // Xếp hàng mọi bình luận trên cùng một làn để đích gửi (comment_id) không lẫn giữa các lượt.
+  handle.replyToComment = (comment) => onLane('comment-replies', () => replyToComment(comment));
+  handle.exportCommentReplies = () => [...commentReplied];
+  handle.importCommentReplies = (saved) => {
+    if (!Array.isArray(saved)) return;
+    for (const pair of saved) if (Array.isArray(pair)) commentReplied.set(pair[0], pair[1]);
   };
 
   // Chỉ dùng khi durableBursts: khôi phục cụm tin đã lưu (sau khi Durable Object bị thu hồi).

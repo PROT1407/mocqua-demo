@@ -24,3 +24,10 @@ enabled = true
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 MOCQUA_CATALOG_URL = "https://mocqua.com/api/danh-muc"
 SHOP_PUBLIC_URL = "https://mocqua.com"
+INBOX_POLL = "on"
+INBOX_POLL_SINCE = "2027-01-01T22:00:00+07:00"
+
+# Dự phòng: mỗi 5 phút đọc hội thoại Messenger để trả lời tin khách mà webhook không gửi tới.
+# Chỉ xét tin từ INBOX_POLL_SINCE trở đi.
+[triggers]
+crons = ["*/5 * * * *"]
