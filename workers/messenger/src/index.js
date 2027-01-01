@@ -329,6 +329,7 @@ export class Conversation extends DurableObject {
         'notext' + pending.filter((m) => !m.text).length,
         'age' + Math.round((Date.now() - last.at) / 60000) + 'm',
         'parts' + (conv?.participants?.data || []).length,
+        'seq:' + msgs.slice(-8).map((m) => (m.from === pageId ? 'P' : 'C') + new Date(m.at + 7 * 3600 * 1000).toISOString().slice(11, 16) + (m.text ? '' : '(notext)')).join(','),
       ].join('/'));
       if (!fresh.length) continue;
       // Chờ ít nhất 90 giây để webhook thường (nếu có tới) trả lời trước, tránh trả lời hai lần.
