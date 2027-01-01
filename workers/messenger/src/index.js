@@ -293,7 +293,6 @@ export class Conversation extends DurableObject {
     const done = new Set((await storage.get(INBOX_DONE_KEY)) || []);
     const jobs = [];
     let conversations = 0;
-    const diag = [];
     for (const conv of data?.data || []) {
       conversations += 1;
       const msgs = (conv?.messages?.data || []).map((m) => ({
@@ -304,11 +303,11 @@ export class Conversation extends DurableObject {
         from: String(m?.from?.id || ''),
         at: Date.parse(m?.created_time || '') || 0,
       })).sort((a, b) => a.at - b.at);
-      if (!msgs.length) { diag.push('empty'); continue; }
+      if (!msgs.length) continue;
       // Khách là người tham gia không phải Page.
       const customer = (conv?.participants?.data || []).map((p) => String(p?.id || '')).find((id) => id && id !== pageId)
         || (msgs.find((m) => m.from && m.from !== pageId) || {}).from || '';
-      if (!customer) { diag.push('nocust'); continue; }
+      if (!customer) continue;
       // Các tin của khách ở cuối hội thoại (sau tin cuối cùng của Page), chưa được trả lời.
       const pending = [];
       for (let i = msgs.length - 1; i >= 0; i -= 1) {
@@ -319,24 +318,12 @@ export class Conversation extends DurableObject {
       const sharedPosts = msgs.filter((m) => m.from === customer && m.shared);
       const context = (sharedPosts.length ? (sharedPosts[sharedPosts.length - 1].shareText || sharedPosts[sharedPosts.length - 1].text) : '').slice(0, 600);
       const fresh = pending.filter((m) => m.id && m.text && !m.shared && m.at >= since && !done.has(m.id));
-      const last = msgs[msgs.length - 1];
-      diag.push([
-        'n' + msgs.length,
-        'pend' + pending.length,
-        'fresh' + fresh.length,
-        'last' + (last.from === pageId ? 'page' : 'cust'),
-        'shared' + msgs.filter((m) => m.shared).length,
-        'notext' + pending.filter((m) => !m.text).length,
-        'age' + Math.round((Date.now() - last.at) / 60000) + 'm',
-        'parts' + (conv?.participants?.data || []).length,
-        'seq:' + msgs.slice(-8).map((m) => (m.from === pageId ? 'P' : 'C') + new Date(m.at + 7 * 3600 * 1000).toISOString().slice(11, 16) + (m.text ? '' : '(notext)')).join(','),
-      ].join('/'));
       if (!fresh.length) continue;
       // Chờ ít nhất 90 giây để webhook thường (nếu có tới) trả lời trước, tránh trả lời hai lần.
       if (Date.now() - fresh[fresh.length - 1].at < 90 * 1000) continue;
       jobs.push({ customer, ids: fresh.map((m) => m.id), texts: fresh.map((m) => m.text), context });
     }
-    console.log('inbox poll ok', conversations, jobs.length, diag.join(' | '));
+    console.log('inbox poll ok', conversations, jobs.length);
     for (const job of jobs) {
       for (const id of job.ids) done.add(id);
       await storage.put(INBOX_DONE_KEY, [...done].slice(-2000));
