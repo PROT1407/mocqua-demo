@@ -61,3 +61,11 @@ FB_STORE_FILE=store.json FB_NO_GIT=1 node scripts/fb-autopost.mjs --dry-run
 - Từ **01/01/2027 đến hết 07/01/2027** (giờ Việt Nam), bài tự động thêm một câu chúc năm 2027 ở đầu hoặc cuối bài. Sửa khoảng ngày tại **SEASONAL_WINDOWS** trong scripts/fb-autopost-season.mjs. Cấu hình Tết Nguyên Đán đang tắt.
 - Chạy tay workflow với **mode=message** để đăng ngay một bài chỉ có chữ, không chờ duyệt Telegram. **message_text** để trống dùng lời chúc năm mới 2027; điền nội dung thì đăng đúng nội dung đó. Bật **dry_run** để chỉ xem trước.
 - Thông điệp riêng được ghi vào mảng **messages** trên nhánh fb-autopost-state, không chiếm khung giờ đăng tự động. Cùng một thông điệp sẽ không được đăng lần hai.
+
+## Bộ hẹn giờ để đăng đúng giờ
+
+- Lịch cron của GitHub có thể trễ nhiều giờ. Chạy tay workflow với **mode=timer** để khởi động một chuỗi bộ hẹn giờ. Mỗi lượt ghi nhớ ngày và khung giờ dự kiến, gọi gửi nháp trước 45 phút, chờ đến giờ đăng rồi gọi đăng bài. Sau đó tự chuyển sang khung tiếp theo; lượt chờ dài được chuyển tiếp trước giới hạn 6 giờ của GitHub.
+- Các lượt cron hiện có là dự phòng, tính ngày theo thời điểm cron được dự kiến chạy và khởi động lại bộ hẹn giờ nếu chuỗi bị dừng. Bài tối chạy trễ sau nửa đêm nhưng trước 06:00 vẫn thuộc ngày hôm trước.
+- Chỉ một bộ hẹn giờ hoạt động. Mỗi khung chỉ gửi một bản nháp và đăng tối đa một bài. **Bỏ** vẫn hủy bài; **Duyệt** hoặc không phản hồi thì đăng đúng giờ. Nếu nháp gửi trễ, chờ đủ 45 phút kể từ lúc gửi nháp, trừ khi chủ shop đã duyệt.
+- Repo công khai dùng máy chạy tiêu chuẩn miễn phí. Nếu repo chuyển thành riêng tư, bộ hẹn giờ chạy dài sẽ không chạy.
+- Tắt công tắc tự đăng trong admin sẽ dừng bộ hẹn giờ ở lần kiểm tra tiếp theo. Muốn khởi động lại ngay sau khi bật hoặc hủy bộ hẹn giờ, chạy tay **mode=timer**.
