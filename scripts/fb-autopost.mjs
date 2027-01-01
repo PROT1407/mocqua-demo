@@ -818,7 +818,10 @@ async function main() {
   log(`Tự đăng bài Fanpage Mộc Quả – ngày ${today} (giờ VN)${DRY ? ' – CHẠY THỬ (dry run, không đăng)' : ''}`);
 
   if (!process.env.FB_SCHEDULE && (process.env.FB_MODE || '').trim() === 'message') return publishMessage(today);
-  if (!process.env.FB_SCHEDULE && (process.env.FB_MODE || '').trim() === 'timer') throw new Error('Bộ hẹn giờ phải chạy bằng scripts/fb-autopost-timer.mjs.');
+  if (!process.env.FB_SCHEDULE && ['timer', 'check'].includes((process.env.FB_MODE || '').trim())) {
+    log('Chế độ này không gửi nháp và không đăng bài.');
+    return 0;
+  }
 
   if (automatic && !DRY) {
     if (automaticExpired(automatic, startedAt.getTime())) {

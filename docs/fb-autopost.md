@@ -62,10 +62,10 @@ FB_STORE_FILE=store.json FB_NO_GIT=1 node scripts/fb-autopost.mjs --dry-run
 - Chạy tay workflow với **mode=message** để đăng ngay một bài chỉ có chữ, không chờ duyệt Telegram. **message_text** để trống dùng lời chúc năm mới 2027; điền nội dung thì đăng đúng nội dung đó. Bật **dry_run** để chỉ xem trước.
 - Thông điệp riêng được ghi vào mảng **messages** trên nhánh fb-autopost-state, không chiếm khung giờ đăng tự động. Cùng một thông điệp sẽ không được đăng lần hai.
 
-## Bộ hẹn giờ để đăng đúng giờ
+## Cloudflare hẹn giờ để đăng đúng giờ
 
-- Lịch cron của GitHub có thể trễ nhiều giờ. Chạy tay workflow với **mode=timer** để khởi động một chuỗi bộ hẹn giờ. Mỗi lượt ghi nhớ ngày và khung giờ dự kiến, gọi gửi nháp trước 45 phút, chờ đến giờ đăng rồi gọi đăng bài. Sau đó tự chuyển sang khung tiếp theo; lượt chờ dài được chuyển tiếp trước giới hạn 6 giờ của GitHub.
-- Các lượt cron hiện có là dự phòng, tính ngày theo thời điểm cron được dự kiến chạy và khởi động lại bộ hẹn giờ nếu chuỗi bị dừng. Bài tối chạy trễ sau nửa đêm nhưng trước 06:00 vẫn thuộc ngày hôm trước.
-- Chỉ một bộ hẹn giờ hoạt động. Mỗi khung chỉ gửi một bản nháp và đăng tối đa một bài. **Bỏ** vẫn hủy bài; **Duyệt** hoặc không phản hồi thì đăng đúng giờ. Nếu nháp gửi trễ, chờ đủ 45 phút kể từ lúc gửi nháp, trừ khi chủ shop đã duyệt.
-- Repo công khai dùng máy chạy tiêu chuẩn miễn phí. Nếu repo chuyển thành riêng tư, bộ hẹn giờ chạy dài sẽ không chạy.
-- Tắt công tắc tự đăng trong admin sẽ dừng bộ hẹn giờ ở lần kiểm tra tiếp theo. Muốn khởi động lại ngay sau khi bật hoặc hủy bộ hẹn giờ, chạy tay **mode=timer**.
+- Cloudflare Worker **mocqua-fb-cron** (workers/fb-cron) dùng 4 cron gộp và gọi GitHub Actions lúc 07:45, 08:30, 10:45, 11:30, 19:15 và 20:00 giờ Việt Nam. Mỗi yêu cầu kèm ngày và khung giờ dự kiến.
+- Cron gốc của GitHub vẫn là dự phòng. Mỗi khung chỉ gửi một bản nháp và đăng tối đa một bài. Bài tối chạy trễ sau nửa đêm nhưng trước 06:00 vẫn thuộc ngày hôm trước.
+- Giữ nguyên bước duyệt Telegram: gửi nháp trước 45 phút; **Bỏ** hủy bài; **Duyệt** hoặc không phản hồi thì đăng đúng giờ. Nếu nháp gửi trễ, chờ đủ 45 phút kể từ lúc gửi nháp, trừ khi chủ shop đã duyệt.
+- Deploy bằng cách chạy tay workflow **Deploy bộ hẹn giờ Cloudflare Fanpage**. GitHub Secret **GH_DISPATCH_TOKEN** được chuyển vào Worker cùng tên. Nên dùng fine-grained PAT chỉ có quyền **Actions: Read and write** trên riêng repo này. Khi thay token, cập nhật GitHub Secret rồi chạy lại workflow deploy. Nếu không muốn đổi token đang có trên Worker, tắt **set_secrets** khi deploy.
+- **mode=check** chỉ kiểm tra kết nối, không gửi nháp và không đăng bài.

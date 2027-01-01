@@ -1,0 +1,75 @@
+name: Deploy bộ hẹn giờ Cloudflare Fanpage
+
+on:
+  workflow_dispatch:
+    inputs:
+      set_secrets:
+        description: "Nạp GH_DISPATCH_TOKEN vào Worker nếu cần thay token"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-fb-cron
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: workers/fb-cron
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Kiểm tra và deploy
+        env:
+          SET_SECRET: ${{ inputs.set_secrets && 'true' || 'false' }}
+          GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          node --test test/index.test.mjs
+          secrets_file="$(mktemp)"
+          trap 'rm -f "$secrets_file"' EXIT
+          if [ "$SET_SECRET" = true ]; then
+            test -n "$GH_DISPATCH_TOKEN"
+            node -e 'require("fs").writeFileSync(process.argv[1], JSON.stringify({GH_DISPATCH_TOKEN: process.env.GH_DISPATCH_TOKEN}), {mode: 0o600})' "$secrets_file"
+            npx --yes wrangler@4.177.0 deploy --secrets-file "$secrets_file"
+          else
+            npx --yes wrangler@4.177.0 deploy
+          fi
+      - name: Xác nhận lịch và secret trên Cloudflare
+        run: |
+          node --input-type=module -e '
+          const base = "https://api.cloudflare.com/client/v4/accounts/" + process.env.CLOUDFLARE_ACCOUNT_ID + "/workers/scripts/mocqua-fb-cron";
+          const headers = {authorization: "Bearer " + process.env.CLOUDFLARE_API_TOKEN};
+          async function get(path) {
+            const r = await fetch(base + path, {headers});
+            if (!r.ok) throw new Error(path + ": HTTP " + r.status);
+            return (await r.json()).result;
+          }
+          const expected = ["45 0,3 * * *", "30 1,4 * * *", "15 12 * * *", "0 13 * * *"].sort();
+          let crons = [];
+          for (let i = 0; i < 6; i++) {
+            crons = (await get("/schedules")).schedules.map(x => x.cron).sort();
+            if (JSON.stringify(crons) === JSON.stringify(expected)) break;
+            await new Promise(r => setTimeout(r, 3000));
+          }
+          if (JSON.stringify(crons) !== JSON.stringify(expected)) throw new Error("Lịch Cloudflare không khớp.");
+          const secrets = await get("/secrets");
+          if (!secrets.some(x => x.name === "GH_DISPATCH_TOKEN")) throw new Error("Thiếu GH_DISPATCH_TOKEN.");
+          console.log("Lịch Cloudflare:", crons.join(" | "));
+          console.log("Đã có secret GH_DISPATCH_TOKEN.");
+          '
