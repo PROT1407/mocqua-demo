@@ -8,6 +8,8 @@ import { ROOT } from './paths.js';
 import { getDb, listVariantFlagRows, withTransaction } from './db.js';
 import { problem, specialPromoLabel, vnd } from './format.js';
 import { resolveSale } from '../ai-server/src/sale.js';
+import { applyHoliday } from './holiday.js';
+import { shopProductForCode } from './catalog.js';
 
 const FILE = path.join(ROOT, 'server', 'data', 'danh-muc.json');
 let cached;
@@ -73,6 +75,7 @@ export function catalogWithPrices(now = new Date()) {
           promo: { price: sale.price, originalPrice: flag.compareAt, endsAt: '', label: 'Khuyến mãi' },
         };
       }
+      sale = applyHoliday(sale, shopProductForCode(v.code), now);
       const { promo: _storedPromo, compareAt: _storedCompare, promoSpecial: _storedSpecial, promoLabel: _storedLabel, ...rest } = v;
       const priceLocked = overridden || Number.isInteger(flag?.compareAt);
       return {

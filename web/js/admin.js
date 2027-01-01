@@ -563,7 +563,7 @@ async function enter() {
       button.disabled = false;
     }
   };
-  await Promise.all([loadOrders(), loadPrices(), loadPromo(), loadRefs(), loadCatalog(), loadContent(), loadCopyPreview(), loadFbAutopost(), loadAiWarmup(), loadWholesale()]);
+  await Promise.all([loadOrders(), loadPrices(), loadPromo(), loadRefs(), loadCatalog(), loadContent(), loadCopyPreview(), loadFbAutopost(), loadAiWarmup(), loadWholesale(), loadHolidayPromo()]);
   focusEditTarget();
 }
 
@@ -1055,4 +1055,66 @@ async function loadCatalog() {
       btn.disabled = false;
     }
   };
+}
+
+async function loadHolidayPromo() {
+  const box = document.querySelector('#holiday-promo');
+  if (!box) return;
+  let data = await api('/api/admin/holiday-promo');
+  const dmy = (d) => (d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '');
+  const draw = () => {
+    const products = data.products || [];
+    box.innerHTML = '<h2>Khuyến mãi dịp lễ</h2>'
+      + '<p class="fine">Mỗi dịp lễ có chương trình giảm 15–30% so với giá cửa hàng. Mặc định Tắt. Bật thì chỉ áp dụng trong khung ngày, hết khung thì tự Tắt. Giá gốc và giá cửa hàng luôn được giữ riêng, không bị ghi đè. Mã đang khuyến mãi thì tính % trên giá gốc và lấy giá thấp hơn, không giảm chồng. Bấm “Xem thử” để chỉ mình anh xem giá dịp lễ trên web.</p>'
+      + (data.occasions || []).map((o) => {
+        const chosen = new Set(o.scope === 'custom' ? o.products : o.scope === 'viza' ? products.filter((p) => p.viza).map((p) => p.id) : products.map((p) => p.id));
+        const status = o.active ? 'Đang chạy cho khách' : o.enabled ? (data.today < o.start ? 'Đã bật, chờ tới ngày bắt đầu' : 'Đã bật') : 'Đang Tắt';
+        return '<article class="pricebox" data-holiday="' + esc(o.id) + '">'
+          + '<header><div><b>' + esc(o.name) + '</b><small>Ngày chính ' + dmy(o.mainDay) + ' · nhãn “' + esc(o.label) + '”</small></div><b data-holiday-status>' + status + '</b></header>'
+          + '<div class="vars"><div class="varrow">'
+          + '<label class="field">Giảm % <input data-h-pct inputmode="numeric" value="' + esc(o.pct) + '" aria-label="Phần trăm giảm ' + esc(o.name) + '"></label>'
+          + '<label class="field">Bắt đầu <input data-h-start type="date" value="' + esc(o.start) + '"></label>'
+          + '<label class="field">Kết thúc <input data-h-end type="date" value="' + esc(o.end) + '"></label>'
+          + '</div></div>'
+          + '<details><summary>Sản phẩm áp dụng (' + chosen.size + '/' + products.length + ')</summary><div class="holiday-products">'
+          + products.map((p) => '<label class="check"><input type="checkbox" data-h-product="' + esc(p.id) + '"' + (chosen.has(p.id) ? ' checked' : '') + '> ' + esc(p.name) + (p.viza ? ' <small>· Viza Food</small>' : '') + '</label>').join('')
+          + '</div></details>'
+          + '<label class="check"><input type="checkbox" role="switch" data-h-on' + (o.enabled ? ' checked' : '') + '> Bật khuyến mãi ' + esc(o.name) + '</label> '
+          + '<button class="btn btn--small" type="button" data-h-save>Lưu</button> '
+          + '<a class="btn btn--small btn--ghost" href="/cua-hang?xem=le-' + esc(o.id) + '" target="_blank" rel="noopener">Xem thử</a>'
+          + '<p class="fine" data-h-msg role="status"></p>'
+          + '</article>';
+      }).join('');
+  };
+  draw();
+  box.addEventListener('click', async (event) => {
+    const save = event.target.closest('[data-h-save]');
+    if (!save) return;
+    const card = save.closest('[data-holiday]');
+    const msg = card.querySelector('[data-h-msg]');
+    const ids = [...card.querySelectorAll('[data-h-product]')].filter((i) => i.checked).map((i) => i.dataset.hProduct);
+    const all = ids.length === (data.products || []).length;
+    save.disabled = true;
+    try {
+      data = await api('/api/admin/holiday-promo/' + encodeURIComponent(card.dataset.holiday), {
+        method: 'PATCH',
+        body: JSON.stringify({
+          enabled: card.querySelector('[data-h-on]').checked,
+          pct: Number(card.querySelector('[data-h-pct]').value),
+          start: card.querySelector('[data-h-start]').value,
+          end: card.querySelector('[data-h-end]').value,
+          scope: all ? 'all' : 'custom',
+          products: all ? [] : ids,
+        }),
+      });
+      const note = data.durable === false ? 'Đã lưu trên máy này. Chưa ghi được lên GitHub.' : 'Đã lưu.';
+      draw();
+      const again = box.querySelector('[data-holiday="' + CSS.escape(card.dataset.holiday) + '"] [data-h-msg]');
+      if (again) again.textContent = note;
+    } catch (error) {
+      msg.textContent = error.message;
+    } finally {
+      save.disabled = false;
+    }
+  });
 }

@@ -1359,6 +1359,7 @@ export function adminPage() {
       <section id="copy-preview" class="backup"></section>
       <section id="fb-autopost" class="backup"></section>
       <section id="ai-warmup" class="backup"></section>
+      <section id="holiday-promo" class="backup"></section>
       <section id="wholesale-tiers" class="backup"></section>
       <section class="backup">
         <h2>Bản sao đơn</h2>

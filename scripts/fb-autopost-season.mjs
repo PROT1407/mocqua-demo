@@ -44,6 +44,33 @@ export const SEASONAL_WINDOWS = [
     marker: /tết/iu,
     fallback: [],
   },
+  // Các dịp lễ khác: bài chúc riêng (không kèm sản phẩm) được soạn vào ngày chính, xem fb-autopost-holiday.mjs.
+  // Các khung dưới đây chỉ để ghi lịch dịp; không thêm lời chúc vào bài sản phẩm (enabled: false).
+  ...[
+    ['tet-duong', 'Tết Dương lịch', '12-31', '01-02'],
+    ['phu-nu-8-3', 'Quốc tế Phụ nữ 8/3', '03-08', '03-08'],
+    ['30-4', 'Giải phóng miền Nam 30/4 và Quốc tế Lao động 1/5', '04-30', '05-01'],
+    ['quoc-khanh', 'Quốc khánh 2/9', '09-02', '09-02'],
+    ['phu-nu-20-10', 'Phụ nữ Việt Nam 20/10', '10-20', '10-20'],
+    ['giang-sinh', 'Giáng sinh', '12-24', '12-25'],
+  ].flatMap(([key, occasion, start, end]) => [2027, 2028].map((y) => ({
+    id: key + '-' + y,
+    enabled: false,
+    start: y + '-' + start,
+    end: (end < start ? y + 1 : y) + '-' + end,
+    occasion,
+    marker: /.^/,
+    fallback: [],
+  }))),
+  {
+    id: 'tet-2028',
+    enabled: false,
+    start: '2028-01-26',
+    end: '2028-01-29',
+    occasion: 'Tết Nguyên Đán Mậu Thân 2028',
+    marker: /tết/iu,
+    fallback: [],
+  },
 ];
 
 const HINTS = [

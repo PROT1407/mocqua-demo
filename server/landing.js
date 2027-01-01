@@ -212,7 +212,8 @@ function offerOf(product, sku, deals) {
     price: variant.price,
     compareAt,
     promoSpecial: !!(compareAt && variant.promo?.special),
-    promoLabel: compareAt && variant.promo?.special ? (variant.promo.label || `Khuyến mãi đặc biệt · Giảm ${vnd(compareAt - variant.price)}`) : '',
+    promoLabel: compareAt && variant.promo?.special ? (variant.promo.label || `Khuyến mãi đặc biệt · Giảm ${vnd(compareAt - variant.price)}`)
+      : compareAt && variant.promo?.holiday ? (variant.promo.label || 'Giá khuyến mãi') : '',
     retailSum,
     oos: !!(product.oos || variant.oos),
     images: imagesOf(product, variant),
@@ -706,7 +707,7 @@ export function landingShareModel(slug, { owner = false } = {}) {
   const product = productById(hit.page.productId);
   const offer = product ? offerOf(product, hit.page.sku, dealBySku(catalog())) : null;
   if (!offer || !(offer.price > 0)) return null;
-  const special = offer.promoSpecial && offer.compareAt > offer.price;
+  const special = (offer.promoSpecial && offer.compareAt > offer.price) || (!!offer.promoLabel && offer.compareAt > offer.price);
   return {
     name: hit.page.name,
     priceLabel: vnd(offer.price),

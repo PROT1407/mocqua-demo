@@ -1,0 +1,93 @@
+{
+  "note": "Lịch dịp lễ Mộc Quả, giờ Việt Nam. Ngày dạng MM-DD; Tết Nguyên Đán tính theo bảng ngày mùng 1 Tết (âm lịch Việt Nam).",
+  "defaultPct": 15,
+  "minPct": 15,
+  "maxPct": 30,
+  "reminderDays": 5,
+  "tetNguyenDan": {
+    "2024": "2024-02-10",
+    "2025": "2025-01-29",
+    "2026": "2026-02-17",
+    "2027": "2027-02-06",
+    "2028": "2028-01-26",
+    "2029": "2029-02-13",
+    "2030": "2030-02-02",
+    "2031": "2031-01-23",
+    "2032": "2032-02-11",
+    "2033": "2033-01-31",
+    "2034": "2034-02-19",
+    "2035": "2035-02-08"
+  },
+  "occasions": [
+    {
+      "key": "tet-duong",
+      "name": "Tết Dương lịch",
+      "short": "năm mới",
+      "start": "12-31",
+      "end": "01-02",
+      "main": "01-01",
+      "leadDays": 4,
+      "pct": 15
+    },
+    {
+      "key": "tet",
+      "name": "Tết Nguyên Đán",
+      "short": "Tết",
+      "lunar": true,
+      "daysAfter": 3,
+      "mainOffset": 0,
+      "leadDays": 5,
+      "pct": 20
+    },
+    {
+      "key": "phu-nu-8-3",
+      "name": "Quốc tế Phụ nữ 8/3",
+      "short": "8/3",
+      "start": "03-08",
+      "end": "03-08",
+      "main": "03-08",
+      "leadDays": 4,
+      "pct": 15
+    },
+    {
+      "key": "30-4",
+      "name": "30/4 – 1/5",
+      "short": "30/4",
+      "start": "04-30",
+      "end": "05-01",
+      "main": "04-30",
+      "leadDays": 4,
+      "pct": 15
+    },
+    {
+      "key": "quoc-khanh",
+      "name": "Quốc khánh 2/9",
+      "short": "2/9",
+      "start": "09-02",
+      "end": "09-02",
+      "main": "09-02",
+      "leadDays": 4,
+      "pct": 15
+    },
+    {
+      "key": "phu-nu-20-10",
+      "name": "Phụ nữ Việt Nam 20/10",
+      "short": "20/10",
+      "start": "10-20",
+      "end": "10-20",
+      "main": "10-20",
+      "leadDays": 4,
+      "pct": 15
+    },
+    {
+      "key": "giang-sinh",
+      "name": "Giáng sinh",
+      "short": "Giáng sinh",
+      "start": "12-24",
+      "end": "12-25",
+      "main": "12-25",
+      "leadDays": 4,
+      "pct": 15
+    }
+  ]
+}

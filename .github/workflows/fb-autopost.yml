@@ -98,6 +98,8 @@ jobs:
           FB_TARGET_DATE: ${{ github.event_name == 'workflow_dispatch' && inputs.target_date || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MOCQUA_TELEGRAM_BOT_TOKEN: ${{ secrets.MOCQUA_TELEGRAM_BOT_TOKEN }}
+          MOCQUA_TELEGRAM_CHAT_ID: ${{ secrets.MOCQUA_TELEGRAM_CHAT_ID }}
           FB_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || '' }}
           FB_MESSAGE_TEXT: ${{ github.event_name == 'workflow_dispatch' && inputs.message_text || '' }}
           FORCE_THEME: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && inputs.force_theme != 'auto' && inputs.force_theme || '' }}

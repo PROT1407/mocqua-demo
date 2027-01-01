@@ -32,6 +32,10 @@ import { notifyNewOrder } from './telegram.js';
 import { notifySheets, sendTestNotifications } from './sheets.js';
 import { mountLanding } from './landing-routes.js';
 import { appendLandingSitemap, noteWithLanding, publicLandingMap, recordLandingSale } from './landing.js';
+import {
+  findOccurrence, holidayPreviewId, normalizeHolidayPatch, publicHoliday, readHolidaySettings, runHolidayContext,
+  upcomingOccurrences, vnDay,
+} from './holiday.js';
 
 dotenv.config({ path: path.join(ROOT, '.env') });
 
@@ -68,6 +72,13 @@ function limiter(max, windowMs) {
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 function html(res, status, body) {
+  if (res.locals.holidayPreview && typeof body === 'string' && body.includes('</body>')) {
+    const occ = findOccurrence(res.locals.holidayPreview);
+    const bar = '<div class="holiday-preview" style="position:sticky;top:0;z-index:9999;background:#fff4d6;color:#5a3b00;padding:8px 14px;font:14px/1.4 system-ui,sans-serif;text-align:center;border-bottom:1px solid #e6c98a">'
+      + 'Xem thử giá ' + String(occ?.name || 'dịp lễ').replace(/[<>&"]/g, '') + ' — chỉ mình anh thấy, khách chưa thấy. '
+      + '<a href="?xem=le-tat" style="color:inherit;text-decoration:underline">Thoát xem thử</a> · <a href="/admin#holiday-promo" style="color:inherit;text-decoration:underline">Về admin</a></div>';
+    body = body.replace(/<body([^>]*)>/, (m) => m + bar);
+  }
   res.status(status).set('Cache-Control', 'no-store').set('Vary', 'Cookie').type('html').send(body);
 }
 
@@ -154,6 +165,35 @@ export function createApp() {
   app.use((req, res, next) => {
     if (req.method === 'POST' && (req.path === '/api/admin/backup' || req.path === '/api/admin/price-refs/import' || req.path === '/api/admin/catalog-prices/import' || /^\/api\/admin\/products\/[^/]+\/photos$/.test(req.path))) return next();
     return parseJson(req, res, next);
+  });
+  // Khuyến mãi dịp lễ: trang quản trị và /api/danh-muc khi chủ shop mở (tab Danh mục trong admin) luôn thấy giá cửa hàng/giá gốc.
+  // Chủ shop xem thử giá dịp lễ bằng ?xem=le-<mã dịp> (giữ bằng cookie tới khi mở ?xem=le-tat). Khách không xem thử được.
+  app.use((req, res, next) => {
+    const p = req.path;
+    const owner = isAdmin(req);
+    const adminArea = p === '/admin' || p.startsWith('/admin/') || p.startsWith('/api/admin/');
+    if (adminArea || (p === '/api/danh-muc' && owner)) return runHolidayContext({ skip: true }, next);
+    if (!owner) return next();
+    const xem = String(req.query.xem || '');
+    const secure = req.secure ? '; Secure' : '';
+    if (xem === 'le-tat') {
+      res.append('Set-Cookie', 'mq_le_xem=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' + secure);
+      return runHolidayContext({}, next);
+    }
+    let previewId = '';
+    if (xem === 'le' || xem.startsWith('le-')) {
+      const wanted = xem === 'le' ? (upcomingOccurrences()[0]?.id || '') : xem.slice(3);
+      if (findOccurrence(wanted)) {
+        previewId = wanted;
+        res.append('Set-Cookie', 'mq_le_xem=' + previewId + '; HttpOnly; SameSite=Lax; Path=/; Max-Age=7200' + secure);
+      }
+    } else {
+      const raw = String(req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith('mq_le_xem='));
+      const saved = raw ? raw.slice('mq_le_xem='.length) : '';
+      if (findOccurrence(saved)) previewId = saved;
+    }
+    if (previewId) res.locals.holidayPreview = previewId;
+    return runHolidayContext(previewId ? { previewId } : {}, next);
   });
   app.use(securityHeaders);
   app.use(adminSameOrigin);
@@ -397,6 +437,7 @@ export function createApp() {
       ...catalogLandings(),
       ...catalogCombos(),
       promo: { text: copy.promoText || '', endsAt: copy.promoEnds || '', banner: copy.banner || '' },
+      holiday: publicHoliday(),
     });
   });
   app.get('/api/admin/catalog-prices.json', requireAdmin, (req, res) => {
@@ -620,6 +661,47 @@ export function createApp() {
     }
     saveSettings({ aiWarmup: req.body.enabled });
     res.json({ enabled: getSettings().aiWarmup === true, ...(await persistEdits()) });
+  }));
+
+  // Khuyến mãi dịp lễ: danh sách dịp sắp tới + sản phẩm để chọn phạm vi.
+  function holidayAdminView() {
+    const products = runHolidayContext({ skip: true }, () => adminProducts())
+      .filter((p) => !p.hidden)
+      .map((p) => ({ id: p.id, name: p.name, brandName: p.brandName || '', viza: p.maker === 'viza' }))
+      .sort((a, b) => Number(b.viza) - Number(a.viza) || a.name.localeCompare(b.name, 'vi'));
+    const live = publicHoliday();
+    return {
+      today: vnDay(),
+      live: live ? live.id : null,
+      occasions: upcomingOccurrences().map((c) => ({
+        id: c.id, name: c.name, label: c.label, mainDay: c.mainDay, firstDay: c.firstDay, lastDay: c.lastDay,
+        enabled: c.enabled, pct: c.pct, start: c.start, end: c.end, scope: c.scope, products: c.products,
+        defaultStart: c.defaultStart, defaultEnd: c.defaultEnd, defaultPct: c.defaultPct,
+        active: !!live && live.id === c.id,
+      })),
+      products,
+    };
+  }
+  app.get('/api/admin/holiday-promo', requireAdmin, (_req, res) => {
+    res.json(holidayAdminView());
+  });
+  app.patch('/api/admin/holiday-promo/:id', requireAdmin, wrap(async (req, res) => {
+    const id = String(req.params.id || '');
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const next = normalizeHolidayPatch(id, body);
+    const occ = findOccurrence(id);
+    const cfg = next[id];
+    const end = cfg.end || occ.defaultEnd;
+    if (body.enabled === true && end < vnDay()) {
+      res.status(400).json({ error: 'Dịp này đã kết thúc, không bật được.' });
+      return;
+    }
+    if (cfg.scope === 'custom' && body.products != null) {
+      const known = new Set(adminProducts().map((p) => p.id));
+      next[id] = { ...cfg, products: cfg.products.filter((pid) => known.has(pid)) };
+    }
+    saveSettings({ holidayPromo: next });
+    res.json({ ...holidayAdminView(), ...(await persistEdits()) });
   }));
 
   app.get('/api/admin/wholesale-tiers', requireAdmin, (_req, res) => {
