@@ -23,6 +23,7 @@ import {
 } from './fb-autopost-approval.mjs';
 import { telegramConfig, telegramCall, webhookBlocksPolling } from './fb-autopost-telegram.mjs';
 import { STORY_STYLES } from './fb-autopost-story.mjs';
+import { scheduledTarget, validTarget, draftAt, postAt, repairMisdatedEvening, dateVN, endsAt } from './fb-autopost-time.mjs';
 import { addSeasonalGreeting, recentSeasonal, NEWYEAR_MESSAGE, messageKey } from './fb-autopost-season.mjs';
 import { bannedClaim, slotCaptionProblem } from './fb-autopost-lib.mjs';
 
@@ -77,11 +78,13 @@ function readState() {
 
 function normalizeState(j) {
   const state = j && typeof j === 'object' ? j : {};
-  return {
+  const normalized = {
     ...state,
     posts: Array.isArray(state.posts) ? state.posts : [],
     drafts: Array.isArray(state.drafts) ? state.drafts : [],
   };
+  if (repairMisdatedEvening(normalized)) log('Đã chuyển bài tối bị ghi nhầm về đúng ngày 2026-12-31.');
+  return normalized;
 }
 
 function saveState(state) {
@@ -784,12 +787,52 @@ async function publishMessage(today) {
   return saved ? 0 : 1;
 }
 
+function automaticExpired(t, now) {
+  return t.slot === 'evening' ? now >= endsAt(t) : dateVN(now) !== t.date;
+}
+
+function waitingForApproval(state, draft, now) {
+  if (draft.status === 'approved') return false;
+  const first = (state.drafts || [])
+    .filter((d) => d && d.date === draft.date && d.slot === draft.slot && d.sentAt)
+    .slice().sort((a, b) => (a.version || 0) - (b.version || 0))[0] || draft;
+  const sent = Date.parse(first.sentAt || draft.sentAt || '');
+  const target = { date: draft.date, slot: draft.slot };
+  return Number.isFinite(sent) && sent > draftAt(target) + 5 * 60000 && now < sent + 45 * 60000;
+}
+
 async function main() {
   const startedAt = new Date();
-  const today = process.env.FB_DATE || vnDate(startedAt);
+  const initialSchedule = (process.env.FB_SCHEDULE || '').trim();
+  const explicitDate = (process.env.FB_TARGET_DATE || '').trim();
+  let automatic = null;
+  if (initialSchedule) {
+    automatic = scheduledTarget(initialSchedule, startedAt);
+  } else if (explicitDate) {
+    automatic = { date: explicitDate, slot: (process.env.FB_SLOT || '').trim(), mode: (process.env.FB_MODE || '').trim() };
+    if (!validTarget(automatic) || !['draft', 'post'].includes(automatic.mode)) {
+      throw new Error('Ngày, khung giờ hoặc chế độ được chỉ định không hợp lệ.');
+    }
+  }
+  const today = process.env.FB_DATE || automatic?.date || vnDate(startedAt);
   log(`Tự đăng bài Fanpage Mộc Quả – ngày ${today} (giờ VN)${DRY ? ' – CHẠY THỬ (dry run, không đăng)' : ''}`);
 
   if (!process.env.FB_SCHEDULE && (process.env.FB_MODE || '').trim() === 'message') return publishMessage(today);
+  if (!process.env.FB_SCHEDULE && (process.env.FB_MODE || '').trim() === 'timer') throw new Error('Bộ hẹn giờ phải chạy bằng scripts/fb-autopost-timer.mjs.');
+
+  if (automatic && !DRY) {
+    if (automaticExpired(automatic, startedAt.getTime())) {
+      log('Lượt chạy quá hạn của khung ' + today + ' ' + automatic.slot + '. Bỏ qua, không chuyển sang ngày khác.');
+      return 0;
+    }
+    if (explicitDate && !initialSchedule) {
+      const due = automatic.mode === 'draft' ? draftAt(automatic) : postAt(automatic);
+      if (startedAt.getTime() < due) {
+        log('Chưa đến giờ của khung ' + today + ' ' + automatic.slot + '. Không làm gì.');
+        return 0;
+      }
+    }
+  }
 
   const { catalog, snapshot, mediaDir } = await loadCatalog();
   const enabled = snapshot?.fbAutoPost === true;
@@ -818,7 +861,15 @@ async function main() {
   log('Chế độ: ' + modeInfo.mode);
   log('Khung giờ: ' + SLOT_LABELS[slot] + ' (' + slot + ')');
 
-  const state = readState();
+  let state;
+  if (automatic && !DRY && !process.env.FB_STATE_FILE) {
+    if (!fetchBranch(STATE_BRANCH)) throw new Error('Không đọc được lịch sử đăng bài; dừng để tránh đăng trùng.');
+    const raw = showFile(STATE_BRANCH, STATE_FILE);
+    if (!raw) throw new Error('Thiếu lịch sử đăng bài; dừng để tránh đăng trùng.');
+    state = normalizeState(JSON.parse(raw.toString('utf8')));
+  } else {
+    state = readState();
+  }
   expireDrafts(state, startedAt);
   const ctx = { catalog, snapshot, mediaDir };
   let telegramBlocked = false;
@@ -834,7 +885,7 @@ async function main() {
       return 0;
     }
     const existing = latestDraft(state, today, slot);
-    if (existing && existing.sentAt && existing.status !== 'rejected') {
+    if (existing && ((existing.sentAt && existing.status !== 'rejected') || (automatic && ['rejected', 'expired', 'posted'].includes(existing.status)))) {
       log('Đã có bản nháp cho khung này, không gửi trùng.');
       saveState(state);
       return 0;
@@ -848,7 +899,7 @@ async function main() {
     const draft = storeDraft(state, { date: today, slot, prepared, version });
     const sent = await sendDraft(draft);
     log(sent ? 'Đã gửi bản nháp Telegram.' : 'Chưa gửi được bản nháp Telegram.');
-    if (vnParts(startedAt).weekday === 0 && slot === 'evening' && state.weeklyPlanSent !== mondayOfNextWeek(today)) {
+    if ((automatic ? new Date(today + 'T00:00:00Z').getUTCDay() : vnParts(startedAt).weekday) === 0 && slot === 'evening' && state.weeklyPlanSent !== mondayOfNextWeek(today)) {
       const plan = await weeklyPlan({ catalog, snapshot, state, today });
       const cfg = telegramConfig();
       if (cfg.enabled) {
@@ -919,6 +970,10 @@ async function main() {
       log('Bản nháp đã bị bỏ, không đăng.');
     } else if (!shouldPublish(draft, startedAt)) {
       log('Bản nháp chưa đủ điều kiện đăng: ' + draftDecision(draft));
+    } else if (automatic && Date.now() < postAt(automatic)) {
+      log('Chưa đến giờ đăng của khung này.');
+    } else if (automatic && waitingForApproval(state, draft, Date.now())) {
+      log('Bản nháp gửi trễ chưa đủ 45 phút để chủ shop duyệt, chưa đăng.');
     } else {
       await publishDraft(draft, { catalog, mediaDir, state });
     }
@@ -929,6 +984,7 @@ async function main() {
       const latest = latestDraft(state, d.date, d.slot);
       if (!latest || latest.id !== d.id) return false;
       if (slotInstantSafe(d) > startedAt.getTime()) return false;
+      if (automatic && (!validTarget(d) || automaticExpired(d, startedAt.getTime()) || waitingForApproval(state, d, Date.now()))) return false;
       return shouldPublish(d, startedAt);
     });
     if (overdue.length) {

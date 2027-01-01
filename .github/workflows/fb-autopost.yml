@@ -4,6 +4,8 @@ name: Tự đăng bài Fanpage Mộc Quả
 # Không đánh thức máy chủ Render: công tắc và dữ liệu giá đọc từ các nhánh git catalog-live / fb-autopost-state.
 # Secrets: FB_PAGE_ID, FB_PAGE_ACCESS_TOKEN (chủ shop tự thêm), GEMINI_API_KEY.
 # Thiếu secret hoặc công tắc trong /admin đang TẮT → ghi log rồi kết thúc bình thường (không báo đỏ).
+run-name: ${{ inputs.mode == 'timer' && (inputs.dry_run && 'Fanpage timer dry-run' || 'Fanpage timer') || inputs.target_date && format('Fanpage {0} {1} {2}', inputs.mode, inputs.target_date, inputs.slot) || 'Tự đăng bài Fanpage Mộc Quả' }}
+
 on:
   schedule:
     - cron: '45 0 * * *'
@@ -15,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Chế độ chạy tay: post, draft, plan hoặc message (đăng ngay thông điệp riêng)'
+        description: 'Chế độ chạy tay: post, draft, plan, message hoặc timer (bộ hẹn giờ)'
         required: false
         type: choice
         default: post
@@ -24,6 +26,7 @@ on:
           - draft
           - plan
           - message
+          - timer
       message_text:
         description: 'Chỉ dùng với mode=message: nội dung đăng ngay, bỏ qua duyệt Telegram. Để trống = lời chúc năm mới 2027'
         required: false
@@ -44,6 +47,16 @@ on:
           - morning
           - noon
           - evening
+      target_date:
+        description: 'Bộ hẹn giờ sử dụng: ngày dự kiến YYYY-MM-DD. Chạy tay thường để trống'
+        required: false
+        type: string
+        default: ''
+      parent_run:
+        description: 'Bộ hẹn giờ sử dụng: mã lượt chạy trước'
+        required: false
+        type: string
+        default: ''
       force_theme:
         description: 'Chỉ dùng khi chạy thử: chọn cố định một chủ đề'
         required: false
@@ -61,13 +74,14 @@ on:
 
 permissions:
   contents: write
-
-concurrency:
-  group: fb-autopost
-  cancel-in-progress: false
+  actions: write
 
 jobs:
   post:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.mode != 'timer' }}
+    concurrency:
+      group: fb-autopost
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -87,9 +101,43 @@ jobs:
           INPUT_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
           FB_SLOT: ${{ github.event_name == 'workflow_dispatch' && inputs.slot || 'auto' }}
           FB_SCHEDULE: ${{ github.event_name == 'schedule' && github.event.schedule || '' }}
+          FB_TARGET_DATE: ${{ github.event_name == 'workflow_dispatch' && inputs.target_date || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           FB_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || '' }}
           FB_MESSAGE_TEXT: ${{ github.event_name == 'workflow_dispatch' && inputs.message_text || '' }}
           FORCE_THEME: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && inputs.force_theme != 'auto' && inputs.force_theme || '' }}
         run: node --disable-warning=ExperimentalWarning scripts/fb-autopost.mjs
+
+      - name: Giữ bộ hẹn giờ Fanpage hoạt động
+        if: ${{ always() && github.event_name == 'schedule' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+          INPUT_DRY_RUN: 'false'
+        continue-on-error: true
+        run: node scripts/fb-autopost-timer.mjs --ensure
+
+  timer:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'timer' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Chờ và kích hoạt đúng giờ Việt Nam
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+          TARGET_DATE: ${{ inputs.target_date || '' }}
+          TARGET_SLOT: ${{ inputs.slot || 'auto' }}
+          PARENT_RUN: ${{ inputs.parent_run || '' }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: node scripts/fb-autopost-timer.mjs
