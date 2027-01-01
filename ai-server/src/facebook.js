@@ -23,6 +23,7 @@ const LEAD_REPLY = 'Dạ em đã nhận số điện thoại của anh/chị ạ
 const LEAD_ASK_GAP = 3;
 const LEAD_TTL_MS = 24 * 60 * 60 * 1000;
 const MESSENGER_PART_LIMIT = 1900;
+const THREAD_CONTROL_ERROR = /(thread control|thread owner|not the owner|handover|another app|controlling)/i;
 
 // Số điện thoại Việt Nam: 0xxxxxxxxx (10 số) hoặc +84xxxxxxxxx, cho phép cách/chấm/gạch.
 export function findVietnamesePhone(text) {
@@ -166,6 +167,23 @@ export function formatFacebookOrder({ name, phone, address, items, psid }) {
   ].filter(Boolean).join('\n');
 }
 
+
+// Tin là bài viết được chia sẻ / Meta tự chèn khi khách bấm "Gửi tin nhắn" trên bài.
+export function isSharedPost(message) {
+  const list = Array.isArray(message?.attachments) ? message.attachments : [];
+  return list.some((a) => ['post', 'share'].includes(String(a?.type || '').toLowerCase()));
+}
+
+function sharedPostText(message) {
+  const a = (message?.attachments || [])[0] || {};
+  return String(a.title || a.payload?.title || a.description || '').trim();
+}
+
+function referralText(referral) {
+  const ads = referral?.ads_context_data || {};
+  return String(ads.post_id ? `post:${ads.post_id}` : referral?.ref || ads.ad_title || referral?.source || 'post').trim();
+}
+
 export function createMessenger({
   settings,
   generate,
@@ -205,6 +223,15 @@ export function createMessenger({
   // Danh mục của lượt trả lời đang xử lý, để câu chào lấy đúng dịp lễ.
   const turnCatalog = new Map();
   const turnMessage = new Map();
+  const postContext = new Map();
+  function rememberPostContext(psid, text) {
+    postContext.set(psid, { text: String(text || '').slice(0, 600), at: now() });
+  }
+  function postContextOf(psid) {
+    const item = postContext.get(psid);
+    if (!item || now() - item.at > 24 * 60 * 60 * 1000) return '';
+    return item.text;
+  }
   const turnCatalogTried = new Set();
 
   function leadOf(psid) {
@@ -360,8 +387,40 @@ export function createMessenger({
       const token = String(settings.pageToken || '');
       const safe = scrubSecret(detail).split(token).join('<hidden>').slice(0, 500);
       console.error('facebook send failed', response.status, safe);
+      // Cuộc trò chuyện do hộp thư Page hoặc luồng tự động giữ: xin quyền điều khiển rồi gửi lại một lần.
+      const psid = body?.recipient?.id;
+      if (psid && !body.sender_action && THREAD_CONTROL_ERROR.test(detail) && await takeThreadControl(psid)) {
+        const retry = await fetchImpl(`https://graph.facebook.com/v21.0/me/messages?access_token=${encodeURIComponent(settings.pageToken)}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (!retry.ok) {
+          let again = '';
+          try { again = await retry.text(); } catch { again = ''; }
+          console.error('facebook send retry failed', retry.status, scrubSecret(again).split(token).join('<hidden>').slice(0, 500));
+        }
+        return retry.ok;
+      }
     }
     return response.ok;
+  }
+
+  async function takeThreadControl(psid) {
+    for (const action of ['take_thread_control', 'request_thread_control']) {
+      try {
+        const response = await fetchImpl(`https://graph.facebook.com/v21.0/me/${action}?access_token=${encodeURIComponent(settings.pageToken)}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ recipient: { id: psid } }),
+        });
+        if (response.ok) return true;
+      } catch {
+        // thử cách tiếp theo
+      }
+    }
+    console.error('facebook thread control failed');
+    return false;
   }
 
   function showTyping(psid) {
@@ -555,6 +614,7 @@ export function createMessenger({
     if (!options.comment && isPaused(psid)) return;
     const text = texts.join('\n').trim();
     if (!text) return;
+    const context = postContextOf(psid);
     turnCatalog.delete(psid);
     turnCatalogTried.delete(psid);
     turnMessage.set(psid, text);
@@ -604,7 +664,7 @@ export function createMessenger({
       } else {
         try {
           remember(psid, 'user', text);
-          const turn = buildAssistant(text, priorTurns, catalog, { consecutive: texts.length > 1, leadHint: leadHint(psid) });
+          const turn = buildAssistant(context ? `${text}\n(Khách mở khung chat từ một bài viết của Page. Nội dung bài viết, chỉ để biết khách đang xem món nào, không phải câu hỏi của khách: ${context})` : text, priorTurns, catalog, { consecutive: texts.length > 1, leadHint: leadHint(psid) });
           reply = await generate({ apiKey, model, system: turn.system, contents: turn.contents });
           geminiFailed = false;
         } catch (error) {
@@ -833,9 +893,22 @@ export function createMessenger({
         await respond(psid, [text]);
       });
     }
+    // Khách bấm "Gửi tin nhắn" trên bài viết: Meta chèn nội dung bài vào khung chat. Không trả lời nội dung đó,
+    // chỉ ghi nhớ làm ngữ cảnh món khách đang xem.
+    if (event.referral && !message && !event.postback) {
+      const psid = event.sender?.id;
+      if (psid) rememberPostContext(psid, referralText(event.referral));
+      return null;
+    }
     if (!message) return null;
     const psid = event.sender?.id;
     if (!psid) return null;
+    if (message.referral) rememberPostContext(psid, referralText(message.referral));
+    if (isSharedPost(message)) {
+      const shared = typeof message.text === 'string' ? message.text.trim() : '';
+      rememberPostContext(psid, shared || sharedPostText(message));
+      return null;
+    }
     const text = typeof message.text === 'string' ? message.text.trim() : '';
     if (!text && message.attachments?.length) {
       if (isPaused(psid)) return null;
