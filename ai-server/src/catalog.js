@@ -342,6 +342,25 @@ function readBundle(origin) {
   return data;
 }
 
+// Dịp lễ đang chạy do web gửi kèm (PR #131). Không có hoặc sai dạng thì null: bot giữ nguyên cách trả lời.
+export function readHoliday(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const name = clean(raw.name);
+  if (!name) return null;
+  const pct = Number(raw.pct);
+  return {
+    id: clean(raw.id) || name,
+    name,
+    label: clean(raw.label),
+    pct: Number.isInteger(pct) && pct > 0 && pct < 100 ? pct : null,
+    start: clean(raw.start),
+    end: clean(raw.end),
+    endsAt: clean(raw.endsAt),
+    scope: ['all', 'viza', 'custom'].includes(raw.scope) ? raw.scope : 'all',
+    ...(Array.isArray(raw.products) ? { products: raw.products.map(clean).filter(Boolean) } : {}),
+  };
+}
+
 export function createCatalogSource({
   fetchImpl = globalThis.fetch,
   url = process.env.MOCQUA_CATALOG_URL || DEFAULT_URL,
@@ -389,7 +408,7 @@ export function createCatalogSource({
     const orderTiers = Array.isArray(payload.orderTiers)
       ? payload.orderTiers.filter((t) => Number.isInteger(t?.min) && Number.isInteger(t?.pct)).map((t) => ({ min: t.min, pct: t.pct }))
       : [];
-    return { items, combos, orderTiers, ...(Array.isArray(payload.landings) ? { landingsLive: true } : {}), updated: clean(payload.updated), ...(shipping ? { shipping } : {}), promo: readPromo(payload.promo) };
+    return { items, combos, orderTiers, ...(Array.isArray(payload.landings) ? { landingsLive: true } : {}), updated: clean(payload.updated), ...(shipping ? { shipping } : {}), promo: readPromo(payload.promo), holiday: readHoliday(payload.holiday) };
   }
 
   async function pull() {

@@ -3,6 +3,7 @@ import { fold } from './catalog.js';
 import { buildAssistant, CATALOG_WARM, isFirstGreeting, OFF_TOPIC_REPLY, preferLandingLinks, shapeReply, splitMessengerText } from './prompt.js';
 import { asksShopAddress, shopAddressReply } from './shop-info.js';
 import { notifyOwner, scrubSecret } from './telegram.js';
+import { comboMention, holidayGreeting, holidayKey } from './holiday-bot.js';
 
 const HUMAN = ['gap nhan vien', 'goi lai', 'nguoi that'];
 const PAUSE_MS = 60 * 60 * 1000;
@@ -199,6 +200,12 @@ export function createMessenger({
   let geminiAlertGlobalAt = 0;
   // Xin số điện thoại / khách đã để lại số: psid -> { phone, name, turns, askedAtTurn, phones: [] }
   const leads = new Map();
+  // Chào dịp lễ: psid -> danh sách khóa dịp đã chào (lưu bền trong Durable Object).
+  const holidayGreeted = new Map();
+  // Danh mục của lượt trả lời đang xử lý, để câu chào lấy đúng dịp lễ.
+  const turnCatalog = new Map();
+  const turnMessage = new Map();
+  const turnCatalogTried = new Set();
 
   function leadOf(psid) {
     let lead = leads.get(psid);
@@ -363,7 +370,31 @@ export function createMessenger({
   }
 
   // Tin dài hơn giới hạn Messenger (2000 ký tự) được chia thành nhiều tin, không cắt giữa link.
+  // Câu trả lời đầu tiên của khách trong một dịp lễ: mở đầu bằng lời chào dịp đó, một lần mỗi khách mỗi dịp.
+  async function withHolidayGreeting(psid, text) {
+    // Các câu trả lời sớm (địa chỉ, số điện thoại, đơn, gặp nhân viên) chưa tải danh mục: tải ở đây khi cần chào.
+    if (!turnCatalog.has(psid) && !turnCatalogTried.has(psid) && apiKey) {
+      turnCatalogTried.add(psid);
+      try {
+        const loaded = await loadCatalog();
+        if (loaded?.ok !== false) turnCatalog.set(psid, loaded);
+      } catch {
+        // không tải được thì bỏ qua lời chào, không đổi câu trả lời
+      }
+    }
+    const holiday = turnCatalog.get(psid)?.holiday;
+    const key = holidayKey(holiday);
+    if (!key || !String(text || '').trim()) return text;
+    const done = holidayGreeted.get(psid) || [];
+    if (done.includes(key)) return text;
+    const greeting = holidayGreeting(holiday, turnCatalog.get(psid), turnMessage.get(psid) || '');
+    if (!greeting) return text;
+    holidayGreeted.set(psid, [...done, key].slice(-12));
+    return greeting + '\n' + text;
+  }
+
   async function say(psid, text) {
+    text = await withHolidayGreeting(psid, text);
     const parts = splitMessengerText(text, MESSENGER_PART_LIMIT);
     if (!parts.length) return;
     await graph({ recipient: { id: psid }, sender_action: 'typing_on' });
@@ -472,6 +503,9 @@ export function createMessenger({
     if (isPaused(psid)) return;
     const text = texts.join('\n').trim();
     if (!text) return;
+    turnCatalog.delete(psid);
+    turnCatalogTried.delete(psid);
+    turnMessage.set(psid, text);
     if (wantsHuman(text)) {
       rememberPhoneFromHandoff(psid, text);
       await handoff(psid, `Khách nhắn: ${humanNote(text)}`);
@@ -511,6 +545,8 @@ export function createMessenger({
         catalog = { ok: false, items: [] };
       }
       catalogItems = Array.isArray(catalog?.items) ? catalog.items : [];
+      if (catalog?.ok === false) turnCatalog.delete(psid);
+      else turnCatalog.set(psid, catalog);
       if (catalog?.ok === false) {
         catalogDown = true;
       } else {
@@ -540,6 +576,17 @@ export function createMessenger({
       full: true,
     });
     if (!geminiFailed) reply = preferLandingLinks(reply, catalogItems);
+    // Combo tiết kiệm cho món khách hỏi: ghép bằng code, không phụ thuộc Gemini. Không thêm vào câu từ chối ngoài lề.
+    if (turnCatalog.has(psid) && reply && reply !== OFF_TOPIC_REPLY) {
+      const mention = comboMention({ ...turnCatalog.get(psid), items: catalogItems }, text, reply);
+      if (mention) {
+        const lines = reply.split('\n');
+        const askAt = lines.findIndex((line) => asksForPhone(line));
+        if (askAt >= 0) lines.splice(askAt, 0, mention);
+        else lines.push(mention);
+        reply = lines.join('\n');
+      }
+    }
     if (geminiFailed) await notifyGeminiDown(psid, text);
     if (!geminiFailed) {
       const lead = leadOf(psid);
@@ -810,6 +857,7 @@ export function createMessenger({
     catalogAlertGlobalAt,
     catalogItems,
     leads: [...leads],
+    holidayGreeted: [...holidayGreeted],
   });
   handle.importState = (saved) => {
     if (!saved || typeof saved !== 'object') return;
@@ -826,6 +874,7 @@ export function createMessenger({
     fill(sentOrders, saved.sentOrders);
     fill(catalogAlerts, saved.catalogAlerts);
     fill(leads, saved.leads);
+    fill(holidayGreeted, saved.holidayGreeted);
     geminiAlertGlobalAt = Number(saved.geminiAlertGlobalAt) || 0;
     catalogAlertGlobalAt = Number(saved.catalogAlertGlobalAt) || 0;
     if (Array.isArray(saved.catalogItems) && saved.catalogItems.length) catalogItems = saved.catalogItems;
