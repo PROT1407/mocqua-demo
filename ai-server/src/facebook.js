@@ -23,6 +23,7 @@ const LEAD_REPLY = 'Dạ em đã nhận số điện thoại của anh/chị ạ
 const LEAD_ASK_GAP = 3;
 const LEAD_TTL_MS = 24 * 60 * 60 * 1000;
 const MESSENGER_PART_LIMIT = 1900;
+const THREAD_CONTROL_ERROR = /(thread control|thread owner|not the owner|handover|another app|controlling)/i;
 
 // Số điện thoại Việt Nam: 0xxxxxxxxx (10 số) hoặc +84xxxxxxxxx, cho phép cách/chấm/gạch.
 export function findVietnamesePhone(text) {
@@ -166,6 +167,23 @@ export function formatFacebookOrder({ name, phone, address, items, psid }) {
   ].filter(Boolean).join('\n');
 }
 
+
+// Tin là bài viết được chia sẻ / Meta tự chèn khi khách bấm "Gửi tin nhắn" trên bài.
+export function isSharedPost(message) {
+  const list = Array.isArray(message?.attachments) ? message.attachments : [];
+  return list.some((a) => ['post', 'share'].includes(String(a?.type || '').toLowerCase()));
+}
+
+function sharedPostText(message) {
+  const a = (message?.attachments || [])[0] || {};
+  return String(a.title || a.payload?.title || a.description || '').trim();
+}
+
+function referralText(referral) {
+  const ads = referral?.ads_context_data || {};
+  return String(ads.post_id ? `post:${ads.post_id}` : referral?.ref || ads.ad_title || referral?.source || 'post').trim();
+}
+
 export function createMessenger({
   settings,
   generate,
@@ -205,6 +223,15 @@ export function createMessenger({
   // Danh mục của lượt trả lời đang xử lý, để câu chào lấy đúng dịp lễ.
   const turnCatalog = new Map();
   const turnMessage = new Map();
+  const postContext = new Map();
+  function rememberPostContext(psid, text) {
+    postContext.set(psid, { text: String(text || '').slice(0, 600), at: now() });
+  }
+  function postContextOf(psid) {
+    const item = postContext.get(psid);
+    if (!item || now() - item.at > 24 * 60 * 60 * 1000) return '';
+    return item.text;
+  }
   const turnCatalogTried = new Set();
 
   function leadOf(psid) {
@@ -360,7 +387,40 @@ export function createMessenger({
       const token = String(settings.pageToken || '');
       const safe = scrubSecret(detail).split(token).join('<hidden>').slice(0, 500);
       console.error('facebook send failed', response.status, safe);
+      // Cuộc trò chuyện do hộp thư Page hoặc luồng tự động giữ: xin quyền điều khiển rồi gửi lại một lần.
+      const psid = body?.recipient?.id;
+      if (psid && !body.sender_action && THREAD_CONTROL_ERROR.test(detail) && await takeThreadControl(psid)) {
+        const retry = await fetchImpl(`https://graph.facebook.com/v21.0/me/messages?access_token=${encodeURIComponent(settings.pageToken)}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (!retry.ok) {
+          let again = '';
+          try { again = await retry.text(); } catch { again = ''; }
+          console.error('facebook send retry failed', retry.status, scrubSecret(again).split(token).join('<hidden>').slice(0, 500));
+        }
+        return retry.ok;
+      }
     }
+    return response.ok;
+  }
+
+  async function takeThreadControl(psid) {
+    for (const action of ['take_thread_control', 'request_thread_control']) {
+      try {
+        const response = await fetchImpl(`https://graph.facebook.com/v21.0/me/${action}?access_token=${encodeURIComponent(settings.pageToken)}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ recipient: { id: psid } }),
+        });
+        if (response.ok) return true;
+      } catch {
+        // thử cách tiếp theo
+      }
+    }
+    console.error('facebook thread control failed');
+    return false;
   }
 
   function showTyping(psid) {
@@ -393,20 +453,29 @@ export function createMessenger({
     return greeting + '\n' + text;
   }
 
+  // Khi đang trả lời bình luận, mọi tin gửi đi dùng comment_id thay cho PSID.
+  let sendTarget = null;
+  let lastCommentSendOk = true;
+
   async function say(psid, text) {
     text = await withHolidayGreeting(psid, text);
     const parts = splitMessengerText(text, MESSENGER_PART_LIMIT);
     if (!parts.length) return;
-    await graph({ recipient: { id: psid }, sender_action: 'typing_on' });
-    const delay = pace ? (typeof typePaceMs === 'function' ? typePaceMs(parts[0]) : typingDelayMs(parts[0])) : 0;
+    const recipient = sendTarget || { id: psid };
+    if (!sendTarget) await graph({ recipient: { id: psid }, sender_action: 'typing_on' });
+    const delay = pace && !sendTarget ? (typeof typePaceMs === 'function' ? typePaceMs(parts[0]) : typingDelayMs(parts[0])) : 0;
     if (delay > 0) await wait(delay);
+    let ok = true;
     for (const body of parts) {
-      await graph({
-        recipient: { id: psid },
-        messaging_type: 'RESPONSE',
+      const sent = await graph({
+        recipient,
+        ...(sendTarget ? {} : { messaging_type: 'RESPONSE' }),
         message: { text: body, metadata: 'mocqua-bot' },
       });
+      if (sent === false) ok = false;
     }
+    if (sendTarget && !ok) lastCommentSendOk = false;
+    return ok;
   }
 
   async function deliverOrder(psid, text) {
@@ -499,10 +568,53 @@ export function createMessenger({
     }
   }
 
-  async function respond(psid, texts) {
-    if (isPaused(psid)) return;
+  // Trả lời riêng (private reply) cho khách bình luận vào bài viết của Page.
+  // Bình luận không đi qua webhook messages, nên phải gửi bằng comment_id.
+  const commentReplied = new Map();
+  const commentBusy = new Set();
+  async function replyToComment(comment) {
+    const commentId = String(comment?.commentId || '');
+    const text = String(comment?.text || '').trim();
+    if (!commentId || !text) return { sent: false, reason: 'empty' };
+    if (commentReplied.has(commentId) || commentBusy.has(commentId)) return { sent: false, reason: 'duplicate' };
+    commentBusy.add(commentId);
+    const key = `comment:${commentId}`;
+    const previousTarget = sendTarget;
+    sendTarget = { comment_id: commentId };
+    try {
+      const postText = String(comment?.postText || '').trim().slice(0, 600);
+      const asked = postText
+        ? `${text}
+(Khách bình luận vào bài viết của Page. Nội dung bài viết: ${postText})`
+        : `${text}
+(Khách bình luận vào một bài viết của Page.)`;
+      turnCatalog.delete(key);
+      turnCatalogTried.delete(key);
+      lastCommentSendOk = true;
+      await respond(key, [asked], { comment: true });
+      const ok = lastCommentSendOk;
+      // Gửi hỏng (ví dụ thiếu quyền) thì không ghi đã trả lời, để lần gửi lại của Meta còn thử lại.
+      if (ok === false) return { sent: false, reason: 'send-failed' };
+      commentReplied.set(commentId, now());
+      if (commentReplied.size > 500) {
+        for (const [id, at] of commentReplied) {
+          if (now() - at > 7 * 24 * 60 * 60 * 1000) commentReplied.delete(id);
+        }
+      }
+      return { sent: true };
+    } finally {
+      sendTarget = previousTarget;
+      commentBusy.delete(commentId);
+      turnCatalog.delete(key);
+      turnMessage.delete(key);
+    }
+  }
+
+  async function respond(psid, texts, options = {}) {
+    if (!options.comment && isPaused(psid)) return;
     const text = texts.join('\n').trim();
     if (!text) return;
+    const context = postContextOf(psid);
     turnCatalog.delete(psid);
     turnCatalogTried.delete(psid);
     turnMessage.set(psid, text);
@@ -552,7 +664,7 @@ export function createMessenger({
       } else {
         try {
           remember(psid, 'user', text);
-          const turn = buildAssistant(text, priorTurns, catalog, { consecutive: texts.length > 1, leadHint: leadHint(psid) });
+          const turn = buildAssistant(context ? `${text}\n(Khách mở khung chat từ một bài viết của Page. Nội dung bài viết, chỉ để biết khách đang xem món nào, không phải câu hỏi của khách: ${context})` : text, priorTurns, catalog, { consecutive: texts.length > 1, leadHint: leadHint(psid) });
           reply = await generate({ apiKey, model, system: turn.system, contents: turn.contents });
           geminiFailed = false;
         } catch (error) {
@@ -781,9 +893,22 @@ export function createMessenger({
         await respond(psid, [text]);
       });
     }
+    // Khách bấm "Gửi tin nhắn" trên bài viết: Meta chèn nội dung bài vào khung chat. Không trả lời nội dung đó,
+    // chỉ ghi nhớ làm ngữ cảnh món khách đang xem.
+    if (event.referral && !message && !event.postback) {
+      const psid = event.sender?.id;
+      if (psid) rememberPostContext(psid, referralText(event.referral));
+      return null;
+    }
     if (!message) return null;
     const psid = event.sender?.id;
     if (!psid) return null;
+    if (message.referral) rememberPostContext(psid, referralText(message.referral));
+    if (isSharedPost(message)) {
+      const shared = typeof message.text === 'string' ? message.text.trim() : '';
+      rememberPostContext(psid, shared || sharedPostText(message));
+      return null;
+    }
     const text = typeof message.text === 'string' ? message.text.trim() : '';
     if (!text && message.attachments?.length) {
       if (isPaused(psid)) return null;
@@ -806,6 +931,14 @@ export function createMessenger({
       }
     }
     await Promise.all(waits);
+  };
+
+  // Xếp hàng mọi bình luận trên cùng một làn để đích gửi (comment_id) không lẫn giữa các lượt.
+  handle.replyToComment = (comment) => onLane('comment-replies', () => replyToComment(comment));
+  handle.exportCommentReplies = () => [...commentReplied];
+  handle.importCommentReplies = (saved) => {
+    if (!Array.isArray(saved)) return;
+    for (const pair of saved) if (Array.isArray(pair)) commentReplied.set(pair[0], pair[1]);
   };
 
   // Chỉ dùng khi durableBursts: khôi phục cụm tin đã lưu (sau khi Durable Object bị thu hồi).

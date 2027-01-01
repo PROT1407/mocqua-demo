@@ -18,6 +18,9 @@ const MAX_BODY_BYTES = 256 * 1024;
 const STATE_KEY = 'state';
 const BURSTS_KEY = 'bursts';
 const ALARM_SLACK_MS = 250;
+const COMMENT_DO_NAME = 'feed-comments';
+const COMMENT_REPLIES_KEY = 'commentReplies';
+const INBOX_DONE_KEY = 'inboxDone';
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -32,7 +35,7 @@ function psidOf(event) {
     if (event.message.metadata === 'mocqua-bot') return '';
     return String(event.recipient?.id || '');
   }
-  if (event.postback || event.message) return String(event.sender?.id || '');
+  if (event.postback || event.message || event.referral) return String(event.sender?.id || '');
   return '';
 }
 
@@ -41,7 +44,8 @@ function splitByPsid(payload) {
   const groups = new Map();
   if (payload?.object !== 'page') return groups;
   for (const entry of payload.entry || []) {
-    for (const event of entry.messaging || []) {
+    // standby: tin của khách khi app không phải bên đang giữ cuộc trò chuyện (Conversation Routing / hộp thư Page).
+    for (const event of [...(entry.messaging || []), ...(entry.standby || [])]) {
       const psid = psidOf(event);
       if (!psid) continue;
       if (!groups.has(psid)) groups.set(psid, []);
@@ -49,6 +53,27 @@ function splitByPsid(payload) {
     }
   }
   return groups;
+}
+
+// Bình luận vào bài viết của Page đến dưới dạng entry.changes (field feed), không phải messaging.
+function feedComments(payload) {
+  const out = [];
+  if (payload?.object !== 'page') return out;
+  for (const entry of payload.entry || []) {
+    const pageId = String(entry.id || '');
+    for (const change of entry.changes || []) {
+      const value = change?.value;
+      if (change?.field !== 'feed' || !value || value.item !== 'comment' || value.verb !== 'add') continue;
+      const commentId = String(value.comment_id || '');
+      const text = typeof value.message === 'string' ? value.message.trim() : '';
+      const fromId = String(value.from?.id || '');
+      if (!commentId || !text) continue;
+      if (fromId && pageId && fromId === pageId) continue; // Page tự bình luận / trả lời
+      if (value.from?.id && String(value.sender_id || '') === pageId) continue;
+      out.push({ commentId, text, postId: String(value.post_id || ''), fromId, pageId });
+    }
+  }
+  return out;
 }
 
 function payloadFor(items) {
@@ -62,6 +87,12 @@ function payloadFor(items) {
 }
 
 export default {
+  async scheduled(event, env, ctx) {
+    if (String(env.INBOX_POLL || '') !== 'on') return;
+    const stub = env.CONVERSATIONS.get(env.CONVERSATIONS.idFromName(COMMENT_DO_NAME));
+    ctx.waitUntil(stub.pollInbox());
+  },
+
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
@@ -100,6 +131,17 @@ export default {
       return json({ ok: true });
     }
 
+    const comments = feedComments(payload);
+    if (comments.length) {
+      ctx.waitUntil((async () => {
+        try {
+          const stub = env.CONVERSATIONS.get(env.CONVERSATIONS.idFromName(COMMENT_DO_NAME));
+          await stub.handleComments(comments);
+        } catch (error) {
+          console.error('facebook comment', String(error?.message || 'error').replace(/access_token=[^&\s]+/gi, 'access_token=<hidden>'));
+        }
+      })());
+    }
     const groups = splitByPsid(payload);
     if (groups.size) {
       ctx.waitUntil(Promise.all([...groups].map(async ([psid, items]) => {
@@ -202,6 +244,139 @@ export class Conversation extends DurableObject {
     const due = messenger.nextBurstDueAt();
     if (due != null) await this.storage().setAlarm(Math.max(due, Date.now() + ALARM_SLACK_MS));
     else await this.storage().deleteAlarm();
+  }
+
+  async postText(postId, token) {
+    if (!postId || !token) return '';
+    try {
+      const response = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(postId)}?fields=message&access_token=${encodeURIComponent(token)}`);
+      if (!response.ok) return '';
+      const data = await response.json();
+      return typeof data?.message === 'string' ? data.message : '';
+    } catch {
+      return '';
+    }
+  }
+
+
+  // Dự phòng: Meta không gửi webhook cho một số cuộc trò chuyện (ví dụ khách nhắn từ bài viết khi hộp thư Page
+  // đang giữ cuộc trò chuyện, hoặc app chưa đăng ký standby). Mỗi 5 phút đọc các hội thoại Messenger của Page
+  // và trả lời tin khách chưa được trả lời. Chỉ xét tin từ INBOX_POLL_SINCE trở đi.
+  async pollInbox() {
+    const token = facebookSettings(this.env).pageToken;
+    if (!token) return;
+    const pageId = String(this.env.FB_PAGE_ID || '1441431622387090');
+    const since = Date.parse(String(this.env.INBOX_POLL_SINCE || '')) || Date.now();
+    const url = `https://graph.facebook.com/v21.0/${pageId}/conversations?platform=messenger&fields=participants,updated_time,messages.limit(12){id,message,from,created_time,shares{name,description},attachments{mime_type,name}}&limit=25`;
+    let data;
+    try {
+      const response = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
+      if (!response.ok) {
+        // Trường shares/attachments có thể không được hỗ trợ: thử lại với danh sách trường cơ bản.
+        const basic = await fetch(url.replace(',shares{name,description},attachments{mime_type,name}', ''), { headers: { authorization: `Bearer ${token}` } }).catch(() => null);
+        if (basic?.ok) {
+          data = await basic.json();
+        } else {
+        let detail = '';
+        try { detail = await response.text(); } catch { detail = ''; }
+        console.error('inbox poll failed', response.status, detail.split(token).join('<hidden>').slice(0, 300));
+        return;
+        }
+      } else {
+        data = await response.json();
+      }
+    } catch (error) {
+      console.error('inbox poll failed', String(error?.message || 'error').split(token).join('<hidden>'));
+      return;
+    }
+    const storage = this.storage();
+    const done = new Set((await storage.get(INBOX_DONE_KEY)) || []);
+    const jobs = [];
+    let conversations = 0;
+    for (const conv of data?.data || []) {
+      conversations += 1;
+      const msgs = (conv?.messages?.data || []).map((m) => ({
+        id: String(m?.id || ''),
+        text: typeof m?.message === 'string' ? m.message.trim() : '',
+        shared: Boolean((m?.shares?.data || []).length),
+        shareText: (m?.shares?.data || []).map((x) => [x?.name, x?.description].filter(Boolean).join(' ')).join(' ').trim(),
+        from: String(m?.from?.id || ''),
+        at: Date.parse(m?.created_time || '') || 0,
+      })).sort((a, b) => a.at - b.at);
+      if (!msgs.length) continue;
+      // Khách là người tham gia không phải Page.
+      const customer = (conv?.participants?.data || []).map((p) => String(p?.id || '')).find((id) => id && id !== pageId)
+        || (msgs.find((m) => m.from && m.from !== pageId) || {}).from || '';
+      if (!customer) continue;
+      // Các tin của khách ở cuối hội thoại (sau tin cuối cùng của Page), chưa được trả lời.
+      const pending = [];
+      for (let i = msgs.length - 1; i >= 0; i -= 1) {
+        if (msgs[i].from === pageId) break;
+        if (msgs[i].from === customer) pending.unshift(msgs[i]);
+      }
+      // Nội dung bài viết Meta tự chèn khi khách bấm "Gửi tin nhắn": không trả lời, chỉ làm ngữ cảnh.
+      const sharedPosts = msgs.filter((m) => m.from === customer && m.shared);
+      const context = (sharedPosts.length ? (sharedPosts[sharedPosts.length - 1].shareText || sharedPosts[sharedPosts.length - 1].text) : '').slice(0, 600);
+      const fresh = pending.filter((m) => m.id && m.text && !m.shared && m.at >= since && !done.has(m.id));
+      if (!fresh.length) continue;
+      // Chờ ít nhất 90 giây để webhook thường (nếu có tới) trả lời trước, tránh trả lời hai lần.
+      if (Date.now() - fresh[fresh.length - 1].at < 90 * 1000) continue;
+      jobs.push({ customer, ids: fresh.map((m) => m.id), texts: fresh.map((m) => m.text), context });
+    }
+    console.log('inbox poll ok', conversations, jobs.length);
+    for (const job of jobs) {
+      for (const id of job.ids) done.add(id);
+      await storage.put(INBOX_DONE_KEY, [...done].slice(-2000));
+      try {
+        const stub = this.env.CONVERSATIONS.get(this.env.CONVERSATIONS.idFromName(job.customer));
+        await stub.answerPolled(job.customer, job.texts, job.context);
+      } catch (error) {
+        console.error('inbox poll reply failed', String(error?.message || 'error'));
+      }
+    }
+  }
+
+  // Trả lời tin khách lấy từ hội thoại khi webhook không tới. Bỏ qua nếu bot đã ghi nhận đúng tin đó (webhook đã xử lý).
+  async answerPolled(psid, texts, context = '') {
+    const messenger = await this.messengerFor();
+    try {
+      const state = messenger.exportState();
+      const turns = (state.history || []).find(([id]) => id === psid)?.[1]?.turns || [];
+      const seen = new Set(turns.filter((t) => t.role === 'user').map((t) => String(t.text || '').trim()));
+      const bursts = messenger.exportBursts() || {};
+      if (bursts[psid]) return;
+      const todo = (texts || []).map((t) => String(t || '').trim()).filter((t) => t && !seen.has(t));
+      if (!todo.length) return;
+      const pageId = String(this.env.FB_PAGE_ID || '1441431622387090');
+      const messaging = todo.map((text) => ({ sender: { id: psid }, recipient: { id: pageId }, message: { text } }));
+      if (context) messaging.unshift({ sender: { id: psid }, recipient: { id: pageId }, message: { text: context, attachments: [{ type: 'post', payload: { url: 'https://www.facebook.com/' } }] } });
+      const payload = { object: 'page', entry: [{ messaging }] };
+      await messenger(payload);
+      await messenger.idle();
+      await messenger.flushDueBursts();
+      await messenger.idle();
+      console.log('inbox poll answered', todo.length);
+    } catch (error) {
+      console.error('facebook poll', String(error?.message || 'error'));
+    }
+    await this.save(messenger);
+  }
+
+  async handleComments(comments) {
+    const messenger = await this.messengerFor();
+    const saved = (await this.storage().get(COMMENT_REPLIES_KEY)) || [];
+    messenger.importCommentReplies(saved);
+    const token = facebookSettings(this.env).pageToken;
+    for (const comment of comments || []) {
+      try {
+        const text = comment.postText || await this.postText(comment.postId, token);
+        await messenger.replyToComment({ ...comment, postText: text });
+      } catch (error) {
+        console.error('facebook comment', String(error?.message || 'error').replace(/access_token=[^&\s]+/gi, 'access_token=<hidden>'));
+      }
+    }
+    await this.storage().put(COMMENT_REPLIES_KEY, messenger.exportCommentReplies());
+    await this.save(messenger);
   }
 
   async handleEvents(psid, payload) {
