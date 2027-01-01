@@ -45,6 +45,16 @@
       "sku": "VZ-VZ-CB2SK-200",
       "fbPostId": "1441431622387090_122121298299557522",
       "at": "2026-12-31T20:17:36.029Z"
+    },
+    {
+      "date": "2027-01-01",
+      "slot": "morning",
+      "theme": "binh-luan",
+      "opener": "sáng nay góc nhỏ",
+      "productId": "xoai-say-thang-hoa",
+      "sku": "MQ-THXO-120-CH",
+      "fbPostId": "1441431622387090_122121426441557522",
+      "at": "2027-01-01T08:40:38.554Z"
     }
   ],
   "drafts": [
@@ -242,12 +252,14 @@
         }
       },
       "opener": "sáng nay góc nhỏ",
-      "status": "pending",
+      "status": "posted",
       "createdAt": "2027-01-01T07:40:27.854Z",
       "telegramKind": "photo",
       "telegramChatIndex": 0,
       "telegramMessageId": 67,
-      "sentAt": "2027-01-01T07:40:30.231Z"
+      "sentAt": "2027-01-01T07:40:30.231Z",
+      "fbPostId": "1441431622387090_122121426441557522",
+      "postedAt": "2027-01-01T08:40:38.554Z"
     }
   ]
 }
