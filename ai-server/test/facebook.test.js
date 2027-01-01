@@ -260,7 +260,7 @@ test('webhook trả 200 ngay, gom một tin sau khoảng 4 giây', { timeout: 40
     assert.equal(calls.generate, 0);
     await clock.advance(1);
     assert.equal(calls.generate, 1);
-    assert.deepEqual(replies(calls), ['Giá lấy từ danh mục.']);
+    assert.deepEqual(replies(calls), ['Dạ Mộc Quả chào anh/chị ạ 🌿\nGiá lấy từ danh mục.']);
     assert.equal(calls.graph.find((body) => body.message?.text).message.metadata, 'mocqua-bot');
     assert.match(calls.prompts[0], /Tin nhắn khách nằm giữa hai dấu/);
     assert.doesNotMatch(calls.prompts[0], /vài tin liên tiếp/);
@@ -298,7 +298,7 @@ test('vài tin sát nhau thành một lần gọi Gemini', { timeout: 4000 }, as
     await clock.advance(4000);
     assert.equal(calls.generate, 1);
     assert.equal(loads, 1);
-    assert.deepEqual(replies(calls), ['Giá lấy từ danh mục.']);
+    assert.deepEqual(replies(calls), ['Dạ Mộc Quả chào anh/chị ạ 🌿\nGiá lấy từ danh mục.']);
     assert.match(calls.prompts[0], /vài tin liên tiếp/);
     assert.match(calls.prompts[0], /<<<\nchào shop\ncó xoài ko\ngiá sao\n>>>/);
     assert.match(calls.systems[0], /145000/);
@@ -309,7 +309,7 @@ test('vài tin sát nhau thành một lần gọi Gemini', { timeout: 4000 }, as
     assert.equal(calls.generate, 2);
     assert.equal(loads, 2);
     assert.match(calls.prompts[1], /Khách: chào shop\ncó xoài ko\ngiá sao/);
-    assert.match(calls.prompts[1], /Mộc Quả: Giá lấy từ danh mục/);
+    assert.match(calls.prompts[1], /Mộc Quả: (Dạ Mộc Quả chào anh\/chị ạ 🌿\n)?Giá lấy từ danh mục/);
     assert.doesNotMatch(calls.prompts[1], /vài tin liên tiếp/);
     await app.locals.drainFacebook();
   });
@@ -431,7 +431,7 @@ test('2 đến 5 tin sát nhau vẫn được trả lời bình thường', { ti
     }
     await clock.advance(4000);
     assert.equal(calls.generate, 1);
-    assert.deepEqual(replies(calls), ['Giá lấy từ danh mục.']);
+    assert.deepEqual(replies(calls), ['Dạ Mộc Quả chào anh/chị ạ 🌿\nGiá lấy từ danh mục.']);
     assert.equal(calls.prompts[0].includes('chào shop') && calls.prompts[0].includes('ship sao'), true);
     await app.locals.drainFacebook();
   });
@@ -599,7 +599,7 @@ test('Gemini lỗi thì báo chủ một lần và trả lời ấm cho khách',
     await send(base, textEvent('U20', 'có xoài access_token=leaked-token'));
     await clock.advance(4000);
     assert.equal(hits, 1);
-    assert.deepEqual(replies(calls), [WARM_FALLBACK]);
+    assert.deepEqual(replies(calls), ['Dạ Mộc Quả chào anh/chị ạ 🌿\n' + WARM_FALLBACK]);
     assert.equal(calls.owner.length, 1);
     assert.match(calls.owner[0], /Gemini lỗi/);
     assert.match(calls.owner[0], /PSID: U20/);
@@ -647,7 +647,7 @@ test('thiếu khóa hoặc danh mục lỗi cũng báo chủ, Gemini ổn thì k
     await send(base, textEvent('U30', 'có xoài không'));
     await missing.clock.advance(4000);
     assert.equal(missing.calls.generate, 0);
-    assert.deepEqual(replies(missing.calls), [WARM_FALLBACK]);
+    assert.deepEqual(replies(missing.calls), ['Dạ Mộc Quả chào anh/chị ạ 🌿\n' + WARM_FALLBACK]);
     assert.equal(missing.calls.owner.length, 1);
     assert.match(missing.calls.owner[0], /PSID: U30/);
     assert.doesNotMatch(missing.calls.owner[0], /test-key/);
@@ -664,7 +664,7 @@ test('thiếu khóa hoặc danh mục lỗi cũng báo chủ, Gemini ổn thì k
     await send(base, textEvent('U31', 'giá mít'));
     await broken.clock.advance(4000);
     assert.equal(broken.calls.generate, 0);
-    assert.deepEqual(replies(broken.calls), [CATALOG_WARM]);
+    assert.deepEqual(replies(broken.calls), ['Dạ Mộc Quả chào anh/chị ạ 🌿\n' + CATALOG_WARM]);
     assert.match(broken.calls.owner[0], /danh mục/);
     assert.match(broken.calls.owner[0], /PSID: U31/);
     assert.doesNotMatch(broken.calls.owner[0], /shop-down|access_token=nope/);
@@ -676,7 +676,7 @@ test('thiếu khóa hoặc danh mục lỗi cũng báo chủ, Gemini ổn thì k
   await withServer(ok.app, async (base) => {
     await send(base, textEvent('U32', 'có xoài không'));
     await ok.clock.advance(4000);
-    assert.deepEqual(replies(ok.calls), ['Giá lấy từ danh mục.']);
+    assert.deepEqual(replies(ok.calls), ['Dạ Mộc Quả chào anh/chị ạ 🌿\nGiá lấy từ danh mục.']);
     assert.deepEqual(ok.calls.owner, []);
     await ok.app.locals.drainFacebook();
   });

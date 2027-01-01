@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
-import { fold } from './catalog.js';
+import { fold, relatedItems } from './catalog.js';
 import { buildAssistant, CATALOG_WARM, isFirstGreeting, OFF_TOPIC_REPLY, preferLandingLinks, shapeReply, splitMessengerText } from './prompt.js';
-import { asksShopAddress, shopAddressReply } from './shop-info.js';
+import { asksShopAddress, shopAddressReply, shopInfo } from './shop-info.js';
 import { notifyOwner, scrubSecret } from './telegram.js';
 import { comboMention, holidayGreeting, holidayKey } from './holiday-bot.js';
 
@@ -184,6 +184,48 @@ function referralText(referral) {
   return String(ads.post_id ? `post:${ads.post_id}` : referral?.ref || ads.ad_title || referral?.source || 'post').trim();
 }
 
+
+function shopContactLine() {
+  const phones = (shopInfo.phones || []).map((p) => p.display).filter(Boolean);
+  if (!phones.length) return '';
+  return `📞 Hotline/Zalo Mộc Quả: ${phones.join(' · ')}`;
+}
+
+function money(value) {
+  return `${Number(value).toLocaleString('vi-VN')}đ`;
+}
+
+// Món trong bài viết khách bấm "Gửi tin nhắn": khớp theo tên món xuất hiện trong nội dung bài.
+export function productFromPost(items, context) {
+  const hay = ` ${fold(context).replace(/[^a-z0-9]+/g, ' ')} `;
+  if (hay.trim().length < 3) return null;
+  let best = null;
+  for (const item of items || []) {
+    const name = fold(item?.name).replace(/[^a-z0-9]+/g, ' ').trim();
+    if (name.length < 4 || !hay.includes(` ${name} `)) continue;
+    if (!best || name.length > best.len) best = { item, len: name.length };
+  }
+  if (best) return best.item;
+  // Không có tên món nguyên vẹn: chỉ nhận khi một món khớp từ khóa rõ (ví dụ "thơm sấy", "#ThomSay").
+  const compact = fold(context).replace(/[^a-z0-9]+/g, '');
+  const related = relatedItems(items || [], context, 6).filter((item) => !item.oos);
+  for (const item of related) {
+    const words = fold(item?.name).replace(/[^a-z0-9]+/g, ' ').split(' ').filter((w) => w.length >= 3);
+    const hits = words.filter((w) => compact.includes(w));
+    if (words.length && hits.length >= Math.min(2, words.length)) return item;
+  }
+  return null;
+}
+
+function productIntro(item) {
+  if (!item) return '';
+  const price = Number.isInteger(item.landingPrice) && item.landingPrice > 0 ? item.landingPrice : item.price;
+  const link = item.landingUrl || item.url || '';
+  const pack = item.weight ? ` ${item.weight}` : '';
+  const priceText = Number.isInteger(price) && price > 0 ? ` giá ${money(price)}` : '';
+  return `Anh/chị đang xem ${item.name}${pack}${priceText} phải không ạ?${link ? `\n${link}` : ''}`;
+}
+
 export function createMessenger({
   settings,
   generate,
@@ -224,6 +266,8 @@ export function createMessenger({
   const turnCatalog = new Map();
   const turnMessage = new Map();
   const postContext = new Map();
+  // Khách đã được bot chào (một lần mỗi khách, lưu bền).
+  const welcomed = new Set();
   function rememberPostContext(psid, text) {
     postContext.set(psid, { text: String(text || '').slice(0, 600), at: now() });
   }
@@ -676,8 +720,9 @@ export function createMessenger({
     }
     if (catalogDown) {
       remember(psid, 'user', text);
-      remember(psid, 'model', CATALOG_WARM);
-      await say(psid, CATALOG_WARM);
+      const warm = await withWelcome(psid, CATALOG_WARM, priorTurns, true);
+      remember(psid, 'model', warm);
+      await say(psid, warm);
       await notifyCatalogDown(psid, text);
       return;
     }
@@ -708,6 +753,8 @@ export function createMessenger({
       if (!hint && !lead.phone && reply && reply !== OFF_TOPIC_REPLY && !asksForPhone(reply)
           && /https?:\/\/(?:www\.)?mocqua\.com\/(?:m|san-pham)\//.test(reply)) {
         reply += '\nAnh/chị cần em tư vấn thêm hoặc muốn đặt hàng, cứ để lại số điện thoại để Mộc Quả gọi lại hỗ trợ nhé.';
+        const contact = shopContactLine();
+        if (contact && !reply.includes(contact)) reply += `\n${contact}`;
       }
       if (asksForPhone(reply)) {
         if (hint && !/(muốn mua|mua|đặt|lấy|chốt|order)/iu.test(text)) {
@@ -720,8 +767,36 @@ export function createMessenger({
         if (!lead.phone && asksForPhone(reply)) lead.askedAtTurn = lead.turns;
       }
     }
+    reply = await withWelcome(psid, reply, priorTurns, geminiFailed);
     remember(psid, 'model', reply);
     await say(psid, reply);
+  }
+
+  // Lời chào của bot ở tin đầu tiên của khách (thay cho tin chào tự động của Meta).
+  // Khách đến từ bài viết sản phẩm: nhắc ngắn món đó kèm link landing/trang món và giá từ danh mục.
+  async function withWelcome(psid, reply, priorTurns, geminiFailed) {
+    if (welcomed.has(psid) || (priorTurns && priorTurns.length) || !String(reply || '').trim()) return reply;
+    welcomed.add(psid);
+    if (reply === OFF_TOPIC_REPLY) return reply;
+    const lines = ['Dạ Mộc Quả chào anh/chị ạ 🌿'];
+    const context = postContextOf(psid);
+    if (context && !geminiFailed) {
+      let items = catalogItems;
+      const cached = turnCatalog.get(psid);
+      if (cached && Array.isArray(cached.items)) items = cached.items;
+      else if (!items.length) {
+        try {
+          const loaded = await loadCatalog();
+          if (loaded?.ok !== false && Array.isArray(loaded?.items)) items = loaded.items;
+        } catch {
+          // không có danh mục thì chỉ chào
+        }
+      }
+      const intro = productIntro(productFromPost(items, context));
+      if (intro && !String(reply).includes(intro.split('\n')[0])) lines.push(intro);
+    }
+    if (fold(reply).startsWith('da moc qua chao')) return reply;
+    return `${lines.join('\n')}\n${reply}`;
   }
 
   function takeBurst(psid) {
@@ -991,6 +1066,8 @@ export function createMessenger({
     catalogItems,
     leads: [...leads],
     holidayGreeted: [...holidayGreeted],
+    postContext: [...postContext],
+    welcomed: [...welcomed],
   });
   handle.importState = (saved) => {
     if (!saved || typeof saved !== 'object') return;
@@ -1008,6 +1085,9 @@ export function createMessenger({
     fill(catalogAlerts, saved.catalogAlerts);
     fill(leads, saved.leads);
     fill(holidayGreeted, saved.holidayGreeted);
+    fill(postContext, saved.postContext);
+    welcomed.clear();
+    if (Array.isArray(saved.welcomed)) for (const id of saved.welcomed) welcomed.add(id);
     geminiAlertGlobalAt = Number(saved.geminiAlertGlobalAt) || 0;
     catalogAlertGlobalAt = Number(saved.catalogAlertGlobalAt) || 0;
     if (Array.isArray(saved.catalogItems) && saved.catalogItems.length) catalogItems = saved.catalogItems;
