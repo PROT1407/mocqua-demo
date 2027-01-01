@@ -1,6 +1,7 @@
 // Tự đăng bài lên Fanpage Mộc Quả – phần chọn chủ đề, chọn món, viết caption (không gọi mạng ngoài Gemini).
 // Chạy trong GitHub Actions (scripts/fb-autopost.mjs). Không bịa giá: mọi giá lấy từ danh mục đang bán.
 
+import { activeSeason, seasonalPrompt, splitSeasonal } from './fb-autopost-season.mjs';
 import { storyFood, storyHashtags, storyPrompt, storyTemplate, storyProblem, storyTimeProblem } from './fb-autopost-story.mjs';
 
 export const THEMES = ['qua-tet', 'san-pham', 'kien-thuc', 'binh-luan', 'tang-ai'];
@@ -636,7 +637,7 @@ export async function writeWithGemini(options) {
   return { caption: '', reason: last.reason + ' (đã thử lại 1 lần)' };
 }
 
-async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetchImpl = globalThis.fetch, timeoutMs = 25000, openerHint = '', recent = [], slot = '', retry = false }, previousReason = '') {
+async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetchImpl = globalThis.fetch, timeoutMs = 25000, openerHint = '', recent = [], slot = '', retry = false, seasonal = false, seasonRecent = [] }, previousReason = '') {
   if (!apiKey) return { caption: '', reason: 'thiếu GEMINI_API_KEY' };
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   try {
@@ -644,7 +645,7 @@ async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetch
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: geminiPrompt(theme, facts, dateStr, { openerHint, recent, slot, retry }) + (previousReason ? '\nViết lại bài mới. Bài trước bị loại vì: ' + previousReason + '.' : '') }] }],
+        contents: [{ role: 'user', parts: [{ text: geminiPrompt(theme, facts, dateStr, { openerHint, recent, slot, retry }) + (previousReason ? '\nViết lại bài mới. Bài trước bị loại vì: ' + previousReason + '.' : '') + (seasonal && activeSeason(dateStr) ? '\n\n' + seasonalPrompt({ dateStr, slot, theme, recent: seasonRecent }) : '') }] }],
         generationConfig: theme === 'cau-chuyen' ? { temperature: 0.95, maxOutputTokens: 1400 } : { temperature: 0.7, maxOutputTokens: 600 },
       }),
       signal: AbortSignal.timeout(timeoutMs),
@@ -652,7 +653,9 @@ async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetch
     if (!res.ok) return { caption: '', reason: 'Gemini HTTP ' + res.status };
     const data = await res.json();
     const parts = data?.candidates?.[0]?.content?.parts || [];
-    const text = parts.filter((p) => p && !p.thought && p.text).map((p) => p.text).join('\n');
+    const rawText = parts.filter((p) => p && !p.thought && p.text).map((p) => p.text).join('\n');
+    const separated = seasonal && activeSeason(dateStr) ? splitSeasonal(rawText) : { body: rawText, greeting: '' };
+    const text = separated.body;
     const body = stripHashtags(text);
     // Kiểm tra cả hashtag gốc: cụm bị cấm vẫn bị loại dù Gemini đặt trong hashtag.
     const claim = bannedClaim(text, facts);
@@ -663,7 +666,7 @@ async function generateCaptionOnce({ apiKey, model, theme, facts, dateStr, fetch
     const caption = body ? body + '\n' + (theme === 'cau-chuyen' ? storyHashtags(facts, dateStr) : hashtagsFor(facts)) : '';
     const bad = validateCaption(caption, theme, facts, dateStr) || (repeatedOpener(caption, recent) ? 'trùng 4 từ mở đầu với bài gần đây' : '') || slotCaptionProblem(caption, slot, facts, theme);
     if (bad) return { caption: '', reason: 'caption Gemini không đạt: ' + bad };
-    return { caption, reason: '' };
+    return { caption, reason: '', ...(separated.greeting ? { greeting: separated.greeting } : {}) };
   } catch (error) {
     return { caption: '', reason: 'Gemini lỗi: ' + (error?.name || 'error') };
   }

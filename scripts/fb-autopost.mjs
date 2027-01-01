@@ -23,6 +23,8 @@ import {
 } from './fb-autopost-approval.mjs';
 import { telegramConfig, telegramCall, webhookBlocksPolling } from './fb-autopost-telegram.mjs';
 import { STORY_STYLES } from './fb-autopost-story.mjs';
+import { addSeasonalGreeting, recentSeasonal, NEWYEAR_MESSAGE, messageKey } from './fb-autopost-season.mjs';
+import { bannedClaim, slotCaptionProblem } from './fb-autopost-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CATALOG_BRANCH = process.env.FB_CATALOG_BRANCH || 'catalog-live';
@@ -115,7 +117,7 @@ function saveState(state) {
       const commit = execFileSync('git', argv, { cwd: ROOT, env: identity, encoding: 'utf8' }).trim();
       git(['push', '--quiet', 'origin', commit + ':refs/heads/' + STATE_BRANCH]);
       log('Đã ghi lịch sử đăng lên nhánh ' + STATE_BRANCH + '.');
-      return;
+      return true;
     } catch (error) {
       lastError = String(error?.stderr || error?.message || 'error')
         .replace(/https?:\/\/[^\s/@]+@/g, 'https://***@')
@@ -305,8 +307,10 @@ async function preparePost({ catalog, snapshot, state, today, slot, forced = '',
 
   const recent = recentOpeners(pickState);
   if (rewrite?.opener) recent.push(rewrite.opener);
-  const gem = await writeWithGemini({ apiKey: (process.env.GEMINI_API_KEY || '').trim(), model: MODEL, theme, facts, dateStr: today, recent, slot });
-  const caption = gem.caption || variedTemplateCaption(theme, facts, today, recent, slot);
+  const gem = await writeWithGemini({ apiKey: (process.env.GEMINI_API_KEY || '').trim(), model: MODEL, theme, facts, dateStr: today, recent, slot, seasonal: true, seasonRecent: recentSeasonal(state) });
+  const baseCaption = gem.caption || variedTemplateCaption(theme, facts, today, recent, slot);
+  const seasonal = addSeasonalGreeting(baseCaption, { dateStr: today, slot, theme, facts, generated: gem.greeting || '', recent: recentSeasonal(state), validate: (g) => bannedClaim(g, facts || {}) || slotCaptionProblem(g, slot, facts, theme) });
+  const caption = seasonal.caption;
   log(gem.caption ? `Caption: Gemini (${MODEL})` : `Caption: mẫu có sẵn (${gem.reason})`);
 
   const image = facts.image;
@@ -322,7 +326,7 @@ async function preparePost({ catalog, snapshot, state, today, slot, forced = '',
   log('-------------------');
   log('Link: ' + facts.url);
 
-  return { theme, facts, caption, image, reach, landingReach };
+  return { theme, facts, caption, image, reach, landingReach, seasonalGreeting: seasonal.greeting };
 }
 
 
@@ -497,6 +501,7 @@ function storeDraft(state, { date, slot, prepared, version }) {
     landingSlug: facts.landingSlug,
     landingId: facts.landingId,
     opener: openerOf(prepared.caption),
+    ...(prepared.seasonalGreeting ? { seasonalGreeting: prepared.seasonalGreeting } : {}),
     status: 'pending',
     createdAt: new Date().toISOString(),
     ...storyStateFields(facts),
@@ -548,6 +553,7 @@ async function publishDraft(draft, { catalog, mediaDir, state }) {
     slot: draft.slot,
     theme: draft.theme,
     opener: draft.opener || openerOf(draft.caption),
+    ...(draft.seasonalGreeting ? { seasonalGreeting: draft.seasonalGreeting } : {}),
     productId: draft.productId,
     sku: draft.sku,
     ...(draft.landingSlug ? { landingId: draft.landingId, landingSlug: draft.landingSlug } : {}),
@@ -649,10 +655,141 @@ function slotInstantSafe(draft) {
   return Date.parse(draft.date + 'T' + hh + ':' + mm + ':00+07:00');
 }
 
+async function publishMessage(today) {
+  const pageId = (process.env.FB_PAGE_ID || '').trim();
+  const token = (process.env.FB_PAGE_ACCESS_TOKEN || '').trim();
+  const safe = (value) => {
+    let out = String(value || '');
+    for (const secret of [token, process.env.TELEGRAM_BOT_TOKEN || ''].filter(Boolean)) out = out.split(secret).join('***');
+    return out.slice(0, 400);
+  };
+  const custom = String(process.env.FB_MESSAGE_TEXT || '').trim();
+  const caption = custom || NEWYEAR_MESSAGE;
+  const key = messageKey(custom);
+  if (caption.length > 5000) {
+    log('::error::Thông điệp quá dài.');
+    return 1;
+  }
+  log('Chế độ: message – thông điệp riêng, không dùng khung giờ đăng tự động.');
+  log('----- CAPTION -----');
+  log(caption);
+  log('-------------------');
+  if (DRY) {
+    log('Chạy thử xong: không đăng lên Facebook, không ghi lịch sử.');
+    return 0;
+  }
+  if (process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch') {
+    log('::error::Thông điệp riêng chỉ được đăng khi chạy tay workflow.');
+    return 1;
+  }
+  if (!pageId || !token || pageId !== '1441431622387090') {
+    log('::error::Thiếu secret Facebook hoặc FB_PAGE_ID không phải trang Mộc Quả.');
+    return 1;
+  }
+
+  // Đọc lịch sử trực tiếp; nếu không đọc được thì dừng để không đăng trùng hoặc ghi đè lịch sử.
+  let state;
+  try {
+    if (!fetchBranch(CATALOG_BRANCH) || !fetchBranch(STATE_BRANCH)) throw new Error('không đọc được nhánh dữ liệu');
+    const store = JSON.parse(showFile(CATALOG_BRANCH, 'store.json').toString('utf8'));
+    if (store?.fbAutoPost !== true) throw new Error('công tắc tự đăng Fanpage trong admin đang tắt');
+    state = normalizeState(JSON.parse(showFile(STATE_BRANCH, STATE_FILE).toString('utf8')));
+  } catch (error) {
+    log('::error::Không đăng thông điệp: ' + safe(error?.message || error));
+    return 1;
+  }
+  state.messages = Array.isArray(state.messages) ? state.messages : [];
+  const existing = state.messages.find((m) => m && m.key === key);
+  if (existing) {
+    if (existing.status === 'posted') {
+      log('Thông điệp này đã đăng, không đăng lại. Link: ' + existing.permalink);
+      return 0;
+    }
+    log('::error::Lần đăng trước của thông điệp này chưa rõ kết quả. Kiểm tra Fanpage trước khi xử lý tiếp.');
+    return 1;
+  }
+
+  const entry = { key, date: today, theme: 'thong-diep', status: 'publishing', caption, runId: process.env.GITHUB_RUN_ID || '', at: new Date().toISOString() };
+  state.messages.push(entry);
+  if (!saveState(state)) {
+    log('::error::Chưa ghi được lịch sử nên không đăng thông điệp.');
+    return 1;
+  }
+
+  let res;
+  let data;
+  try {
+    res = await fetch(GRAPH + '/' + encodeURIComponent(pageId) + '/feed', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + token, 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ message: caption }),
+      signal: AbortSignal.timeout(60000),
+    });
+    data = await res.json().catch(() => ({}));
+  } catch (error) {
+    log('::error::Chưa rõ Facebook đã đăng thông điệp hay chưa: ' + safe(error?.message || error?.name));
+    return 1;
+  }
+  if (!res.ok || data.error || !data.id) {
+    log('::error::Facebook từ chối thông điệp: ' + safe(data?.error?.message || ('HTTP ' + res.status)));
+    // Chỉ cho phép thử lại khi Facebook từ chối rõ ràng.
+    if (res.status >= 400 && res.status < 500 && data.error) {
+      state.messages = state.messages.filter((m) => m !== entry);
+      saveState(state);
+    }
+    return 1;
+  }
+
+  entry.status = 'posted';
+  entry.fbPostId = data.id;
+  entry.at = new Date().toISOString();
+  entry.permalink = 'https://www.facebook.com/' + data.id;
+  let saved = saveState(state);
+  try {
+    const check = await fetch(GRAPH + '/' + encodeURIComponent(data.id) + '?fields=permalink_url', {
+      headers: { authorization: 'Bearer ' + token },
+      signal: AbortSignal.timeout(20000),
+    });
+    const info = await check.json().catch(() => ({}));
+    if (check.ok && typeof info.permalink_url === 'string' && /^https:\/\/(www\.)?facebook\.com\//.test(info.permalink_url)) {
+      entry.permalink = info.permalink_url;
+      saved = saveState(state) && saved;
+    }
+  } catch {
+    log('::warning::Không đọc được permalink, dùng link từ mã bài.');
+  }
+  log('Đã đăng thông điệp lên Fanpage. Mã bài: ' + data.id);
+  log('Link bài đăng: ' + entry.permalink);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, 'Đã đăng thông điệp Fanpage Mộc Quả: ' + entry.permalink + '\n'); } catch { /* bỏ qua */ }
+  }
+
+  const cfg = telegramConfig();
+  if (cfg.enabled) {
+    for (const chatId of cfg.chatIds) {
+      try {
+        await telegramCall(cfg.token, 'sendMessage', {
+          chat_id: chatId,
+          text: (custom ? 'Đã đăng thông điệp lên Fanpage Mộc Quả: ' : 'Đã đăng lời chúc năm mới 2027 lên Fanpage Mộc Quả: ') + entry.permalink,
+          disable_web_page_preview: true,
+        });
+        log('Đã gửi thông báo Telegram.');
+      } catch (error) {
+        log('::warning::Bài đã đăng nhưng chưa gửi được Telegram: ' + safe(error?.message || error));
+      }
+    }
+  } else {
+    log('::warning::Bài đã đăng nhưng chưa cấu hình Telegram.');
+  }
+  return saved ? 0 : 1;
+}
+
 async function main() {
   const startedAt = new Date();
   const today = process.env.FB_DATE || vnDate(startedAt);
   log(`Tự đăng bài Fanpage Mộc Quả – ngày ${today} (giờ VN)${DRY ? ' – CHẠY THỬ (dry run, không đăng)' : ''}`);
+
+  if (!process.env.FB_SCHEDULE && (process.env.FB_MODE || '').trim() === 'message') return publishMessage(today);
 
   const { catalog, snapshot, mediaDir } = await loadCatalog();
   const enabled = snapshot?.fbAutoPost === true;
@@ -870,8 +1007,10 @@ async function main() {
   log(`Sản phẩm: ${facts.name} – ${facts.weight} – ${facts.priceText}${facts.compareText ? ' (giá gốc ' + facts.compareText + ', ' + facts.promoLabel + ')' : ''}`);
 
   const recent = recentOpeners(state);
-  const gem = await writeWithGemini({ apiKey: (process.env.GEMINI_API_KEY || '').trim(), model: MODEL, theme, facts, dateStr: today, recent, slot });
-  const caption = gem.caption || variedTemplateCaption(theme, facts, today, recent, slot);
+  const gem = await writeWithGemini({ apiKey: (process.env.GEMINI_API_KEY || '').trim(), model: MODEL, theme, facts, dateStr: today, recent, slot, seasonal: true, seasonRecent: recentSeasonal(state) });
+  const baseCaption = gem.caption || variedTemplateCaption(theme, facts, today, recent, slot);
+  const seasonal = addSeasonalGreeting(baseCaption, { dateStr: today, slot, theme, facts, generated: gem.greeting || '', recent: recentSeasonal(state), validate: (g) => bannedClaim(g, facts || {}) || slotCaptionProblem(g, slot, facts, theme) });
+  const caption = seasonal.caption;
   log(gem.caption ? `Caption: Gemini (${MODEL})` : `Caption: mẫu có sẵn (${gem.reason})`);
 
   const image = facts.image;
@@ -917,7 +1056,7 @@ async function main() {
 
   const postId = await postPhoto({ pageId, token, caption, imageUrl: image.url, jpegBytes });
   log(`Đã đăng lên Fanpage. Mã bài: ${postId}`);
-  state.posts.push({ date: today, slot, theme, opener: openerOf(caption), productId: facts.id, sku: facts.sku, ...(facts.landingSlug ? { landingId: facts.landingId, landingSlug: facts.landingSlug } : {}), fbPostId: postId, at: new Date().toISOString(), ...storyStateFields(facts) });
+  state.posts.push({ date: today, slot, theme, opener: openerOf(caption), ...(seasonal.greeting ? { seasonalGreeting: seasonal.greeting } : {}), productId: facts.id, sku: facts.sku, ...(facts.landingSlug ? { landingId: facts.landingId, landingSlug: facts.landingSlug } : {}), fbPostId: postId, at: new Date().toISOString(), ...storyStateFields(facts) });
   saveState(state);
   return 0;
 }

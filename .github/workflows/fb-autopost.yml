@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Chế độ chạy tay: post, draft hoặc plan'
+        description: 'Chế độ chạy tay: post, draft, plan hoặc message (đăng ngay thông điệp riêng)'
         required: false
         type: choice
         default: post
@@ -23,6 +23,12 @@ on:
           - post
           - draft
           - plan
+          - message
+      message_text:
+        description: 'Chỉ dùng với mode=message: nội dung đăng ngay, bỏ qua duyệt Telegram. Để trống = lời chúc năm mới 2027'
+        required: false
+        type: string
+        default: ''
       dry_run:
         description: 'Chạy thử: chỉ soạn caption và ảnh, không đăng'
         required: false
@@ -84,5 +90,6 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           FB_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || '' }}
+          FB_MESSAGE_TEXT: ${{ github.event_name == 'workflow_dispatch' && inputs.message_text || '' }}
           FORCE_THEME: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && inputs.force_theme != 'auto' && inputs.force_theme || '' }}
         run: node --disable-warning=ExperimentalWarning scripts/fb-autopost.mjs
