@@ -1156,7 +1156,15 @@ export function publicLandingMap() {
     if (page.status !== 'published') continue;
     const product = productById(page.productId);
     if (!product) continue;
-    rows.push({ slug: page.slug, productId: String(product.id || page.productId) });
+    const row = { slug: page.slug, productId: String(product.id || page.productId) };
+    // Giá riêng ghi trên landing (nếu chủ shop đặt); giỏ hàng vẫn tính theo giá danh mục.
+    if (Number.isInteger(page.priceOverride) && page.priceOverride > 0) {
+      const offer = offerOf(product, page.sku, dealBySku(catalog()));
+      row.price = page.priceOverride;
+      if (offer?.price > 0) row.catalogPrice = offer.price;
+      if (offer?.sku) row.sku = String(offer.sku);
+    }
+    rows.push(row);
   }
   // Trang ăn vặt thường dùng trước trang theo mùa.
   return rows.sort((a, b) => Number(b.slug.endsWith('-anvat')) - Number(a.slug.endsWith('-anvat')));

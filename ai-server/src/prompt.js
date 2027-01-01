@@ -1,5 +1,6 @@
 import { fold, formatCatalog, livePromoLines, relatedItems } from './catalog.js';
 import { isVizaItem, prioritizeViza } from './viza.js';
+import { bestBuySummary } from './bestbuy.js';
 import { asksShopAddress, shopAddressReply } from './shop-info.js';
 
 const MAX_MESSAGE = 2000;
@@ -26,6 +27,7 @@ export const SYSTEM_PROMPT = `Em là nhân viên tư vấn Mộc Quả. Xưng em
 8. Link: viết link trần, ví dụ https://mocqua.com/cua-hang , không bọc trong ngoặc, không dùng markdown. Luôn viết trọn link và trọn câu, không bỏ dở.
 9. Xin thông tin: sau khi báo giá hoặc gợi ý món, hoặc khi khách có ý mua, có thể mời nhẹ nhàng anh/chị để lại số điện thoại (kèm tên, địa chỉ nếu muốn đặt) để shop gọi lại tư vấn hoặc xác nhận đơn. Không nài ép, không hỏi lại liên tục, và không hỏi nữa khi khách đã gửi số.
 10. Ngoài lề: nếu khách hỏi chuyện không liên quan sản phẩm Mộc Quả, đặt hàng, giao hàng, thanh toán hay cửa hàng (ví dụ chính trị, bài tập, lập trình, chuyện phiếm lung tung), không trả lời nội dung đó; chỉ trả về đúng mã [NGOAI_LE], không viết gì thêm. Chào hỏi và chuyện về đặt hàng thì vẫn trả lời bình thường.
+12. Cách mua lợi nhất: khi khách hỏi giá hoặc phân vân mua gì, dùng khối CÁCH MUA LỢI NHẤT. Phân biệt rõ giá cửa hàng, giá trang landing, giá khuyến mãi (kèm giá gốc) và giá combo. Chỉ nói nơi nào rẻ hơn khi số liệu ghi rõ có tiết kiệm; nếu landing cùng giá cửa hàng thì nói cùng giá. Nêu tối đa khoảng 3 lựa chọn, làm nổi bật lựa chọn lợi nhất, kèm link. Không tự tính lại hay suy giá của khối lượng khác.
 11. Không bịa thông tin sản phẩm (vùng trồng, hạn dùng, chứng nhận); chỉ nói điều có trong danh mục.`;
 
 export function readChat(body) {
@@ -90,6 +92,7 @@ export function buildAssistant(message, history, catalog, options = {}) {
       promoBlock(catalog, message, history, now),
       relatedViza.length ? `Món Viza Food khớp câu hỏi (giới thiệu trước, tối đa 3 món; có landing thì gửi link landing):\n${formatBotCatalog(relatedViza, now)}` : '',
       related.length ? `Sản phẩm liên quan:\n${formatBotCatalog(related, now)}` : '',
+      bestBuySummary(catalog, message, related, { now }),
       `DANH MỤC ĐANG BÁN${catalog.stale ? ' (bản gần nhất)' : ''}${catalog.updated ? `, mốc ${catalog.updated}` : ''}. Mỗi dòng: nhãn | tên | khối lượng | giá (đồng) | link trang món. Giá và link lấy đúng dòng này, cả món lẻ lẫn combo.\n${formatBotCatalog(catalog.items, now)}`,
     ].filter(Boolean).join('\n\n')
     : 'Danh mục chưa tải được. Đừng nêu giá. Nói “để em kiểm tra”.';

@@ -88,7 +88,14 @@ export function compactCatalog(payload, { origin = DEFAULT_ORIGIN, now = new Dat
         weight,
         grams: Number.isFinite(grams) ? grams : null,
         price: priceLocked ? price : sale.price,
-        ...(priceLocked && Number.isInteger(variant?.compareAt) ? { compareAt: variant.compareAt, priceLocked: true } : {}),
+        ...(priceLocked && Number.isInteger(variant?.compareAt) ? { priceLocked: true } : {}),
+        // Giá gốc khi đang khuyến mãi (kể cả khuyến mãi đặc biệt không ghi ngày hết hạn), chỉ của đúng khối lượng này.
+        ...(!schedule && Number.isInteger(variant?.compareAt) && Number.isInteger(price) && variant.compareAt > price && !(sale.price > price)
+          ? { compareAt: variant.compareAt, ...(clean(variant?.promo?.label) ? { promoLabel: clean(variant.promo.label) } : {}) }
+          : {}),
+        ...(!priceLocked && schedule && Number.isInteger(sale.compareAt) && sale.compareAt > sale.price
+          ? { compareAt: sale.compareAt, ...(clean(sale.promo?.label) ? { promoLabel: clean(sale.promo.label) } : {}) }
+          : {}),
         ...(bags ? { bags } : {}),
         ...(variant?.limited === true || product?.limited === true ? { limited: true } : {}),
         ...(variant?.oos === true || product?.oos === true ? { oos: true } : {}),
@@ -368,11 +375,21 @@ export function createCatalogSource({
         const productId = clean(landing?.productId);
         if (!slug || !productId || !/^[a-z0-9-]+$/i.test(slug)) continue;
         for (const item of items) {
-          if (item.shopId === productId || item.id === productId) item.landingUrl = `${origin}/m/${slug}`;
+          if (item.shopId === productId || item.id === productId) {
+            item.landingUrl = `${origin}/m/${slug}`;
+            const landingSku = clean(landing?.sku);
+            if (Number.isInteger(landing?.price) && landing.price > 0 && (!landingSku || item.sku === landingSku)) item.landingPrice = landing.price;
+          }
         }
       }
     }
-    return { items, ...(Array.isArray(payload.landings) ? { landingsLive: true } : {}), updated: clean(payload.updated), ...(shipping ? { shipping } : {}), promo: readPromo(payload.promo) };
+    const combos = Array.isArray(payload.combos)
+      ? payload.combos.map((c) => ({ sku: clean(c?.sku), parts: Array.isArray(c?.parts) ? c.parts.map(clean).filter(Boolean) : [] })).filter((c) => c.sku && c.parts.length)
+      : [];
+    const orderTiers = Array.isArray(payload.orderTiers)
+      ? payload.orderTiers.filter((t) => Number.isInteger(t?.min) && Number.isInteger(t?.pct)).map((t) => ({ min: t.min, pct: t.pct }))
+      : [];
+    return { items, combos, orderTiers, ...(Array.isArray(payload.landings) ? { landingsLive: true } : {}), updated: clean(payload.updated), ...(shipping ? { shipping } : {}), promo: readPromo(payload.promo) };
   }
 
   async function pull() {

@@ -5,7 +5,7 @@ import dotenv from 'dotenv';
 import { ROOT } from './paths.js';
 import { problem } from './format.js';
 import { getShopCatalog, getProductPage, getRawProduct, adminProducts, defaultGallery, normalizeGallery, skuExists, lookupSku, replacementsFor } from './catalog.js';
-import { priceItems } from './promo.js';
+import { priceItems, ORDER_TIERS } from './promo.js';
 import { dealBySku } from './deals.js';
 
 // { mã combo: { sum, save } } cho thẻ combo ở /danh-muc (tiết kiệm = tổng giá lẻ thật − giá combo).
@@ -20,6 +20,7 @@ import { readWholesaleTiers, saveWholesaleTiers } from './wholesale.js';
 import { createPriceRef, deletePriceRef, importPriceRefs, listPriceRefs, parseCsv, priceRefsToCsv, updatePriceRef } from './pricerefs.js';
 import { catalogData, catalogWithPrices, importCatalogPrices, listCatalogPrices, setCatalogPrice } from './danhmuc.js';
 import { catalogBuyMap, catalogCodeForShopSku, withShopLinks } from './dm-buy.js';
+import { COMBO_SLOTS_BY_SKU } from './deals.js';
 import { adminSameOrigin, securityHeaders } from './guard.js';
 import { aiHealthUrl } from './warmup.js';
 import { adminPage, cartPage, checkoutPage, errorPage, homePage, offlinePage, orderPage, productPage, shopPage, trackPage, comparePage, catalogPage, comboPage, giftIndexPage, giftBuilderPage } from './pages.js';
@@ -364,6 +365,26 @@ export function createApp() {
     try { return { landings: publicLandingMap() }; } catch { return {}; }
   }
 
+  // Thành phần combo (mã túi lẻ trong danh mục) để bot tính mức tiết kiệm so với mua từng túi.
+  function catalogCombos() {
+    try {
+      const out = [];
+      for (const product of getShopCatalog().products) {
+        for (const variant of product.variants || []) {
+          let slots = COMBO_SLOTS_BY_SKU[variant.sku] || null;
+          if (!slots && variant.sku === product.defaultSku && product.comboOf?.length) slots = product.comboOf.map((sku) => [sku]);
+          if (!slots) continue;
+          const parts = slots.map((refs) => catalogCodeForShopSku(refs[0])).filter(Boolean);
+          const sku = catalogCodeForShopSku(variant.sku);
+          if (sku && parts.length === slots.length) out.push({ sku, parts });
+        }
+      }
+      return { combos: out, orderTiers: ORDER_TIERS.map((t) => ({ min: t.min, pct: t.pct })) };
+    } catch {
+      return {};
+    }
+  }
+
   // Danh mục tra cứu. Không gắn limiter của đơn hàng: ai-server gọi GET này.
   // Cache ngắn để Cloudflare trước onrender.com giữ bản vừa tải, đỡ trả 429 cho máy cùng cụm.
   app.get('/api/danh-muc', (req, res) => {
@@ -374,6 +395,7 @@ export function createApp() {
       ...applyContentToCatalog(withShopLinks(catalogWithPrices())),
       shipping: { shipFee: settings.shipFee, freeShip: settings.freeShip },
       ...catalogLandings(),
+      ...catalogCombos(),
       promo: { text: copy.promoText || '', endsAt: copy.promoEnds || '', banner: copy.banner || '' },
     });
   });
