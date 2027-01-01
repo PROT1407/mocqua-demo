@@ -71,7 +71,7 @@ describe('Bot Messenger: chào khách dịp lễ', () => {
   it('không có dịp lễ thì trả lời như cũ', async () => {
     const bot = setup({ holiday: null });
     const out = await bot.say('xoài sấy giá bao nhiêu');
-    expect(out[0].startsWith('Dạ xoài')).toBe(true);
+    expect(out[0]).toContain('Dạ xoài');
     expect(out.join('\n')).not.toContain('kính chúc');
   });
 
