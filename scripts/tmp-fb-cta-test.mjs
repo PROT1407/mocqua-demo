@@ -1,111 +1,59 @@
-const GRAPH = 'https://graph.facebook.com/v21.0';
-const PAGE = '1441431622387090';
-const token = (process.env.FB_PAGE_ACCESS_TOKEN || '').trim();
-const pageId = (process.env.FB_PAGE_ID || '').trim();
-const link = 'https://mocqua.com/m/mit-thai-say-gion-fresh-healthy-tet';
-
-function safe(v) {
-  let s = typeof v === 'string' ? v : JSON.stringify(v);
-  s = String(s ?? '');
-  if (token) s = s.split(token).join('***').split(encodeURIComponent(token)).join('***');
-  return s.replace(/(access_token|input_token)=[^&\s"]+/gi, '$1=***').replace(/EAA[A-Za-z0-9]+/g, '***');
+const G='https://graph.facebook.com/v21.0';
+const P='1441431622387090';
+const token=(process.env.FB_PAGE_ACCESS_TOKEN||'').trim();
+const clean=v=>{let s=typeof v==='string'?v:JSON.stringify(v); s=String(s??''); if(token)s=s.split(token).join('***'); return s.replace(/EAA[A-Za-z0-9]+/g,'***');};
+const log=(k,v)=>console.log(k+': '+clean(v));
+async function api(method,path,body,fields){
+ const u=new URL(G+'/'+path); if(fields)u.searchParams.set('fields',fields);
+ const r=await fetch(u,{method,headers:{authorization:'Bearer '+token},body:body?new URLSearchParams(body):undefined,signal:AbortSignal.timeout(60000)});
+ const data=await r.json().catch(()=>({}));
+ return {ok:r.ok&&!data.error,status:r.status,data};
 }
-function log(label, data) { console.log(label + ': ' + safe(data)); }
-
-async function api(method, object, { fields, body } = {}) {
-  const url = new URL(GRAPH + '/' + object);
-  if (fields) url.searchParams.set('fields', fields);
-  const res = await fetch(url, {
-    method,
-    headers: { authorization: 'Bearer ' + token, ...(body ? { 'content-type': 'application/x-www-form-urlencoded' } : {}) },
-    body: body ? new URLSearchParams(body) : undefined,
-    signal: AbortSignal.timeout(30000),
+async function del(id){
+ try{
+  let r=await api('DELETE',id);
+  log('DELETE '+id,r);
+  if(!r.ok && r.data?.error?.code===100 && r.data?.error?.error_subcode===33){log('Already gone',id);return;}
+  if(!r.ok||r.data?.success!==true){
+   await new Promise(r=>setTimeout(r,2000));
+   r=await api('DELETE',id); log('DELETE retry '+id,r);
+   if(!(r.ok&&r.data?.success===true)&&!(r.data?.error?.code===100&&r.data?.error?.error_subcode===33))process.exitCode=1;
+  }
+ }catch(e){log('DELETE error '+id,e.message);process.exitCode=1;}
+}
+async function main(){
+ if(!token||(process.env.FB_PAGE_ID||'').trim()!==P)throw new Error('Wrong page');
+ let ids=[];
+ try{
+  const c=await api('POST',P+'/photos',{
+   url:'https://mocqua.com/m/mit-thai-say-gion-fresh-healthy-tet/share.jpg?v=tqak1k',
+   caption:'[Mộc Quả test] Bài ảnh ẩn kiểm tra nút nhắn tin '+process.env.GITHUB_RUN_ID,
+   published:'false',
+   call_to_action:JSON.stringify({type:'MESSAGE_PAGE',value:{app_destination:'MESSENGER'}})
   });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok && !data.error, status: res.status, data };
-}
-
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-async function remove(id) {
-  for (let i = 1; i <= 3; i++) {
-    try {
-      const del = await api('DELETE', encodeURIComponent(id));
-      log('DELETE ' + id + ' attempt ' + i, del);
-      await sleep(1500);
-      const check = await api('GET', encodeURIComponent(id), { fields: 'id,is_published' });
-      if (!check.ok && (check.data?.error?.code === 100 || check.data?.error?.code === 803)) {
-        log('DELETED confirmed ' + id, check.data.error.message);
-        return;
-      }
-      log('After delete read ' + id, check);
-      if (del.ok && del.data?.success === true && i === 3) {
-        // Keep checking; do not assume deletion unless readback fails.
-      }
-    } catch (e) { log('Delete error ' + id, e.message); }
-    await sleep(1500);
+  log('Create photo',c);
+  if(c.data?.post_id)ids.push(c.data.post_id);
+  if(c.data?.id&&!ids.includes(c.data.id))ids.push(c.data.id);
+  if(!c.ok){log('Photo result','REJECTED');return;}
+  for(const id of ids){
+   log('Read '+id,await api('GET',id,null,'id'));
   }
-  throw new Error('Could not confirm deletion of test post ' + id);
-}
-
-async function main() {
-  if (!token || pageId !== PAGE) throw new Error('Missing token or page is not Mộc Quả');
-  const page = await api('GET', PAGE, { fields: 'id,name,username,link' });
-  log('Page', page.ok ? page.data : page);
-  if (!page.ok) {
-    const basic = await api('GET', PAGE, { fields: 'id,name,link' });
-    log('Page basic', basic);
-    if (!basic.ok || basic.data.id !== PAGE) throw new Error('Cannot verify page');
-  } else if (page.data.id !== PAGE) throw new Error('Wrong page');
-
-  const recent = await api('GET', PAGE + '/feed', { fields: 'id,call_to_action,is_published,created_time' });
-  log('Existing posts CTA (read only)', recent);
-
-  const variants = [
-    { type: 'MESSAGE_PAGE', value: { app_destination: 'MESSENGER' } },
-    { type: 'MESSAGE_PAGE', value: { link: 'https://m.me/' + PAGE, app_destination: 'MESSENGER' } },
-    { type: 'MESSAGE_PAGE', value: { page: PAGE } },
-  ];
-
-  for (let i = 0; i < variants.length; i++) {
-    const cta = variants[i];
-    const marker = '[Mộc Quả test] Bài ẩn kiểm tra nút nhắn tin ' + (process.env.GITHUB_RUN_ID || 'local') + '-' + (i + 1);
-    let id = '';
-    let success = false;
-    let createdUnknown = false;
-    log('Variant ' + (i + 1), cta);
-    try {
-      try {
-        const created = await api('POST', PAGE + '/feed', {
-          body: { message: marker, link, published: 'false', call_to_action: JSON.stringify(cta) },
-        });
-        log('Create', created);
-        id = created.data?.id || '';
-        if (!id && (created.status >= 500 || created.ok)) createdUnknown = true;
-      } catch (e) {
-        createdUnknown = true;
-        log('Create request failed', e.message);
-      }
-      if (createdUnknown) {
-        await sleep(3000);
-        const found = await api('GET', PAGE + '/feed', { fields: 'id,message,is_published' });
-        const promoted = await api('GET', PAGE + '/promotable_posts', { fields: 'id,message,is_published' });
-        const match = [...(found.data?.data || []), ...(promoted.data?.data || [])].find(p => p.message === marker);
-        if (match) id = match.id;
-        else throw new Error('Unknown creation result; could not locate test post');
-      }
-      if (id) {
-        await sleep(1500);
-        const back = await api('GET', encodeURIComponent(id), { fields: 'id,call_to_action,is_published' });
-        log('Read back', back);
-        if (back.ok && back.data.is_published !== false) throw new Error('Test post was not confirmed unpublished; deleting and stopping');
-        success = back.ok && back.data.is_published === false && back.data.call_to_action?.type === 'MESSAGE_PAGE';
-      }
-    } finally {
-      if (id) await remove(id);
-    }
-    log('Variant ' + (i + 1) + ' result', success ? 'SUPPORTED' : 'NOT SUPPORTED');
-    if (success) break;
+  if(c.data?.post_id){
+   log('Read post',await api('GET',c.data.post_id,null,'id,call_to_action,is_published'));
   }
+  if(c.data?.id){
+   log('Read photo',await api('GET',c.data.id,null,'id,call_to_action'));
+  }
+ }finally{
+  if(ids[0])await del(ids[0]);
+  // Unpublished photos may not return a post_id. Delete the photo itself too.
+  for(const id of ids.slice(0,1)===ids?[]:(ids[0]===ids[1]?[]:[ids[1]])){
+    try{
+      const r=await api('DELETE',id);
+      log('DELETE photo '+id,r);
+      if(!r.ok && !(r.data?.error?.code===100 && r.data?.error?.error_subcode===33))process.exitCode=1;
+    }catch(e){log('DELETE photo error',e.message);process.exitCode=1;}
+  }
+ }
 }
-main().catch(e => { log('ERROR', e.message); process.exitCode = 1; });
+main().catch(e=>{log('ERROR',e.message);process.exitCode=1;});
