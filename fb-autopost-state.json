@@ -528,6 +528,69 @@
       "sentAt": "2027-01-02T03:45:29.036Z",
       "fbPostId": "1441431622387090_122121642711557522",
       "postedAt": "2027-01-02T04:30:45.189Z"
+    },
+    {
+      "id": "20270102-evening-1",
+      "date": "2027-01-02",
+      "slot": "evening",
+      "version": 1,
+      "theme": "qua-tet",
+      "themeLabel": "Quà Tết / combo",
+      "productId": "combo-xoai-mangcut-saurieng",
+      "sku": "MQ-CB3-XMS-200-V",
+      "productName": "Combo 3 vị: xoài sấy dẻo + măng cụt thăng hoa 100g + sầu riêng sấy thăng hoa Fresh & Healthy 80g",
+      "caption": "Hành trình năm mới 2027 chúc gia đình anh chị luôn đong đầy tiếng cười bên mâm cơm ấm cúng và trọn vẹn niềm vui.\nTối nay nhà mình đã chuẩn bị sẵn món quà vặt nào để thết đãi khách quý dịp Tết chưa anh chị?\nMộc Quả xin gửi đến anh chị Combo 3 vị: xoài sấy dẻo + măng cụt thăng hoa 100g + sầu riêng sấy thăng hoa Fresh & Healthy 80g làm quà biếu rất ý nghĩa.\nSản phẩm đang áp dụng Khuyến mãi đặc biệt với giá bán 346.000đ, giảm từ giá gốc 399.000đ.\nAnh chị hãy ghé thăm https://mocqua.com/san-pham/combo-xoai-mangcut-saurieng để chọn món quà Tết trọn vẹn này nhé. 🎁\n#mocqua #traicaysay #combo3vixoaisaydeomangcutthanghoa100gsauriengsaythanghoafreshhealthy80g",
+      "imageUrl": "https://mocqua.com/assets/products/vz/vz-mix-cb3xms-3tui.webp?v=1798892118",
+      "imagePath": "/assets/products/vz/vz-mix-cb3xms-3tui.webp?v=1798892118",
+      "imageConvert": true,
+      "link": "https://mocqua.com/san-pham/combo-xoai-mangcut-saurieng",
+      "facts": {
+        "id": "combo-xoai-mangcut-saurieng",
+        "name": "Combo 3 vị: xoài sấy dẻo + măng cụt thăng hoa 100g + sầu riêng sấy thăng hoa Fresh & Healthy 80g",
+        "combo": true,
+        "cat": "deo",
+        "catName": "Trái cây sấy dẻo",
+        "sku": "MQ-CB3-XMS-200-V",
+        "weight": "200g + 100g + 80g",
+        "price": 346000,
+        "priceText": "346.000đ",
+        "compareAt": 399000,
+        "compareText": "399.000đ",
+        "promoLabel": "Khuyến mãi đặc biệt",
+        "otherVariants": [
+          {
+            "weight": "200g + 100g + 80g",
+            "priceText": "346.000đ"
+          },
+          {
+            "weight": "100g + 100g + 80g",
+            "priceText": "311.000đ"
+          },
+          {
+            "weight": "300g + 100g + 80g",
+            "priceText": "360.000đ"
+          },
+          {
+            "weight": "300g + 100g + 80g",
+            "priceText": "360.000đ"
+          }
+        ],
+        "short": "Xoài sấy dẻo Fresh & Healthy + măng cụt sấy thăng hoa GoodGood 100g + sầu riêng sấy thăng hoa Fresh & Healthy 80g. Khuyến mãi đặc biệt. Mặc định xoài 200g (trắng hoặc vàng): 346.000đ, giá gốc 399.000đ (mua lẻ 89.000đ + 210.000đ + 90.000đ = 389.000đ, tiết kiệm 43.000đ). Xoài 100g vàng: 311.000đ, giá gốc 363.000đ (mua lẻ 349.000đ, tiết kiệm 38.000đ). Xoài 300g trắng hoặc vàng: 360.000đ, giá gốc 413.",
+        "url": "https://mocqua.com/san-pham/combo-xoai-mangcut-saurieng",
+        "image": {
+          "url": "https://mocqua.com/assets/products/vz/vz-mix-cb3xms-3tui.webp?v=1798892118",
+          "path": "/assets/products/vz/vz-mix-cb3xms-3tui.webp?v=1798892118",
+          "convert": true
+        }
+      },
+      "opener": "hành trình năm mới",
+      "seasonalGreeting": "Hành trình năm mới 2027 chúc gia đình anh chị luôn đong đầy tiếng cười bên mâm cơm ấm cúng và trọn vẹn niềm vui.",
+      "status": "pending",
+      "createdAt": "2027-01-02T12:15:43.285Z",
+      "telegramKind": "text",
+      "telegramChatIndex": 0,
+      "telegramMessageId": 79,
+      "sentAt": "2027-01-02T12:15:46.667Z"
     }
   ],
   "messages": [
