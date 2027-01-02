@@ -27,7 +27,6 @@ on:
           - plan
           - message
           - check
-          - tmp_cta_test
       message_text:
         description: 'Chỉ dùng với mode=message: nội dung đăng ngay, bỏ qua duyệt Telegram. Để trống = lời chúc năm mới 2027'
         required: false
@@ -73,7 +72,7 @@ permissions:
 
 jobs:
   post:
-    if: ${{ github.event_name != 'workflow_dispatch' || (inputs.mode != 'check' && inputs.mode != 'tmp_cta_test') }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.mode != 'check' }}
     concurrency:
       group: fb-autopost
       cancel-in-progress: false
@@ -119,19 +118,3 @@ jobs:
           TARGET_SLOT: ${{ inputs.slot }}
         run: |
           echo "Kiểm tra kết nối thành công: $TARGET_DATE $TARGET_SLOT. Không gửi nháp, không đăng bài."
-
-  tmp_cta_test:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'tmp_cta_test' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/tmp-fb-cta-test.mjs
-        env:
-          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
-          FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
