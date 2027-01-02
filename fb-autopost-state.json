@@ -389,6 +389,61 @@
       "sentAt": "2027-01-01T12:15:44.540Z",
       "fbPostId": "1441431622387090_122121474627557522",
       "postedAt": "2027-01-01T13:01:03.202Z"
+    },
+    {
+      "id": "20270102-morning-1",
+      "date": "2027-01-02",
+      "slot": "morning",
+      "version": 1,
+      "theme": "cau-chuyen",
+      "themeLabel": "Câu chuyện Mộc Quả",
+      "productId": "sau-rieng-say-thang-hoa-yummy",
+      "sku": "MQ-THSR-105-YM",
+      "productName": "Sầu riêng sấy thăng hoa Yummy",
+      "caption": "Cầu mong năm mới 2027 mang theo những cái ôm thật chặt và hơi ấm bình yên đến với người thân yêu ở nơi xa.\nChiếc quạt nan bằng mo cau treo h\nững hờ bên vách gỗ đã ngả màu theo năm tháng.\nAnh gửi con nít xóm nhỏ ít quà quê, nhắc thằng út bớt đi chân đất những ngày trời chuyển gió. Ba vẫn hay ngồi đó ngóng ra ngõ vắng, ánh mắt đục mờ tìm dáng ai quen. Cây sầu riêng sau hè năm nay trĩu quả, gai góc thế thôi mà múi bên trong ngọt lịm một đời nhẫn nại. Hồi con còn ở nhà, cứ đến mùa là tụi nhỏ rủ nhau ngồi hóng dưới gốc, chờ gió thổi rụng trái nào là òa lên reo vui. Giờ con đi xa ngút ngàn phương trời, góc vườn ấy trống trải, chỉ còn tiếng lá khô rơi lạo xạo mỗi chiều.\nBữa trước gửi theo chuyến xe ra bắc một hộp sầu riêng sấy thăng hoa, mong con cắn vào là thấy lại cả khoảng trời tuổi thơ sau nhà.\nLòng người xa xứ muôn đời vẫn hướng về chốn cũ ruột rà.\nMỗi độ gió mùa về, nhà mình thường nhắc lại những ký ức nào bên hiên nhà?\n#MocQua #CauChuyenMocQua #SauRiengSay #NhoNha",
+      "imageUrl": "https://mocqua.com/media/sau-rieng-say-thang-hoa-yummy-ebac8c6f.jpg?v=1798826471",
+      "imagePath": "/media/sau-rieng-say-thang-hoa-yummy-ebac8c6f.jpg?v=1798826471",
+      "imageConvert": false,
+      "link": "https://mocqua.com/san-pham/sau-rieng-say-thang-hoa-yummy",
+      "facts": {
+        "id": "sau-rieng-say-thang-hoa-yummy",
+        "name": "Sầu riêng sấy thăng hoa Yummy",
+        "combo": false,
+        "cat": "thanghoa",
+        "catName": "Trái cây sấy thăng hoa",
+        "sku": "MQ-THSR-105-YM",
+        "weight": "105g",
+        "price": 169000,
+        "priceText": "169.000đ",
+        "compareAt": 199000,
+        "compareText": "199.000đ",
+        "promoLabel": "Khuyến mãi đặc biệt",
+        "otherVariants": [],
+        "short": "Múi sầu riêng sấy thăng hoa giòn xốp, béo thơm, ít mùi hơn sầu riêng tươi — \"vua trái cây\" tiện mang theo.",
+        "url": "https://mocqua.com/san-pham/sau-rieng-say-thang-hoa-yummy",
+        "image": {
+          "url": "https://mocqua.com/media/sau-rieng-say-thang-hoa-yummy-ebac8c6f.jpg?v=1798826471",
+          "path": "/media/sau-rieng-say-thang-hoa-yummy-ebac8c6f.jpg?v=1798826471",
+          "convert": false
+        },
+        "story": {
+          "style": "thu-xa-nha",
+          "opener": "hinh-anh",
+          "nextGap": 3
+        }
+      },
+      "opener": "cầu mong năm mới",
+      "seasonalGreeting": "Cầu mong năm mới 2027 mang theo những cái ôm thật chặt và hơi ấm bình yên đến với người thân yêu ở nơi xa.",
+      "status": "pending",
+      "createdAt": "2027-01-02T00:45:48.476Z",
+      "storyStyle": "thu-xa-nha",
+      "storyOpener": "hinh-anh",
+      "storyFruit": "sầu riêng",
+      "storyNextGap": 3,
+      "telegramKind": "text",
+      "telegramChatIndex": 0,
+      "telegramMessageId": 75,
+      "sentAt": "2027-01-02T00:45:51.715Z"
     }
   ],
   "messages": [
