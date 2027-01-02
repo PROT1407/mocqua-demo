@@ -9,50 +9,37 @@ async function api(method,path,body,fields){
  const data=await r.json().catch(()=>({}));
  return {ok:r.ok&&!data.error,status:r.status,data};
 }
-async function del(id){
- try{
-  let r=await api('DELETE',id);
-  log('DELETE '+id,r);
-  if(!r.ok && r.data?.error?.code===100 && r.data?.error?.error_subcode===33){log('Already gone',id);return;}
-  if(!r.ok||r.data?.success!==true){
-   await new Promise(r=>setTimeout(r,2000));
-   r=await api('DELETE',id); log('DELETE retry '+id,r);
-   if(!(r.ok&&r.data?.success===true)&&!(r.data?.error?.code===100&&r.data?.error?.error_subcode===33))process.exitCode=1;
-  }
- }catch(e){log('DELETE error '+id,e.message);process.exitCode=1;}
-}
+let feedId='', photoId='';
 async function main(){
  if(!token||(process.env.FB_PAGE_ID||'').trim()!==P)throw new Error('Wrong page');
- let ids=[];
  try{
-  const c=await api('POST',P+'/photos',{
-   url:'https://mocqua.com/m/mit-thai-say-gion-fresh-healthy-tet/share.jpg?v=tqak1k',
-   caption:'[Mộc Quả test] Bài ảnh ẩn kiểm tra nút nhắn tin '+process.env.GITHUB_RUN_ID,
+  const photo=await api('POST',P+'/photos',{url:'https://mocqua.com/m/mit-thai-say-gion-fresh-healthy-tet/share.jpg?v=tqak1k',published:'false'});
+  log('Upload unpublished photo',photo);
+  photoId=photo.data?.id||'';
+  if(photo.data?.post_id)feedId=photo.data.post_id;
+  if(!photo.ok||!photoId)return;
+  const c=await api('POST',P+'/feed',{
+   message:'[Mộc Quả test] Bài ảnh ẩn kiểm tra nút nhắn tin '+process.env.GITHUB_RUN_ID,
    published:'false',
+   attached_media:JSON.stringify([{media_fbid:photoId}]),
    call_to_action:JSON.stringify({type:'MESSAGE_PAGE',value:{app_destination:'MESSENGER'}})
   });
-  log('Create photo',c);
-  if(c.data?.post_id)ids.push(c.data.post_id);
-  if(c.data?.id&&!ids.includes(c.data.id))ids.push(c.data.id);
-  if(!c.ok){log('Photo result','REJECTED');return;}
-  for(const id of ids){
-   log('Read '+id,await api('GET',id,null,'id'));
-  }
-  if(c.data?.post_id){
-   log('Read post',await api('GET',c.data.post_id,null,'id,call_to_action,is_published'));
-  }
-  if(c.data?.id){
-   log('Read photo',await api('GET',c.data.id,null,'id,call_to_action'));
-  }
+  log('Create feed',c);
+  feedId=c.data?.id||feedId;
+  if(feedId)log('Read feed',await api('GET',feedId,null,'id,call_to_action,is_published'));
  }finally{
-  if(ids[0])await del(ids[0]);
-  // Unpublished photos may not return a post_id. Delete the photo itself too.
-  for(const id of ids.slice(0,1)===ids?[]:(ids[0]===ids[1]?[]:[ids[1]])){
-    try{
-      const r=await api('DELETE',id);
-      log('DELETE photo '+id,r);
-      if(!r.ok && !(r.data?.error?.code===100 && r.data?.error?.error_subcode===33))process.exitCode=1;
-    }catch(e){log('DELETE photo error',e.message);process.exitCode=1;}
+  for(const [kind,id,dependent] of [['feed',feedId,true],['photo',photoId,!!feedId]]){
+   if(!id)continue;
+   try{
+    let r=await api('DELETE',id);
+    log('DELETE '+kind+' '+id,r);
+    const gone=x=>!x.ok&&x.data?.error?.code===100&&x.data?.error?.error_subcode===33;
+    if(!(r.ok&&r.data?.success===true)&&!(dependent&&gone(r))){
+      await new Promise(resolve=>setTimeout(resolve,2000));
+      r=await api('DELETE',id);log('DELETE retry '+kind+' '+id,r);
+      if(!(r.ok&&r.data?.success===true)&&!(dependent&&gone(r)))process.exitCode=1;
+    }
+   }catch(e){log('DELETE error '+id,e.message);process.exitCode=1;}
   }
  }
 }
