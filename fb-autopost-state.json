@@ -80,6 +80,21 @@
       "landingSlug": "sau-rieng-say-goodgood-tet",
       "fbPostId": "1441431622387090_122121474729557522",
       "at": "2027-01-01T13:01:09.241Z"
+    },
+    {
+      "date": "2027-01-02",
+      "slot": "morning",
+      "theme": "cau-chuyen",
+      "opener": "cầu mong năm mới",
+      "seasonalGreeting": "Cầu mong năm mới 2027 mang theo những cái ôm thật chặt và hơi ấm bình yên đến với người thân yêu ở nơi xa.",
+      "productId": "sau-rieng-say-thang-hoa-yummy",
+      "sku": "MQ-THSR-105-YM",
+      "fbPostId": "1441431622387090_122121618351557522",
+      "at": "2027-01-02T01:31:06.608Z",
+      "storyStyle": "thu-xa-nha",
+      "storyOpener": "hinh-anh",
+      "storyFruit": "sầu riêng",
+      "storyNextGap": 3
     }
   ],
   "drafts": [
@@ -434,7 +449,7 @@
       },
       "opener": "cầu mong năm mới",
       "seasonalGreeting": "Cầu mong năm mới 2027 mang theo những cái ôm thật chặt và hơi ấm bình yên đến với người thân yêu ở nơi xa.",
-      "status": "pending",
+      "status": "posted",
       "createdAt": "2027-01-02T00:45:48.476Z",
       "storyStyle": "thu-xa-nha",
       "storyOpener": "hinh-anh",
@@ -443,7 +458,9 @@
       "telegramKind": "text",
       "telegramChatIndex": 0,
       "telegramMessageId": 75,
-      "sentAt": "2027-01-02T00:45:51.715Z"
+      "sentAt": "2027-01-02T00:45:51.715Z",
+      "fbPostId": "1441431622387090_122121618351557522",
+      "postedAt": "2027-01-02T01:31:06.608Z"
     }
   ],
   "messages": [
