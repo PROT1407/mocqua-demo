@@ -29,6 +29,7 @@ import { GREETING_SLOT } from './fb-autopost-holiday.mjs';
 import { remindersDue, reminderText, greetingDue, greetingCaption, renderGreetingCard, greetingDraftId } from './fb-autopost-holiday.mjs';
 import { findOccurrence, occurrenceConfig, readHolidaySettings } from '../server/holiday.js';
 import { bannedClaim, slotCaptionProblem } from './fb-autopost-lib.mjs';
+import { publishWithMessenger, withMessengerLine } from './fb-autopost-cta.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CATALOG_BRANCH = process.env.FB_CATALOG_BRANCH || 'catalog-live';
@@ -550,7 +551,10 @@ async function publishDraft(draft, { catalog, mediaDir, state }) {
     const sharp = (await import('sharp')).default;
     jpegBytes = await sharp(file).flatten({ background: '#ffffff' }).jpeg({ quality: 88 }).toBuffer();
   }
-  const postId = await postPhoto({ pageId, token, caption: draft.caption, imageUrl: image.url, jpegBytes });
+  const postId = await publishWithMessenger({
+    graph: GRAPH, pageId, token, caption: draft.caption, link: draft.link || facts.url,
+    postPhoto: (caption) => postPhoto({ pageId, token, caption, imageUrl: image.url, jpegBytes }), log,
+  });
   draft.status = 'posted';
   draft.fbPostId = postId;
   draft.postedAt = new Date().toISOString();
@@ -895,7 +899,7 @@ async function holidayGreetingDraft(state, snapshot, day) {
     holidayId: c.id,
     productId: '',
     productName: '',
-    caption: greetingCaption(c),
+    caption: withMessengerLine(greetingCaption(c)),
     status: 'pending',
     createdAt: new Date().toISOString(),
   };
@@ -933,7 +937,7 @@ async function holidayGreetingPublish(state, day, { telegramBlocked, startedAt }
   const occ = findOccurrence(draft.holidayId);
   if (!occ) return false;
   const bytes = await renderGreetingCard(occurrenceConfig(occ, {}));
-  const postId = await postPhoto({ pageId, token, caption: draft.caption, jpegBytes: bytes });
+  const postId = await postPhoto({ pageId, token, caption: withMessengerLine(draft.caption), jpegBytes: bytes });
   draft.status = 'posted';
   draft.fbPostId = postId;
   draft.postedAt = new Date().toISOString();
@@ -1309,7 +1313,10 @@ async function main() {
     jpegBytes = await sharp(file).flatten({ background: '#ffffff' }).jpeg({ quality: 88 }).toBuffer();
   }
 
-  const postId = await postPhoto({ pageId, token, caption, imageUrl: image.url, jpegBytes });
+  const postId = await publishWithMessenger({
+    graph: GRAPH, pageId, token, caption, link: facts.url,
+    postPhoto: (photoCaption) => postPhoto({ pageId, token, caption: photoCaption, imageUrl: image.url, jpegBytes }), log,
+  });
   log(`Đã đăng lên Fanpage. Mã bài: ${postId}`);
   state.posts.push({ date: today, slot, theme, opener: openerOf(caption), ...(seasonal.greeting ? { seasonalGreeting: seasonal.greeting } : {}), productId: facts.id, sku: facts.sku, ...(facts.landingSlug ? { landingId: facts.landingId, landingSlug: facts.landingSlug } : {}), fbPostId: postId, at: new Date().toISOString(), ...storyStateFields(facts) });
   saveState(state);
