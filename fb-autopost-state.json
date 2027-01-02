@@ -95,6 +95,19 @@
       "storyOpener": "hinh-anh",
       "storyFruit": "sầu riêng",
       "storyNextGap": 3
+    },
+    {
+      "date": "2027-01-02",
+      "slot": "noon",
+      "theme": "landing",
+      "opener": "chiếc đĩa đồ ăn",
+      "seasonalGreeting": "Trang lịch mới của năm 2027 nhẹ nhàng mở ra mang theo những khoảnh khắc sum vầy và hạnh phúc trọn vẹn cho gia đình anh chị.",
+      "productId": "mit-say-gion",
+      "sku": "MQ-GMI-300-FH",
+      "landingId": "lp_213989a3",
+      "landingSlug": "mit-thai-say-gion-fresh-healthy-tet",
+      "fbPostId": "1441431622387090_122121642711557522",
+      "at": "2027-01-02T04:30:45.189Z"
     }
   ],
   "drafts": [
@@ -507,12 +520,14 @@
       "landingId": "lp_213989a3",
       "opener": "chiếc đĩa đồ ăn",
       "seasonalGreeting": "Trang lịch mới của năm 2027 nhẹ nhàng mở ra mang theo những khoảnh khắc sum vầy và hạnh phúc trọn vẹn cho gia đình anh chị.",
-      "status": "pending",
+      "status": "posted",
       "createdAt": "2027-01-02T03:45:28.433Z",
       "telegramKind": "text",
       "telegramChatIndex": 0,
       "telegramMessageId": 77,
-      "sentAt": "2027-01-02T03:45:29.036Z"
+      "sentAt": "2027-01-02T03:45:29.036Z",
+      "fbPostId": "1441431622387090_122121642711557522",
+      "postedAt": "2027-01-02T04:30:45.189Z"
     }
   ],
   "messages": [
